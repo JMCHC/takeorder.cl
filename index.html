@@ -1,0 +1,4192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TakeOrder B2B · Chat Exclusivo, Pedidos y Facturación SII</title>
+  <meta name="application-name" content="TakeOrder" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TakeOrder" />
+  <meta name="theme-color" content="#132D46" />
+  <link rel="icon" type="image/png" sizes="599x599" href="https://lh3.googleusercontent.com/pw/AP1GczPAqaQ09zWgcsMjUa28WsEq1LWBprLD_UcbjcxHQIwMBh17omu4VirjtkU10irpxyhtLQSTbWn78eB5wy0RqH2_VZe1Osh0HM71aiebYldycNsyyjQsTOw4Jx2dP5CNTZCsSqvlDSNHEw-e_DuOa2OF1g=w599-h599-s-no-gm?authuser=0" />
+  <link rel="shortcut icon" href="https://lh3.googleusercontent.com/pw/AP1GczPAqaQ09zWgcsMjUa28WsEq1LWBprLD_UcbjcxHQIwMBh17omu4VirjtkU10irpxyhtLQSTbWn78eB5wy0RqH2_VZe1Osh0HM71aiebYldycNsyyjQsTOw4Jx2dP5CNTZCsSqvlDSNHEw-e_DuOa2OF1g=w599-h599-s-no-gm?authuser=0" />
+  <link rel="apple-touch-icon" sizes="180x180" href="https://lh3.googleusercontent.com/pw/AP1GczPAqaQ09zWgcsMjUa28WsEq1LWBprLD_UcbjcxHQIwMBh17omu4VirjtkU10irpxyhtLQSTbWn78eB5wy0RqH2_VZe1Osh0HM71aiebYldycNsyyjQsTOw4Jx2dP5CNTZCsSqvlDSNHEw-e_DuOa2OF1g=w599-h599-s-no-gm?authuser=0" />
+  <link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/pw/AP1GczPAqaQ09zWgcsMjUa28WsEq1LWBprLD_UcbjcxHQIwMBh17omu4VirjtkU10irpxyhtLQSTbWn78eB5wy0RqH2_VZe1Osh0HM71aiebYldycNsyyjQsTOw4Jx2dP5CNTZCsSqvlDSNHEw-e_DuOa2OF1g=w599-h599-s-no-gm?authuser=0" />
+  <link rel="manifest" id="takeorder-manifest" />
+  <script>
+    (function () {
+      const iconUrl = 'https://lh3.googleusercontent.com/pw/AP1GczPAqaQ09zWgcsMjUa28WsEq1LWBprLD_UcbjcxHQIwMBh17omu4VirjtkU10irpxyhtLQSTbWn78eB5wy0RqH2_VZe1Osh0HM71aiebYldycNsyyjQsTOw4Jx2dP5CNTZCsSqvlDSNHEw-e_DuOa2OF1g=w599-h599-s-no-gm?authuser=0';
+      const manifest = {
+        name: 'TakeOrder',
+        short_name: 'TakeOrder',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#F4F7FA',
+        theme_color: '#132D46',
+        icons: [
+          { src: iconUrl, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+          { src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+          { src: iconUrl, sizes: '599x599', type: 'image/png', purpose: 'any maskable' }
+        ]
+      };
+      const link = document.getElementById('takeorder-manifest');
+      if (link) {
+        link.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+      }
+    })();
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            bone: '#F4F7FA',
+            espresso: '#1A1E29',
+            roast: '#132D46',
+            amberwarm: '#01C38E',
+            chatbg: '#E9EEF3'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.4; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .invoice-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      border: 2px solid #CBD5E1;
+      border-radius: 6px;
+      background-color: #FFFFFF;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+    .invoice-checkbox:hover {
+      border-color: #01C38E;
+    }
+    .invoice-checkbox:checked {
+      background-color: #01C38E;
+      border-color: #01C38E;
+    }
+    .invoice-checkbox:checked::after {
+      content: "";
+      width: 6px;
+      height: 11px;
+      border: solid #1A1E29;
+      border-width: 0 2.5px 2.5px 0;
+      transform: rotate(45deg);
+      margin-bottom: 2px;
+    }
+  </style>
+</head>
+<body class="bg-slate-200/90 text-espresso font-sans antialiased selection:bg-[#01C38E]/30 selection:text-espresso">
+
+  <!-- ===================================================================== -->
+  <!-- 0. PANTALLA INICIAL: SELECCIÓN DE ROL (CLIENTE, PROVEEDOR O ADMIN)    -->
+  <!-- ===================================================================== -->
+  <div id="role-gate-screen" class="min-h-screen bg-bone flex items-center justify-center p-4">
+    <div class="w-full max-w-3xl bg-white rounded-3xl border border-slate-200 shadow-xl p-6 sm:p-8 space-y-6">
+      <div class="text-center space-y-2">
+        <img
+          src="https://lh3.googleusercontent.com/pw/AP1GczOwUw9swQ3Ex-O94Djuw8jaiJYPKTWWBsOgp25TV5l86qlG3-JxY5uz4ycvdPwQ87fPLYaMcSDvD4zVG4YpJW0t2y9uFyAdGP83wRmj3g9tFwWA1-ryhnuQbgF47iTaaElnup1mMdYmGl2vyaPrdrUTkw=w1366-h455-s-no-gm?authuser=0"
+          alt="TakeOrder"
+          onerror="this.outerHTML='<div class=\'w-12 h-12 rounded-2xl bg-[#132D46] text-[#01C38E] flex items-center justify-center font-extrabold text-base mx-auto shadow-sm\'>TO</div>'"
+          class="h-11 sm:h-12 w-auto mx-auto object-contain"
+        />
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#01C38E]/15 text-[#132D46]">
+          TakeOrder B2B · Plataforma Mayorista
+        </span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-espresso tracking-tight">
+          ¿Cómo quieres ingresar?
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+          Elige tu rol para seleccionar una cuenta existente, crear una nueva empresa o administrar la plataforma.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <!-- Opción 1: Cliente -->
+        <button
+          type="button"
+          onclick="openAccountPicker('buyer')"
+          class="group text-left bg-bone hover:bg-[#01C38E]/10 border-2 border-slate-200 hover:border-[#01C38E] rounded-2xl p-5 transition-all shadow-sm hover:shadow-md flex flex-col justify-between gap-4 active:scale-[0.99]"
+        >
+          <div class="space-y-2.5">
+            <div class="w-11 h-11 rounded-xl bg-[#01C38E] text-[#1A1E29] flex items-center justify-center shadow-sm">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-base font-extrabold text-espresso group-hover:text-[#132D46]">Ingresar como Cliente</h2>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                Selecciona tu local o registra tu comercio para pedir por chat directo a tus proveedores mayoristas.
+              </p>
+            </div>
+          </div>
+          <span class="inline-flex items-center gap-1 text-xs font-extrabold text-[#132D46] group-hover:text-[#01966d]">
+            <span>Elegir o crear cuenta cliente</span>
+            <span>→</span>
+          </span>
+        </button>
+
+        <!-- Opción 2: Proveedor -->
+        <button
+          type="button"
+          onclick="openAccountPicker('supplier')"
+          class="group text-left bg-bone hover:bg-[#132D46]/5 border-2 border-slate-200 hover:border-[#132D46] rounded-2xl p-5 transition-all shadow-sm hover:shadow-md flex flex-col justify-between gap-4 active:scale-[0.99]"
+        >
+          <div class="space-y-2.5">
+            <div class="w-11 h-11 rounded-xl bg-[#132D46] text-[#01C38E] flex items-center justify-center shadow-sm">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-base font-extrabold text-espresso">Ingresar como Proveedor</h2>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                Selecciona tu empresa proveedora o crea una nueva para gestionar catálogo, pedidos, facturas SII y Excel.
+              </p>
+            </div>
+          </div>
+          <span class="inline-flex items-center gap-1 text-xs font-extrabold text-[#132D46]">
+            <span>Elegir o crear empresa proveedora</span>
+            <span>→</span>
+          </span>
+        </button>
+
+        <!-- Opción 3: Administrador -->
+        <button
+          type="button"
+          onclick="openAdminPanel()"
+          class="group text-left bg-bone hover:bg-slate-100 border-2 border-slate-200 hover:border-espresso rounded-2xl p-5 transition-all shadow-sm hover:shadow-md flex flex-col justify-between gap-4 active:scale-[0.99]"
+        >
+          <div class="space-y-2.5">
+            <div class="w-11 h-11 rounded-xl bg-espresso text-[#01C38E] flex items-center justify-center shadow-sm">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-base font-extrabold text-espresso group-hover:text-[#132D46]">Ingresar como Administrador</h2>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                Administra las cuentas registradas y elimina proveedores o usuarios con todos sus datos asociados.
+              </p>
+            </div>
+          </div>
+          <span class="inline-flex items-center gap-1 text-xs font-extrabold text-espresso">
+            <span>Abrir panel administrador</span>
+            <span>→</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 0.5 SELECTOR DE CUENTAS EXISTENTES O CREACIÓN DE NUEVA CUENTA         -->
+  <!-- ===================================================================== -->
+  <div id="account-picker-screen" class="hidden min-h-screen bg-bone flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl bg-white rounded-3xl border border-slate-200 shadow-xl p-6 sm:p-8 space-y-5">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+        <div>
+          <span id="picker-role-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#01C38E]/15 text-[#132D46]">
+            Cuentas de Proveedor
+          </span>
+          <h1 id="picker-title" class="text-xl sm:text-2xl font-extrabold text-espresso mt-1">
+            Selecciona tu empresa proveedora
+          </h1>
+          <p id="picker-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Elige una cuenta registrada en la base de datos o crea una nueva.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onclick="backToRoleGateFromPicker()"
+          class="px-3 py-1.5 rounded-xl bg-bone hover:bg-slate-200 border border-slate-300 text-xs font-bold text-espresso shrink-0"
+        >
+          ← Volver
+        </button>
+      </div>
+
+      <button
+        type="button"
+        id="btn-open-create-account"
+        onclick="openCreateAccountModal()"
+        class="w-full py-3.5 px-4 rounded-2xl bg-[#01C38E] hover:bg-[#00ab7c] active:scale-[0.99] text-espresso font-extrabold text-xs sm:text-sm shadow-md transition-all flex items-center justify-between"
+      >
+        <span id="btn-create-account-label" class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-lg bg-espresso/15 flex items-center justify-center font-extrabold text-base">+</span>
+          <span>Crear nueva empresa proveedora</span>
+        </span>
+        <span class="text-xs font-bold bg-espresso text-[#01C38E] px-2.5 py-1 rounded-lg">
+          Registrar →
+        </span>
+      </button>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <span id="picker-list-header" class="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+            Cuentas registradas
+          </span>
+          <span id="picker-count-badge" class="text-[11px] font-bold text-slate-500">0 disponibles</span>
+        </div>
+
+        <div id="picker-accounts-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[52vh] overflow-y-auto pr-0.5">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: CREAR NUEVO PROVEEDOR                                          -->
+  <!-- ===================================================================== -->
+  <div id="create-supplier-modal" class="hidden fixed inset-0 z-50 bg-espresso/75 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-bone w-full max-w-xl rounded-3xl shadow-2xl border border-slate-300 max-h-[92vh] flex flex-col overflow-hidden animate-slide-up">
+      <div class="bg-[#132D46] text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <span class="px-2 py-0.5 rounded bg-[#01C38E]/20 text-[#01C38E] border border-[#01C38E]/40 text-[10px] font-bold uppercase tracking-wider">
+            Alta de Empresa Proveedora
+          </span>
+          <h2 class="text-base sm:text-lg font-extrabold mt-0.5">Crear Cuenta de Proveedor</h2>
+        </div>
+        <button
+          type="button"
+          onclick="closeCreateAccountModals()"
+          class="w-9 h-9 rounded-full bg-espresso/60 hover:bg-espresso text-white flex items-center justify-center font-bold"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form onsubmit="submitNewSupplier(event)" class="flex-1 overflow-y-auto p-5 space-y-3.5">
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5">
+          <label class="block text-xs font-extrabold text-espresso mb-2">Logo o imagen de la empresa</label>
+          <div class="flex items-center gap-3">
+            <div id="new-sup-logo-preview" class="w-16 h-16 rounded-2xl bg-[#132D46] text-[#01C38E] border border-slate-300 flex items-center justify-center overflow-hidden shrink-0 font-extrabold text-lg shadow-sm">
+              PR
+            </div>
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#132D46] hover:bg-espresso text-white text-[11px] font-bold cursor-pointer transition-all">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span>Subir logo</span>
+                <input type="file" accept="image/*" onchange="handleEntityLogoUpload(event, 'supplier')" class="hidden" />
+              </label>
+              <input
+                id="new-sup-logo-url"
+                type="text"
+                oninput="handleEntityLogoUrl(this.value, 'supplier')"
+                placeholder="O pega URL del logo (https://...)"
+                class="w-full bg-bone border border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px] text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Nombre de la empresa *</label>
+            <input
+              id="new-sup-name"
+              type="text"
+              required
+              oninput="updateSupplierInitialsPreview(this.value)"
+              placeholder="Ej: Panadería Artesanal Sur"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">RUT empresa (para facturas SII)</label>
+            <input
+              id="new-sup-rut"
+              type="text"
+              placeholder="Ej: 77.123.456-7"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">¿Qué vende o a qué área pertenece? *</label>
+          <input
+            id="new-sup-category"
+            type="text"
+            required
+            placeholder="Ej: Panadería y Bollería Mayorista / Tostaduría / Lácteos / Abarrotes"
+            class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Dirección comercial / planta *</label>
+            <input
+              id="new-sup-address"
+              type="text"
+              required
+              placeholder="Ej: Av. Santa Rosa 2450, Bodega 3"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Comuna *</label>
+            <input
+              id="new-sup-commune"
+              type="text"
+              required
+              placeholder="Ej: Santiago"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Correo de pedidos *</label>
+            <input
+              id="new-sup-email"
+              type="email"
+              required
+              placeholder="ventas@empresa.cl"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Teléfono / WhatsApp *</label>
+            <input
+              id="new-sup-phone"
+              type="tel"
+              required
+              placeholder="+56 9 8765 4321"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Hora corte despacho</label>
+            <input
+              id="new-sup-cutoff"
+              type="time"
+              value="18:00"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onclick="closeCreateAccountModals()"
+            class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            id="btn-save-new-supplier"
+            class="px-5 py-2.5 rounded-xl bg-[#01C38E] hover:bg-[#00ab7c] text-espresso text-xs font-extrabold shadow-sm"
+          >
+            Crear Empresa y Entrar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: CREAR NUEVO CLIENTE                                            -->
+  <!-- ===================================================================== -->
+  <div id="create-client-modal" class="hidden fixed inset-0 z-50 bg-espresso/75 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-bone w-full max-w-xl rounded-3xl shadow-2xl border border-slate-300 max-h-[92vh] flex flex-col overflow-hidden animate-slide-up">
+      <div class="bg-[#132D46] text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <span class="px-2 py-0.5 rounded bg-[#01C38E]/20 text-[#01C38E] border border-[#01C38E]/40 text-[10px] font-bold uppercase tracking-wider">
+            Alta de Local / Cliente
+          </span>
+          <h2 class="text-base sm:text-lg font-extrabold mt-0.5">Crear Cuenta de Cliente</h2>
+        </div>
+        <button
+          type="button"
+          onclick="closeCreateAccountModals()"
+          class="w-9 h-9 rounded-full bg-espresso/60 hover:bg-espresso text-white flex items-center justify-center font-bold"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form onsubmit="submitNewClient(event)" class="flex-1 overflow-y-auto p-5 space-y-3.5">
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5">
+          <label class="block text-xs font-extrabold text-espresso mb-2">Logo o foto del local</label>
+          <div class="flex items-center gap-3">
+            <div id="new-cli-logo-preview" class="w-16 h-16 rounded-2xl bg-[#132D46] text-[#01C38E] border border-slate-300 flex items-center justify-center overflow-hidden shrink-0 font-extrabold text-lg shadow-sm">
+              CL
+            </div>
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#132D46] hover:bg-espresso text-white text-[11px] font-bold cursor-pointer transition-all">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span>Subir logo</span>
+                <input type="file" accept="image/*" onchange="handleEntityLogoUpload(event, 'client')" class="hidden" />
+              </label>
+              <input
+                id="new-cli-logo-url"
+                type="text"
+                oninput="handleEntityLogoUrl(this.value, 'client')"
+                placeholder="O pega URL del logo (https://...)"
+                class="w-full bg-bone border border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px] text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Nombre empresa / local *</label>
+            <input
+              id="new-cli-name"
+              type="text"
+              required
+              oninput="updateClientInitialsPreview(this.value)"
+              placeholder="Ej: Café Altura Vitacura"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">RUT empresa (para facturación SII)</label>
+            <input
+              id="new-cli-rut"
+              type="text"
+              placeholder="Ej: 76.543.210-9"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Rubro / ¿Qué vende o área? *</label>
+            <input
+              id="new-cli-category"
+              type="text"
+              required
+              placeholder="Ej: Cafetería / Restaurante / Minimarket"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Persona encargada / contacto *</label>
+            <input
+              id="new-cli-contact"
+              type="text"
+              required
+              placeholder="Ej: Sofía Méndez"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Correo electrónico *</label>
+            <input
+              id="new-cli-email"
+              type="email"
+              required
+              placeholder="compras@tulocal.cl"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Número de teléfono / WhatsApp *</label>
+            <input
+              id="new-cli-phone"
+              type="tel"
+              required
+              placeholder="+56 9 9123 4567"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Dirección de despacho *</label>
+            <input
+              id="new-cli-address"
+              type="text"
+              required
+              placeholder="Ej: Av. Vitacura 4320, Local 2"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Comuna *</label>
+            <input
+              id="new-cli-commune"
+              type="text"
+              required
+              placeholder="Ej: Vitacura"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+        </div>
+
+        <div class="bg-[#01C38E]/10 border border-[#01C38E]/30 rounded-2xl p-3">
+          <label class="block text-[11px] font-extrabold text-[#132D46] mb-1">Lista de precios asignada</label>
+          <select
+            id="new-cli-pricelist"
+            class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+          >
+            <option value="base">Lista Base</option>
+            <option value="partner">Lista Partner (Descuento)</option>
+          </select>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onclick="closeCreateAccountModals()"
+            class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            id="btn-save-new-client"
+            class="px-5 py-2.5 rounded-xl bg-[#01C38E] hover:bg-[#00ab7c] text-espresso text-xs font-extrabold shadow-sm"
+          >
+            Crear Local y Entrar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- BARRA SUPERIOR FLOTANTE SEGÚN EL ROL ELEGIDO -->
+  <div id="top-nav-bar" class="hidden sticky top-0 z-50 bg-espresso text-white border-b border-[#132D46] shadow-lg">
+    <div class="max-w-6xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <img
+          src="https://lh3.googleusercontent.com/pw/AP1GczPAqaQ09zWgcsMjUa28WsEq1LWBprLD_UcbjcxHQIwMBh17omu4VirjtkU10irpxyhtLQSTbWn78eB5wy0RqH2_VZe1Osh0HM71aiebYldycNsyyjQsTOw4Jx2dP5CNTZCsSqvlDSNHEw-e_DuOa2OF1g=w599-h599-s-no-gm?authuser=0"
+          alt="TakeOrder"
+          class="w-7 h-7 rounded-lg object-cover shrink-0 shadow-sm"
+        />
+        <span id="db-sync-badge" class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-[#01C38E]/20 text-[#01C38E] border border-[#01C38E]/40 shrink-0">
+          MVP En Vivo
+        </span>
+        <span id="top-role-label" class="text-xs font-semibold text-slate-200 truncate">
+          Vista Cliente · Proveedores por Área
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          onclick="returnToRoleGate()"
+          class="px-3 py-1.5 rounded-lg bg-[#132D46] hover:bg-[#1a3c5e] border border-slate-700 text-xs font-bold text-white transition-all"
+        >
+          Cambiar cuenta / rol
+        </button>
+
+        <button
+          id="btn-provider-session-circle"
+          onclick="openProviderSessionModal()"
+          title="Sesión Proveedor · Catálogo y Stock"
+          aria-label="Sesión Proveedor · Catálogo y Stock"
+          class="hidden relative w-10 h-10 rounded-full bg-[#132D46] hover:bg-[#1a3c5e] active:scale-95 text-[#01C38E] ring-2 ring-[#01C38E]/50 hover:ring-[#01C38E] text-xs font-extrabold transition-all flex items-center justify-center shrink-0 shadow-md overflow-hidden"
+        >
+          <span id="top-provider-avatar-content">TC</span>
+          <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#01C38E] ring-2 ring-espresso" title="Sesión activa"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTIFICACIONES TOAST -->
+  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-[92%] max-w-md flex flex-col gap-2"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. VISTA CLIENTE (DIRECTORIO POR ÁREA + CHAT EXCLUSIVO + CATÁLOGO)    -->
+  <!-- ===================================================================== -->
+  <main id="view-buyer" class="hidden min-h-[calc(100vh-49px)] flex justify-center">
+
+    <!-- 1A. LISTA ORDENADA DE PROVEEDORES POR ÁREA -->
+    <div id="buyer-suppliers-directory" class="w-full max-w-3xl px-4 py-6 space-y-5">
+      <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#01C38E]/15 text-[#132D46]">
+              Directorio Mayorista
+            </span>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-espresso mt-1">
+              Proveedores ordenados por área
+            </h1>
+            <p id="directory-client-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Selecciona un proveedor según su rubro para abrir el chat directo y revisar su catálogo.
+            </p>
+          </div>
+          <span id="directory-total-badge" class="self-start sm:self-center px-3 py-1 rounded-full bg-bone border border-slate-200 text-xs font-extrabold text-[#132D46]">
+            0 proveedores
+          </span>
+        </div>
+
+        <div class="relative">
+          <input
+            id="buyer-supplier-search"
+            type="text"
+            oninput="setBuyerSupplierSearch(this.value)"
+            placeholder="Buscar proveedor por nombre, área o comuna..."
+            class="w-full bg-bone border border-slate-300 rounded-xl pl-9 pr-3.5 py-2.5 text-xs sm:text-sm text-espresso placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+          />
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+        </div>
+
+        <div id="buyer-area-filter-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        </div>
+      </div>
+
+      <div id="buyer-suppliers-grouped-list" class="space-y-5">
+      </div>
+    </div>
+
+    <!-- 1B. CANAL EXCLUSIVO DE CHAT CON EL PROVEEDOR ELEGIDO -->
+    <div id="buyer-chat-container" class="hidden w-full max-w-lg bg-chatbg min-h-[calc(100vh-49px)] shadow-2xl border-x border-slate-300 flex flex-col justify-between relative">
+
+      <header class="bg-white border-b border-slate-200 px-3.5 py-3 sticky top-[49px] z-30 shadow-sm">
+        <div class="flex items-center justify-between gap-2 bg-bone border border-slate-200/90 rounded-xl px-2.5 py-1.5 mb-2.5">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <svg class="w-3.5 h-3.5 text-[#01C38E] shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            <span id="exclusive-link-display" class="text-[11px] font-mono font-semibold text-slate-700 truncate">
+              takeorder.cl/cordillera/cafe-borra
+            </span>
+          </div>
+          <button
+            onclick="copyCurrentBuyerLink()"
+            class="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-[#132D46] shrink-0 flex items-center gap-1 transition-all active:scale-95"
+          >
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span>Copiar link</span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onclick="showBuyerSuppliersDirectory()"
+              title="Volver a la lista de proveedores por área"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-bone hover:bg-slate-200 border border-slate-300 text-[11px] font-extrabold text-[#132D46] shrink-0 transition-all active:scale-95"
+            >
+              <span>← Áreas</span>
+              <span id="badge-buyer-back-unread" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-[#01C38E] text-espresso text-[10px] font-extrabold items-center justify-center shadow-sm">0</span>
+            </button>
+            <div id="buyer-supplier-avatar" class="w-9 h-9 rounded-full bg-[#132D46] text-[#01C38E] flex items-center justify-center font-extrabold text-xs shrink-0 shadow-sm overflow-hidden">
+              TC
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <h1 id="buyer-supplier-name" class="text-sm font-extrabold text-espresso truncate">Tostaduría Cordillera</h1>
+                <span class="w-2 h-2 rounded-full bg-[#01C38E] shrink-0" title="En línea"></span>
+              </div>
+              <p id="buyer-supplier-meta" class="text-[11px] text-slate-500 truncate">Canal directo · Corte despacho 18:00 hrs</p>
+            </div>
+          </div>
+
+          <div class="shrink-0">
+            <select
+              id="buyer-supplier-selector"
+              onchange="selectBuyerSupplier(this.value)"
+              aria-label="Seleccionar proveedor"
+              class="text-xs font-bold bg-bone text-[#132D46] border border-slate-300 rounded-xl px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#01C38E] cursor-pointer max-w-[155px]"
+            >
+            </select>
+          </div>
+        </div>
+      </header>
+
+      <div id="buyer-chat-thread" class="flex-1 px-3.5 py-4 space-y-3 overflow-y-auto pb-36">
+      </div>
+
+      <div class="sticky bottom-0 z-30 bg-white border-t border-slate-200 px-3.5 py-3 shadow-[0_-6px_20px_rgba(26,30,41,0.06)]">
+        <button
+          onclick="openOrderDrawer()"
+          class="w-full py-3 px-4 mb-2.5 rounded-2xl bg-[#01C38E] hover:bg-[#00ab7c] active:scale-[0.99] text-espresso font-extrabold text-sm shadow-md transition-all flex items-center justify-between"
+        >
+          <span class="flex items-center gap-2">
+            <svg class="w-5 h-5 text-[#132D46]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+            </svg>
+            <span>Hacer / Repetir Pedido</span>
+          </span>
+          <span class="text-xs font-bold bg-espresso text-[#01C38E] px-2.5 py-1 rounded-lg">
+            Ver catálogo →
+          </span>
+        </button>
+
+        <form onsubmit="sendBuyerChatMessage(event)" class="flex items-center gap-2">
+          <input
+            id="buyer-chat-input"
+            type="text"
+            placeholder="Escribe un mensaje a tu proveedor..."
+            class="flex-1 bg-bone border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-espresso placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+          />
+          <button
+            type="submit"
+            aria-label="Enviar mensaje"
+            class="w-11 h-11 rounded-xl bg-[#132D46] hover:bg-espresso active:scale-95 text-white flex items-center justify-center shrink-0 transition-all shadow-sm"
+          >
+            <svg class="w-5 h-5 translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+            </svg>
+          </button>
+        </form>
+      </div>
+
+      <!-- CAJÓN DESLIZABLE DE CATÁLOGO Y PEDIDO RÁPIDO -->
+      <div id="order-drawer-backdrop" class="hidden fixed inset-0 z-50 bg-espresso/70 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
+        <div class="bg-bone w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl h-[92vh] sm:h-[88vh] flex flex-col overflow-hidden animate-slide-up">
+
+          <div class="bg-white px-4 py-3.5 border-b border-slate-200 flex items-center justify-between shrink-0">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-extrabold text-espresso">Nuevo Pedido Mayorista</h2>
+                <span id="drawer-pricelist-badge" class="px-2 py-0.5 rounded-md bg-[#01C38E]/15 text-[#132D46] text-[11px] font-bold">
+                  Lista Partner
+                </span>
+              </div>
+              <p id="drawer-client-subtitle" class="text-xs text-slate-500 mt-0.5">
+                Café La Borra · Despacho mañana AM
+              </p>
+            </div>
+            <button
+              onclick="closeOrderDrawer()"
+              class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold"
+            >
+              ✕
+            </button>
+          </div>
+
+          <div class="flex-1 overflow-y-auto px-4 pt-3.5 pb-6 space-y-3.5">
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-xl bg-[#01C38E]/15 text-[#132D46] flex items-center justify-center font-extrabold text-sm shrink-0">
+                    ↻
+                  </div>
+                  <div>
+                    <h3 class="text-xs sm:text-sm font-extrabold text-espresso">Repetir último pedido en 1 toque</h3>
+                    <p id="drawer-last-order-meta" class="text-[11px] text-slate-500">Pedido anterior habitual</p>
+                  </div>
+                </div>
+                <button
+                  onclick="loadLastOrderIntoCart()"
+                  class="px-3 py-2 rounded-xl bg-[#132D46] hover:bg-espresso active:scale-95 text-white text-xs font-bold transition-all shrink-0"
+                >
+                  Cargar todo
+                </button>
+              </div>
+              <div id="drawer-last-order-pills" class="flex flex-wrap gap-1.5 mt-2.5 pt-2 border-t border-slate-100 text-[11px]">
+              </div>
+            </div>
+
+            <div id="drawer-category-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            </div>
+
+            <div id="drawer-catalog-list" class="space-y-2.5">
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-3.5">
+              <label for="drawer-order-note" class="block text-xs font-bold text-slate-700 mb-1.5">
+                Nota de entrega o facturación (opcional)
+              </label>
+              <input
+                id="drawer-order-note"
+                type="text"
+                placeholder="Ej: Entregar antes de las 11:00 por puerta lateral"
+                class="w-full bg-bone border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+              />
+            </div>
+          </div>
+
+          <div class="bg-white border-t border-slate-200 px-4 py-3.5 shadow-[0_-8px_20px_rgba(26,30,41,0.06)] shrink-0">
+            <div class="grid grid-cols-3 gap-2 text-xs mb-3 bg-bone rounded-xl p-2.5 border border-slate-200/80">
+              <div>
+                <span class="text-slate-500 block text-[11px]">Subtotal Neto</span>
+                <span id="drawer-net" class="font-bold text-espresso text-sm">$0</span>
+              </div>
+              <div>
+                <span class="text-slate-500 block text-[11px]">IVA (19%)</span>
+                <span id="drawer-iva" class="font-bold text-espresso text-sm">$0</span>
+              </div>
+              <div class="text-right">
+                <span class="text-slate-500 block text-[11px]">Total Bruto</span>
+                <span id="drawer-gross" class="font-extrabold text-[#132D46] text-base">$0</span>
+              </div>
+            </div>
+
+            <button
+              id="btn-submit-order"
+              onclick="submitOrderToChatAndSupplier()"
+              disabled
+              class="w-full py-3.5 rounded-2xl font-extrabold text-sm transition-all flex items-center justify-center gap-2 bg-slate-200 text-slate-400 cursor-not-allowed"
+            >
+              <span>Enviar Pedido al Proveedor</span>
+              <span id="drawer-total-units" class="px-2 py-0.5 text-xs rounded-full bg-white/30">0</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- 2. VISTA PROVEEDOR (PEDIDOS + CHECK FACTURA + PLANILLA EXCEL + CHAT)  -->
+  <!-- ===================================================================== -->
+  <section id="view-supplier" class="hidden min-h-[calc(100vh-49px)] bg-bone pb-16">
+    <div class="max-w-6xl mx-auto px-4 pt-5">
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm mb-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-md bg-[#01C38E]/15 text-[#132D46] text-xs font-bold">Panel Operativo Proveedor</span>
+              <span class="text-xs text-slate-500">Enlace público base: <code id="supplier-base-slug" class="font-mono text-[#132D46] font-semibold">takeorder.cl/cordillera/...</code></span>
+            </div>
+            <h1 id="supplier-header-name" class="text-xl sm:text-2xl font-extrabold text-espresso mt-1">Tostaduría Cordillera</h1>
+            <p id="supplier-header-subtitle" class="text-xs sm:text-sm text-slate-500">
+              Control de producción diaria, chequeo de facturas emitidas en el SII y planilla automática lista para Excel.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="bg-bone border border-slate-200/90 rounded-xl px-3 py-2">
+              <span class="text-[11px] text-slate-500 block">Pedidos Hoy</span>
+              <span id="kpi-orders" class="text-lg font-extrabold text-espresso">0</span>
+            </div>
+            <div class="bg-bone border border-slate-200/90 rounded-xl px-3 py-2">
+              <span class="text-[11px] text-slate-500 block">Volumen / Peso</span>
+              <span id="kpi-kg" class="text-lg font-extrabold text-[#132D46]">0 kg</span>
+            </div>
+            <div class="bg-bone border border-slate-200/90 rounded-xl px-3 py-2">
+              <span class="text-[11px] text-slate-500 block">Facturas SII</span>
+              <span id="kpi-invoiced" class="text-lg font-extrabold text-[#01966d]">0/0</span>
+            </div>
+            <div class="bg-bone border border-slate-200/90 rounded-xl px-3 py-2">
+              <span class="text-[11px] text-slate-500 block">Total Bruto</span>
+              <span id="kpi-gross" class="text-lg font-extrabold text-espresso">$0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 border-t border-slate-100 mt-4 pt-3.5 overflow-x-auto no-scrollbar">
+          <button
+            id="sup-tab-btn-orders"
+            onclick="switchSupplierTab('orders')"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap bg-[#132D46] text-white shadow-sm flex items-center gap-2"
+          >
+            <span>📦 Pedidos y Facturación</span>
+          </button>
+          <button
+            id="sup-tab-btn-spreadsheet"
+            onclick="switchSupplierTab('spreadsheet')"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100 flex items-center gap-2"
+          >
+            <span>📊 Planilla Automática (Excel)</span>
+          </button>
+          <button
+            id="sup-tab-btn-chat"
+            onclick="switchSupplierTab('chat')"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100 flex items-center gap-2"
+          >
+            <span>💬 Chat con Clientes</span>
+            <span id="badge-supplier-chat" class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-[#01C38E] text-espresso text-[11px] font-extrabold items-center justify-center shadow-sm">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- PESTAÑA 1: PEDIDOS Y FACTURACIÓN -->
+      <div id="sup-panel-orders" class="space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base font-extrabold text-espresso">🔥 Consolidado de Producción del Día</h2>
+              <p class="text-xs text-slate-500">Suma automática de kilos y unidades a preparar según los pedidos activos.</p>
+            </div>
+            <span id="supplier-dispatch-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-[#01C38E]/15 text-[#132D46] border border-[#01C38E]/30 self-start sm:self-auto">
+              Despacho: Mañana AM
+            </span>
+          </div>
+
+          <div id="consolidated-production-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-base font-extrabold text-espresso">Detalle de Pedidos y Control de Facturas SII</h2>
+            <span class="text-xs text-slate-500">Marca cada casilla al emitir el ítem en el SII</span>
+          </div>
+
+          <div id="supplier-orders-list" class="space-y-4">
+          </div>
+        </div>
+      </div>
+
+      <!-- PESTAÑA 2: PLANILLA AUTOMÁTICA (EXCEL) -->
+      <div id="sup-panel-spreadsheet" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base font-extrabold text-espresso">Planilla Automática de Pedidos y Facturación</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Se actualiza sola con cada pedido o check de factura. Lista para descargar en Excel o recibir automáticamente al cierre del día.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button
+              onclick="openAutoDispatchPreview()"
+              class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#132D46] text-xs font-bold transition-all flex items-center gap-2 border border-slate-300"
+            >
+              <svg class="w-4 h-4 text-[#132D46]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+              <span>Simular Envío Automático al Proveedor</span>
+            </button>
+
+            <button
+              onclick="downloadExcelCSV()"
+              class="px-4 py-2.5 rounded-xl bg-[#01C38E] hover:bg-[#00ab7c] active:scale-[0.99] text-espresso text-xs font-extrabold shadow-sm transition-all flex items-center gap-2"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>Descargar Planilla (.CSV para Excel)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-100 border-b border-slate-200 text-slate-700 font-extrabold uppercase tracking-wider text-[11px]">
+                  <th class="py-3 px-3 whitespace-nowrap">Fecha</th>
+                  <th class="py-3 px-3 whitespace-nowrap">Cliente</th>
+                  <th class="py-3 px-3 whitespace-nowrap">Producto</th>
+                  <th class="py-3 px-3 whitespace-nowrap">Variante</th>
+                  <th class="py-3 px-3 text-right whitespace-nowrap">Cant.</th>
+                  <th class="py-3 px-3 text-right whitespace-nowrap">P. Unit. Neto</th>
+                  <th class="py-3 px-3 text-right whitespace-nowrap">Subtotal Neto</th>
+                  <th class="py-3 px-3 text-right whitespace-nowrap">IVA (19%)</th>
+                  <th class="py-3 px-3 text-right whitespace-nowrap">Total Bruto</th>
+                  <th class="py-3 px-3 text-center whitespace-nowrap">Estado Factura</th>
+                </tr>
+              </thead>
+              <tbody id="spreadsheet-table-body" class="divide-y divide-slate-100">
+              </tbody>
+              <tfoot id="spreadsheet-table-foot" class="bg-bone border-t-2 border-slate-300 font-extrabold text-espresso">
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- PESTAÑA 3: CHAT CON CLIENTES -->
+      <div id="sup-panel-chat" class="hidden">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-3 min-h-[540px]">
+
+          <div class="border-b md:border-b-0 md:border-r border-slate-200 bg-bone/60 flex flex-col">
+            <div class="p-3.5 border-b border-slate-200 bg-white">
+              <h2 class="text-sm font-extrabold text-espresso">Canales Exclusivos por Cliente</h2>
+              <p class="text-[11px] text-slate-500">Cada local tiene su link privado conectado aquí</p>
+            </div>
+            <div id="supplier-chat-client-list" class="divide-y divide-slate-200/70">
+            </div>
+          </div>
+
+          <div class="md:col-span-2 flex flex-col bg-chatbg">
+            <div id="supplier-chat-header" class="bg-white px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+            </div>
+
+            <div id="supplier-chat-messages" class="flex-1 p-4 space-y-3 overflow-y-auto max-h-[400px]">
+            </div>
+
+            <form onsubmit="sendSupplierChatMessage(event)" class="bg-white p-3 border-t border-slate-200 flex items-center gap-2">
+              <input
+                id="supplier-chat-input"
+                type="text"
+                placeholder="Responder al local (se verá al instante en la Vista Cliente)..."
+                class="flex-1 bg-bone border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+              />
+              <button
+                type="submit"
+                class="px-4 py-2.5 rounded-xl bg-[#132D46] hover:bg-espresso active:scale-95 text-white text-xs font-extrabold transition-all shrink-0"
+              >
+                Enviar Respuesta
+              </button>
+            </form>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 3. VISTA ADMINISTRADOR (BORRAR PROVEEDORES Y USUARIOS CON SUS DATOS)  -->
+  <!-- ===================================================================== -->
+  <section id="view-admin" class="hidden min-h-[calc(100vh-49px)] bg-bone pb-16">
+    <div class="max-w-5xl mx-auto px-4 pt-5 space-y-5">
+
+      <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-md bg-espresso text-[#01C38E] text-xs font-extrabold uppercase tracking-wider">
+              Panel Administrador
+            </span>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-espresso mt-1">
+              Control de Proveedores y Usuarios
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Elimina cuentas de proveedores o clientes junto con todos sus productos, pedidos, facturación SII y mensajes asociados en Cloudflare D1.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 shrink-0">
+            <div class="bg-bone border border-slate-200/90 rounded-xl px-3 py-2">
+              <span class="text-[11px] text-slate-500 block">Proveedores</span>
+              <span id="admin-kpi-suppliers" class="text-lg font-extrabold text-espresso">0</span>
+            </div>
+            <div class="bg-bone border border-slate-200/90 rounded-xl px-3 py-2">
+              <span class="text-[11px] text-slate-500 block">Clientes</span>
+              <span id="admin-kpi-clients" class="text-lg font-extrabold text-[#132D46]">0</span>
+            </div>
+            <div class="bg-bone border border-slate-200/90 rounded-xl px-3 py-2">
+              <span class="text-[11px] text-slate-500 block">Total Cuentas</span>
+              <span id="admin-kpi-total" class="text-lg font-extrabold text-[#01966d]">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="relative">
+          <input
+            id="admin-search-input"
+            type="text"
+            oninput="setAdminSearchQuery(this.value)"
+            placeholder="Buscar proveedor o cliente por nombre, RUT, rubro, correo o comuna..."
+            class="w-full bg-bone border border-slate-300 rounded-xl pl-9 pr-3.5 py-2.5 text-xs sm:text-sm text-espresso placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+          />
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm flex flex-col">
+          <div class="bg-slate-50 px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold text-espresso">Empresas Proveedoras</h2>
+              <p class="text-[11px] text-slate-500">Al borrar se eliminan también su stock, pedidos y chats</p>
+            </div>
+            <span id="admin-suppliers-badge" class="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-xs font-extrabold text-espresso">
+              0
+            </span>
+          </div>
+          <div id="admin-suppliers-list" class="divide-y divide-slate-100">
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm flex flex-col">
+          <div class="bg-slate-50 px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold text-espresso">Clientes / Usuarios</h2>
+              <p class="text-[11px] text-slate-500">Al borrar se eliminan también sus pedidos y chats</p>
+            </div>
+            <span id="admin-clients-badge" class="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-xs font-extrabold text-espresso">
+              0
+            </span>
+          </div>
+          <div id="admin-clients-list" class="divide-y divide-slate-100">
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- MODAL: CONFIRMACIÓN DE BORRADO EN CASCADA (ADMINISTRADOR) -->
+  <div id="admin-delete-confirm-modal" class="hidden fixed inset-0 z-50 bg-espresso/75 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-slide-up">
+      <div class="bg-red-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <span class="px-2 py-0.5 rounded bg-red-700/80 text-red-100 text-[10px] font-extrabold uppercase tracking-wider">
+            Acción Irreversible
+          </span>
+          <h3 id="admin-del-modal-title" class="text-base font-extrabold mt-0.5">Eliminar Cuenta</h3>
+        </div>
+        <button
+          type="button"
+          onclick="closeAdminDeleteModal()"
+          class="w-8 h-8 rounded-full bg-red-950/60 hover:bg-red-950 text-red-100 font-bold"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3.5 text-xs sm:text-sm">
+        <p class="text-slate-700 leading-relaxed">
+          ¿Estás seguro de que deseas eliminar permanentemente a <strong id="admin-del-entity-name" class="text-espresso"></strong>?
+        </p>
+
+        <div id="admin-del-consequences" class="bg-red-50 border border-red-200 rounded-2xl p-3.5 text-xs text-red-950 space-y-1">
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button
+            type="button"
+            onclick="closeAdminDeleteModal()"
+            class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-espresso text-xs font-bold"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            id="btn-confirm-admin-delete"
+            onclick="confirmAdminDelete()"
+            class="px-4 py-2.5 rounded-xl bg-red-700 hover:bg-red-800 active:scale-[0.99] text-white text-xs font-extrabold shadow-sm"
+          >
+            Sí, eliminar cuenta y datos
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: VISTA PREVIA DE ENVÍO AUTOMÁTICO DE PLANILLA AL PROVEEDOR -->
+  <div id="auto-dispatch-modal" class="hidden fixed inset-0 z-50 bg-espresso/75 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden animate-slide-up">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <span id="auto-dispatch-cutoff-badge" class="px-2 py-0.5 rounded bg-[#01C38E]/15 text-[#132D46] text-[10px] font-extrabold uppercase">Automatización Cierre 18:00 hrs</span>
+          <h3 class="text-base font-extrabold text-espresso mt-1">Envío Automático al Proveedor (Correo + WhatsApp)</h3>
+        </div>
+        <button onclick="closeAutoDispatchPreview()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">✕</button>
+      </div>
+
+      <div class="p-5 space-y-3 max-h-[75vh] overflow-y-auto">
+        <p class="text-xs text-slate-600">
+          Así recibe <strong id="auto-dispatch-supplier-name">Tostaduría Cordillera</strong> todos los días su resumen consolidado y el archivo Excel adjunto sin tener que digitar nada:
+        </p>
+
+        <div class="bg-bone border border-slate-200 rounded-2xl p-4 space-y-2 text-xs">
+          <div class="flex flex-wrap justify-between gap-2 text-slate-500 border-b border-slate-200 pb-2">
+            <span id="auto-dispatch-recipient"><strong>Para:</strong> ventas@tostaduriacordillera.cl · WhatsApp +56 9 8765 4321</span>
+            <span><strong>Adjunto:</strong> planilla_pedidos.csv</span>
+          </div>
+          <pre id="auto-dispatch-preview-text" class="whitespace-pre-wrap font-sans text-slate-800 leading-relaxed pt-1"></pre>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button
+            onclick="copyAutoDispatchSummary()"
+            class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-espresso text-xs font-bold"
+          >
+            Copiar Resumen
+          </button>
+          <button
+            onclick="downloadExcelCSV(); closeAutoDispatchPreview();"
+            class="px-4 py-2.5 rounded-xl bg-[#01C38E] hover:bg-[#00ab7c] text-espresso text-xs font-extrabold"
+          >
+            Descargar CSV Adjunto
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: SESIÓN DEL PROVEEDOR · GESTIÓN DE STOCK, FOTOS Y PRECIOS       -->
+  <!-- ===================================================================== -->
+  <div id="provider-session-modal" class="hidden fixed inset-0 z-50 bg-espresso/75 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-bone w-full max-w-5xl rounded-3xl shadow-2xl border border-slate-300 h-[92vh] sm:h-[88vh] flex flex-col overflow-hidden animate-slide-up">
+
+      <div class="bg-[#132D46] text-white px-5 py-4 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="modal-provider-avatar" class="w-10 h-10 rounded-2xl bg-espresso text-[#01C38E] flex items-center justify-center font-extrabold text-sm shrink-0 shadow overflow-hidden">
+            TC
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-[#01C38E]/20 text-[#01C38E] border border-[#01C38E]/40 text-[10px] font-bold uppercase tracking-wider">
+                Sesión Activa
+              </span>
+              <span id="modal-provider-email" class="text-xs text-slate-300 truncate">ventas@tostaduriacordillera.cl</span>
+            </div>
+            <h2 id="modal-provider-title" class="text-base sm:text-lg font-extrabold truncate">Sesión del Proveedor: Gestión de Stock y Catálogo</h2>
+          </div>
+        </div>
+
+        <button
+          onclick="closeProviderSessionModal()"
+          class="w-9 h-9 rounded-full bg-espresso/60 hover:bg-espresso text-white flex items-center justify-center font-bold shrink-0"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm h-fit">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3.5">
+            <div>
+              <h3 id="stock-form-title" class="text-sm font-extrabold text-espresso">➕ Agregar Producto al Stock</h3>
+              <p class="text-[11px] text-slate-500">Se actualiza al instante en el catálogo de tus clientes</p>
+            </div>
+            <button
+              id="btn-cancel-edit-product"
+              type="button"
+              onclick="resetProductForm()"
+              class="hidden px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700"
+            >
+              Cancelar edición
+            </button>
+          </div>
+
+          <form id="provider-product-form" onsubmit="saveProviderProduct(event)" class="space-y-3">
+            <input type="hidden" id="prod-form-id" value="" />
+
+            <div class="bg-bone border border-slate-200 rounded-xl p-3">
+              <label class="block text-xs font-extrabold text-espresso mb-2">Foto del producto</label>
+              <div class="flex items-center gap-3">
+                <div id="prod-photo-preview" class="w-16 h-16 rounded-xl bg-white border border-slate-300 flex items-center justify-center overflow-hidden shrink-0 text-2xl shadow-sm">
+                  📦
+                </div>
+                <div class="flex-1 min-w-0 space-y-1.5">
+                  <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#132D46] hover:bg-espresso text-white text-[11px] font-bold cursor-pointer transition-all">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <span>Subir imagen</span>
+                    <input type="file" id="prod-form-file" accept="image/*" onchange="handleProductImageUpload(event)" class="hidden" />
+                  </label>
+                  <input
+                    id="prod-form-image-url"
+                    type="text"
+                    oninput="handleProductImageUrlInput(this.value)"
+                    placeholder="O pega URL de foto (https://...)"
+                    class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px] text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Nombre del producto *</label>
+                <input
+                  id="prod-form-name"
+                  type="text"
+                  required
+                  placeholder="Ej: Etiopía Sidamo / Pan Masa Madre"
+                  class="w-full bg-bone border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+                />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Formato / Unidad *</label>
+                <input
+                  id="prod-form-unit"
+                  type="text"
+                  required
+                  placeholder="Ej: Bolsa 1 kg / Caja 10 un."
+                  class="w-full bg-bone border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Categoría *</label>
+                <input
+                  id="prod-form-category"
+                  type="text"
+                  list="product-categories-datalist"
+                  required
+                  value="Café en Grano/Molido"
+                  placeholder="Ej: Panadería / Lácteos"
+                  class="w-full bg-bone border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+                />
+                <datalist id="product-categories-datalist">
+                  <option value="Café en Grano/Molido"></option>
+                  <option value="Barra y Leches"></option>
+                  <option value="Accesorios"></option>
+                  <option value="Panadería y Pastelería"></option>
+                  <option value="Abarrotes e Insumos"></option>
+                </datalist>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Peso por unidad (kg, opcional)</label>
+                <input
+                  id="prod-form-kg"
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  value="1"
+                  class="w-full bg-bone border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Descripción (características o detalles) *</label>
+              <textarea
+                id="prod-form-desc"
+                rows="2"
+                required
+                placeholder="Ej: Notas florales, jazmín y durazno maduro · Tueste medio"
+                class="w-full bg-bone border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+              ></textarea>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Variantes (separadas por coma)</label>
+              <input
+                id="prod-form-variants"
+                type="text"
+                value="Estándar"
+                placeholder="Ej: Grano Entero, Molido Espresso"
+                class="w-full bg-bone border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+              />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 bg-[#01C38E]/10 border border-[#01C38E]/30 rounded-xl p-2.5">
+              <div>
+                <label class="block text-[11px] font-extrabold text-[#132D46] mb-1">Precio Neto Partner (CLP) *</label>
+                <input
+                  id="prod-form-price-partner"
+                  type="number"
+                  min="1"
+                  required
+                  oninput="updateFormIvaPreview()"
+                  placeholder="17900"
+                  class="w-full bg-white border border-[#01C38E]/50 rounded-lg px-2.5 py-1.5 text-xs font-bold text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+                />
+                <span id="preview-partner-gross" class="block text-[10px] text-[#132D46] mt-1">Con IVA: $0</span>
+              </div>
+              <div>
+                <label class="block text-[11px] font-extrabold text-slate-800 mb-1">Precio Neto Base (CLP) *</label>
+                <input
+                  id="prod-form-price-base"
+                  type="number"
+                  min="1"
+                  required
+                  oninput="updateFormIvaPreview()"
+                  placeholder="19900"
+                  class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+                />
+                <span id="preview-base-gross" class="block text-[10px] text-slate-600 mt-1">Con IVA: $0</span>
+              </div>
+            </div>
+
+            <label class="flex items-center justify-between bg-bone border border-slate-200 rounded-xl px-3 py-2 cursor-pointer select-none">
+              <span class="text-xs font-bold text-espresso">Disponible en stock para pedidos</span>
+              <input id="prod-form-instock" type="checkbox" checked class="invoice-checkbox" />
+            </label>
+
+            <button
+              id="btn-submit-product-form"
+              type="submit"
+              class="w-full py-3 rounded-xl bg-[#01C38E] hover:bg-[#00ab7c] active:scale-[0.99] text-espresso text-xs font-extrabold shadow-sm transition-all"
+            >
+              Guardar y Publicar en Stock
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-7 space-y-3">
+          <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-extrabold text-espresso">Catálogo y Stock Actual</h3>
+              <p class="text-[11px] text-slate-500">Activa/pausa stock, edita precios o elimina productos</p>
+            </div>
+            <span id="provider-stock-count-badge" class="px-2.5 py-1 rounded-full bg-bone border border-slate-200 text-xs font-extrabold text-[#132D46]">
+              0 productos
+            </span>
+          </div>
+
+          <div id="provider-stock-list" class="space-y-2.5">
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA MULTI-PROVEEDOR, MULTI-CLIENTE Y ADMIN CONECTADA A D1          -->
+  <!-- ===================================================================== -->
+  <script>
+    const API_BASE_URL = 'https://tomaorden-api.christensenjosemanuel.workers.dev';
+
+    function isApiConfigured() {
+      return API_BASE_URL && API_BASE_URL.startsWith('http');
+    }
+
+    async function apiGet(endpoint) {
+      const res = await fetch(`${API_BASE_URL}${endpoint}`);
+      if (!res.ok) throw new Error('Error de red al consultar D1');
+      return res.json();
+    }
+
+    async function apiPost(endpoint, payload) {
+      const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.error || 'Error en servidor');
+      }
+      return data;
+    }
+
+    // =====================================================================
+    // AUDIO DE NOTIFICACIÓN (WEB AUDIO API SIN ARCHIVOS EXTERNOS)
+    // =====================================================================
+    let sharedAudioCtx = null;
+
+    function unlockAudioContext() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!sharedAudioCtx) {
+          sharedAudioCtx = new AudioCtx();
+        }
+        if (sharedAudioCtx.state === 'suspended') {
+          sharedAudioCtx.resume();
+        }
+      } catch (e) {}
+    }
+
+    ['click', 'touchstart', 'keydown'].forEach(evt => {
+      window.addEventListener(evt, unlockAudioContext, { passive: true });
+    });
+
+    function playNotificationSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!sharedAudioCtx) {
+          sharedAudioCtx = new AudioCtx();
+        }
+        if (sharedAudioCtx.state === 'suspended') {
+          sharedAudioCtx.resume();
+        }
+
+        const now = sharedAudioCtx.currentTime;
+        const notes = [880, 1174.66];
+        notes.forEach((freq, idx) => {
+          const osc = sharedAudioCtx.createOscillator();
+          const gain = sharedAudioCtx.createGain();
+          const start = now + idx * 0.11;
+          const duration = 0.28;
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, start);
+
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(0.18, start + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+          osc.connect(gain);
+          gain.connect(sharedAudioCtx.destination);
+
+          osc.start(start);
+          osc.stop(start + duration + 0.02);
+        });
+      } catch (e) {}
+    }
+
+    // =====================================================================
+    // PERSISTENCIA DE MENSAJES LEÍDOS Y NOTIFICADOS
+    // =====================================================================
+    const READ_STORAGE_KEY = 'takeorder_read_msgs_v1';
+    const NOTIFIED_STORAGE_KEY = 'takeorder_notified_msgs_v1';
+
+    function loadPersistedSet(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr : []);
+      } catch (_) {
+        return new Set();
+      }
+    }
+
+    function savePersistedSet(key, setObj) {
+      try {
+        const arr = Array.from(setObj).slice(-1500);
+        localStorage.setItem(key, JSON.stringify(arr));
+      } catch (_) {}
+    }
+
+    let readMessageKeys = loadPersistedSet(READ_STORAGE_KEY);
+    let notifiedMessageKeys = loadPersistedSet(NOTIFIED_STORAGE_KEY);
+    let unreadByClientForSupplier = {}; // { [clientId]: count }
+    let unreadBySupplierForBuyer = {}; // { [supplierId]: count }
+    let lastMessageMetaBySupplier = {}; // { [supplierId]: { time, text } }
+
+    function isMessageReadByOther(supplierId, clientId, msg, msgIdx, thread) {
+      if (!msg || !Array.isArray(thread)) return false;
+      const otherSender = msg.sender === 'buyer' ? 'supplier' : 'buyer';
+      // Si la otra parte respondió después de este mensaje, ya lo leyó
+      for (let i = msgIdx + 1; i < thread.length; i++) {
+        if (thread[i].sender === otherSender) return true;
+      }
+      // Si el registro de lectura local (cuando la otra parte abre el chat) lo contiene
+      const readerRolePrefix = msg.sender === 'buyer' ? 'sup' : 'buy';
+      const readKey = `${readerRolePrefix}::${supplierId}::${clientId}::${msg.id}`;
+      return readMessageKeys.has(readKey);
+    }
+
+    function markThreadAsReadForSupplier(supplierId, clientId, msgs) {
+      if (!supplierId || !clientId || !Array.isArray(msgs)) return;
+      let changed = false;
+      msgs.forEach(msg => {
+        if (msg.sender === 'buyer') {
+          const readKey = `sup::${supplierId}::${clientId}::${msg.id}`;
+          if (!readMessageKeys.has(readKey)) {
+            readMessageKeys.add(readKey);
+            changed = true;
+          }
+        }
+      });
+      if (changed) {
+        savePersistedSet(READ_STORAGE_KEY, readMessageKeys);
+      }
+      unreadByClientForSupplier[clientId] = 0;
+    }
+
+    function markThreadAsReadForBuyer(supplierId, buyerId, msgs) {
+      if (!supplierId || !buyerId || !Array.isArray(msgs)) return;
+      let changed = false;
+      msgs.forEach(msg => {
+        if (msg.sender === 'supplier') {
+          const readKey = `buy::${supplierId}::${buyerId}::${msg.id}`;
+          if (!readMessageKeys.has(readKey)) {
+            readMessageKeys.add(readKey);
+            changed = true;
+          }
+        }
+      });
+      if (changed) {
+        savePersistedSet(READ_STORAGE_KEY, readMessageKeys);
+      }
+      unreadBySupplierForBuyer[supplierId] = 0;
+    }
+
+    function getTotalUnreadForSupplier() {
+      return Object.values(unreadByClientForSupplier).reduce((sum, n) => sum + (n || 0), 0);
+    }
+
+    function getTotalUnreadOtherSuppliersForBuyer() {
+      return Object.entries(unreadBySupplierForBuyer).reduce((sum, [supId, n]) => {
+        if (state.buyerViewMode === 'chat' && supId === state.activeSupplierId) return sum;
+        return sum + (n || 0);
+      }, 0);
+    }
+
+    function processIncomingMessagesTracking(supplierId, threadsObj, isInitialBoot = false) {
+      if (!threadsObj) return false;
+      let shouldNotify = false;
+      let notifiedChanged = false;
+      let readChanged = false;
+
+      if (state.role === 'supplier') {
+        Object.entries(threadsObj).forEach(([clientId, msgs]) => {
+          if (!Array.isArray(msgs)) return;
+
+          // Encontrar el índice del último mensaje enviado por el proveedor (si respondió después, los anteriores ya fueron atendidos)
+          let lastSupplierReplyIdx = -1;
+          for (let i = msgs.length - 1; i >= 0; i--) {
+            if (msgs[i].sender === 'supplier') {
+              lastSupplierReplyIdx = i;
+              break;
+            }
+          }
+
+          const isViewingThisChatNow =
+            state.supplierTab === 'chat' &&
+            state.supplierChatClientId === clientId &&
+            !document.hidden;
+
+          let unreadCountForThisClient = 0;
+
+          msgs.forEach((msg, idx) => {
+            const notifKey = `sup::${supplierId}::${clientId}::${msg.id}`;
+            if (!notifiedMessageKeys.has(notifKey)) {
+              notifiedMessageKeys.add(notifKey);
+              notifiedChanged = true;
+              if (!isInitialBoot && msg.sender === 'buyer') {
+                shouldNotify = true;
+              }
+            }
+
+            if (msg.sender === 'buyer') {
+              const readKey = `sup::${supplierId}::${clientId}::${msg.id}`;
+              if (idx < lastSupplierReplyIdx || isViewingThisChatNow) {
+                if (!readMessageKeys.has(readKey)) {
+                  readMessageKeys.add(readKey);
+                  readChanged = true;
+                }
+              } else if (!readMessageKeys.has(readKey)) {
+                unreadCountForThisClient += 1;
+              }
+            }
+          });
+
+          unreadByClientForSupplier[clientId] = unreadCountForThisClient;
+        });
+
+        state.unreadForSupplier = getTotalUnreadForSupplier();
+        updateTopBadges();
+      } else if (state.role === 'buyer') {
+        const buyerId = state.activeBuyerId;
+        const msgs = Array.isArray(threadsObj[buyerId]) ? threadsObj[buyerId] : [];
+        const lastMsg = msgs[msgs.length - 1];
+        if (lastMsg) {
+          lastMessageMetaBySupplier[supplierId] = {
+            time: lastMsg.time || '',
+            text: lastMsg.type === 'order' ? `📦 Pedido ${lastMsg.orderId}` : (lastMsg.text || '')
+          };
+        }
+
+        let lastBuyerMsgIdx = -1;
+        for (let i = msgs.length - 1; i >= 0; i--) {
+          if (msgs[i].sender === 'buyer') {
+            lastBuyerMsgIdx = i;
+            break;
+          }
+        }
+
+        const isViewingThisChatNow =
+          state.buyerViewMode === 'chat' &&
+          state.activeSupplierId === supplierId &&
+          !document.hidden;
+
+        let unreadCountForThisSupplier = 0;
+
+        msgs.forEach((msg, idx) => {
+          const notifKey = `buy::${supplierId}::${buyerId}::${msg.id}`;
+          if (!notifiedMessageKeys.has(notifKey)) {
+            notifiedMessageKeys.add(notifKey);
+            notifiedChanged = true;
+            if (!isInitialBoot && msg.sender === 'supplier') {
+              shouldNotify = true;
+            }
+          }
+
+          if (msg.sender === 'supplier') {
+            const readKey = `buy::${supplierId}::${buyerId}::${msg.id}`;
+            if (idx < lastBuyerMsgIdx || isViewingThisChatNow) {
+              if (!readMessageKeys.has(readKey)) {
+                readMessageKeys.add(readKey);
+                readChanged = true;
+              }
+            } else if (!readMessageKeys.has(readKey)) {
+              unreadCountForThisSupplier += 1;
+            }
+          }
+        });
+
+        unreadBySupplierForBuyer[supplierId] = unreadCountForThisSupplier;
+        updateBuyerBackBadge();
+      }
+
+      if (notifiedChanged) savePersistedSet(NOTIFIED_STORAGE_KEY, notifiedMessageKeys);
+      if (readChanged) savePersistedSet(READ_STORAGE_KEY, readMessageKeys);
+
+      return shouldNotify;
+    }
+
+    // DIRECTORIO GLOBAL DE PROVEEDORES Y CLIENTES
+    let ALL_SUPPLIERS = [
+      {
+        id: 'sup-cordillera',
+        name: 'Tostaduría Cordillera',
+        slug: 'cordillera',
+        email: 'ventas@tostaduriacordillera.cl',
+        whatsappPhone: '+56987654321',
+        cutOffHour: '18:00',
+        rut: '77.452.890-4',
+        category: 'Tostaduría de Café y Barra',
+        address: 'Av. Italia 1420',
+        commune: 'Providencia',
+        logoUrl: ''
+      }
+    ];
+
+    let ALL_CLIENTS_LIST = [
+      {
+        id: 'cafe-borra',
+        supplierId: 'sup-cordillera',
+        name: 'Café La Borra',
+        commune: 'Providencia',
+        address: 'Av. Nueva Providencia 2145, Local 4',
+        contact: 'Camila Soto',
+        priceList: 'partner',
+        priceListLabel: 'Lista Partner',
+        slug: 'takeorder.cl/cordillera/cafe-borra',
+        rut: '76.891.234-5',
+        category: 'Cafetería de Especialidad',
+        email: 'pedidos@cafelaborra.cl',
+        phone: '+56991234567',
+        logoUrl: '',
+        lastOrderItems: [
+          { productId: 'prod-1', variant: 'Grano Entero', qty: 4 },
+          { productId: 'prod-2', variant: 'Molido Espresso', qty: 2 },
+          { productId: 'prod-4', variant: 'Caja Estándar', qty: 1 }
+        ]
+      },
+      {
+        id: 'cafe-grano',
+        supplierId: 'sup-cordillera',
+        name: 'Cafetería El Grano',
+        commune: 'Ñuñoa',
+        address: 'Av. Irarrázaval 3420, Plaza Ñuñoa',
+        contact: 'Matías Rojas',
+        priceList: 'base',
+        priceListLabel: 'Lista Base',
+        slug: 'takeorder.cl/cordillera/cafe-grano',
+        rut: '77.120.456-8',
+        category: 'Cafetería y Pastelería',
+        email: 'contacto@cafeteriaelgrano.cl',
+        phone: '+56997654321',
+        logoUrl: '',
+        lastOrderItems: [
+          { productId: 'prod-1', variant: 'Grano Entero', qty: 3 },
+          { productId: 'prod-3', variant: 'Molido Espresso', qty: 2 }
+        ]
+      }
+    ];
+
+    let PRODUCTS = [];
+    let CLIENTS = {};
+    let orders = [];
+    let chatThreads = {};
+
+    let state = {
+      role: null,
+      pickerRole: null,
+      activeSupplierId: 'sup-cordillera',
+      activeBuyerId: 'cafe-borra',
+      buyerViewMode: 'directory',
+      buyerSelectedArea: 'Todas',
+      buyerSearchQuery: '',
+      adminSearchQuery: '',
+      pendingAdminDelete: null,
+      supplierTab: 'orders',
+      supplierChatClientId: 'cafe-borra',
+      drawerCategory: 'Todos',
+      selectedVariants: {},
+      cart: {},
+      unreadForSupplier: 0
+    };
+
+    function getInitials(name) {
+      const parts = String(name || 'TO').trim().split(/\s+/);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return String(name || 'TO').slice(0, 2).toUpperCase();
+    }
+
+    function getActiveSupplier() {
+      return ALL_SUPPLIERS.find(s => s.id === state.activeSupplierId) || ALL_SUPPLIERS[0];
+    }
+
+    function getActiveClient() {
+      return CLIENTS[state.activeBuyerId] || ALL_CLIENTS_LIST.find(c => c.id === state.activeBuyerId) || Object.values(CLIENTS)[0];
+    }
+
+    function getSuppliersGroupedByArea(filterArea = 'Todas', searchQuery = '') {
+      const q = String(searchQuery || '').trim().toLowerCase();
+      const sorted = [...ALL_SUPPLIERS].sort((a, b) => {
+        const areaA = (a.category || 'General').trim();
+        const areaB = (b.category || 'General').trim();
+        const cmpArea = areaA.localeCompare(areaB, 'es', { sensitivity: 'base' });
+        if (cmpArea !== 0) return cmpArea;
+        return (a.name || '').localeCompare(b.name || '', 'es', { sensitivity: 'base' });
+      });
+
+      const groupsMap = new Map();
+      sorted.forEach(sup => {
+        const areaLabel = (sup.category || 'General').trim() || 'General';
+        const areaKey = areaLabel.toLowerCase();
+
+        if (filterArea !== 'Todas' && areaKey !== filterArea.toLowerCase()) return;
+
+        if (q) {
+          const hay = `${sup.name || ''} ${areaLabel} ${sup.commune || ''} ${sup.address || ''}`.toLowerCase();
+          if (!hay.includes(q)) return;
+        }
+
+        if (!groupsMap.has(areaKey)) {
+          groupsMap.set(areaKey, { area: areaLabel, suppliers: [] });
+        }
+        groupsMap.get(areaKey).suppliers.push(sup);
+      });
+
+      return Array.from(groupsMap.values());
+    }
+
+    function getDistinctSupplierAreas() {
+      const map = new Map();
+      ALL_SUPPLIERS.forEach(sup => {
+        const label = (sup.category || 'General').trim() || 'General';
+        const key = label.toLowerCase();
+        if (!map.has(key)) map.set(key, label);
+      });
+      return Array.from(map.values()).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+    }
+
+    function formatCLP(num) {
+      return '$' + Math.round(num).toLocaleString('es-CL');
+    }
+
+    function getCurrentTime() {
+      const now = new Date();
+      return now.toTimeString().slice(0, 5);
+    }
+
+    function getCurrentDateCL() {
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear();
+      return `${dd}-${mm}-${yyyy}`;
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'bg-espresso text-white border border-[#132D46] px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center justify-between transition-all duration-300';
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 220);
+      }, 2500);
+    }
+
+    function copyTextSafe(text, toastMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(toastMsg);
+      } catch (e) {
+        showToast('No se pudo copiar al portapapeles');
+      }
+      ta.remove();
+    }
+
+    // =====================================================================
+    // CARGA DE CUENTAS Y SINCRONIZACIÓN CON CLOUDFLARE D1
+    // =====================================================================
+    async function loadAccountsFromD1() {
+      if (!isApiConfigured()) return;
+      try {
+        const data = await apiGet('/api/accounts');
+        if (Array.isArray(data.suppliers)) {
+          ALL_SUPPLIERS = data.suppliers;
+        }
+        if (Array.isArray(data.clients)) {
+          ALL_CLIENTS_LIST = data.clients;
+          const map = {};
+          data.clients.forEach(c => { map[c.id] = c; });
+          CLIENTS = map;
+        }
+        const badge = document.getElementById('db-sync-badge');
+        if (badge) {
+          badge.textContent = 'D1 Conectado';
+          badge.className = 'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-[#01C38E]/20 text-[#01C38E] border border-[#01C38E]/40 shrink-0';
+        }
+      } catch (err) {
+        console.warn('No se pudieron cargar cuentas desde D1:', err);
+      }
+    }
+
+    async function syncFromCloudflareD1(silent = false, isInitialBoot = false) {
+      if (!isApiConfigured()) {
+        document.getElementById('db-sync-badge').textContent = 'Modo Local';
+        return;
+      }
+
+      if (state.role === 'admin') {
+        await loadAccountsFromD1();
+        renderAdminView();
+        return;
+      }
+
+      try {
+        const activeSupId = state.activeSupplierId;
+        const data = await apiGet(`/api/state?supplierId=${encodeURIComponent(activeSupId)}`);
+        if (Array.isArray(data.suppliers)) {
+          ALL_SUPPLIERS = data.suppliers;
+        }
+        if (data.clients) {
+          CLIENTS = data.clients;
+          ALL_CLIENTS_LIST = Object.values(data.clients);
+        }
+        if (Array.isArray(data.products)) {
+          PRODUCTS = data.products;
+          PRODUCTS.forEach(p => {
+            if (!state.selectedVariants[p.id] || !p.variants.includes(state.selectedVariants[p.id])) {
+              state.selectedVariants[p.id] = p.variants[0];
+            }
+          });
+        }
+        if (Array.isArray(data.orders)) {
+          orders = data.orders;
+        }
+        if (data.chatThreads) {
+          chatThreads = data.chatThreads;
+        }
+
+        let playSoundNow = processIncomingMessagesTracking(activeSupId, data.chatThreads, isInitialBoot);
+
+        if (state.role === 'buyer' && ALL_SUPPLIERS.length > 1) {
+          const otherSuppliers = ALL_SUPPLIERS.filter(s => s.id !== activeSupId).slice(0, 12);
+          await Promise.all(
+            otherSuppliers.map(async sup => {
+              try {
+                const otherData = await apiGet(`/api/state?supplierId=${encodeURIComponent(sup.id)}`);
+                if (otherData && otherData.chatThreads) {
+                  const hasNew = processIncomingMessagesTracking(sup.id, otherData.chatThreads, isInitialBoot);
+                  if (hasNew) playSoundNow = true;
+                }
+              } catch (_) {}
+            })
+          );
+        }
+
+        if (playSoundNow) {
+          playNotificationSound();
+        }
+
+        const badge = document.getElementById('db-sync-badge');
+        badge.textContent = 'D1 Conectado';
+        badge.className = 'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-[#01C38E]/20 text-[#01C38E] border border-[#01C38E]/40 shrink-0';
+
+        if (state.role === 'buyer') {
+          renderBuyerView();
+          if (!document.getElementById('order-drawer-backdrop').classList.contains('hidden')) {
+            renderDrawerCatalog();
+            updateDrawerTotals();
+          }
+        } else if (state.role === 'supplier') {
+          renderSupplierView();
+          if (!document.getElementById('provider-session-modal').classList.contains('hidden')) {
+            renderProviderStockList();
+          }
+        }
+      } catch (err) {
+        if (!silent) showToast('⚠️ No se pudo conectar con Cloudflare D1');
+      }
+    }
+
+    // =====================================================================
+    // SELECTOR DE ROL Y CUENTAS EXISTENTES / CREAR NUEVA / ADMIN
+    // =====================================================================
+    async function openAccountPicker(role) {
+      state.pickerRole = role;
+      document.getElementById('role-gate-screen').classList.add('hidden');
+      document.getElementById('account-picker-screen').classList.remove('hidden');
+
+      const badge = document.getElementById('picker-role-badge');
+      const title = document.getElementById('picker-title');
+      const subtitle = document.getElementById('picker-subtitle');
+      const btnLabel = document.getElementById('btn-create-account-label');
+      const listHeader = document.getElementById('picker-list-header');
+
+      if (role === 'supplier') {
+        badge.textContent = 'Perfil Proveedor';
+        badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#132D46]/10 text-[#132D46]';
+        title.textContent = 'Selecciona tu empresa proveedora';
+        subtitle.textContent = 'Ingresa a una empresa existente para gestionar stock y pedidos o crea una nueva.';
+        btnLabel.innerHTML = '<span class="w-6 h-6 rounded-lg bg-espresso/15 flex items-center justify-center font-extrabold text-base">+</span><span>Crear nueva empresa proveedora</span>';
+        listHeader.textContent = 'Empresas proveedoras registradas';
+      } else {
+        badge.textContent = 'Perfil Cliente';
+        badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#01C38E]/15 text-[#132D46]';
+        title.textContent = 'Selecciona tu local o empresa cliente';
+        subtitle.textContent = 'Elige tu cuenta para ver la lista de proveedores por área o registra un local nuevo.';
+        btnLabel.innerHTML = '<span class="w-6 h-6 rounded-lg bg-espresso/15 flex items-center justify-center font-extrabold text-base">+</span><span>Crear nueva cuenta de cliente</span>';
+        listHeader.textContent = 'Locales y clientes registrados';
+      }
+
+      renderAccountPickerList();
+      await loadAccountsFromD1();
+      renderAccountPickerList();
+    }
+
+    async function openAdminPanel() {
+      state.adminSearchQuery = '';
+      const searchEl = document.getElementById('admin-search-input');
+      if (searchEl) searchEl.value = '';
+      document.getElementById('role-gate-screen').classList.add('hidden');
+      document.getElementById('top-nav-bar').classList.remove('hidden');
+      switchRole('admin');
+      await loadAccountsFromD1();
+      renderAdminView();
+    }
+
+    function backToRoleGateFromPicker() {
+      state.pickerRole = null;
+      document.getElementById('account-picker-screen').classList.add('hidden');
+      document.getElementById('role-gate-screen').classList.remove('hidden');
+    }
+
+    function renderAccountPickerList() {
+      const listEl = document.getElementById('picker-accounts-list');
+      const countBadge = document.getElementById('picker-count-badge');
+
+      if (state.pickerRole === 'supplier') {
+        countBadge.textContent = `${ALL_SUPPLIERS.length} ${ALL_SUPPLIERS.length === 1 ? 'empresa' : 'empresas'}`;
+        if (ALL_SUPPLIERS.length === 0) {
+          listEl.innerHTML = `<div class="col-span-full bg-bone border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">No hay empresas proveedoras registradas. Crea una arriba.</div>`;
+          return;
+        }
+        listEl.innerHTML = ALL_SUPPLIERS.map(sup => {
+          const initials = getInitials(sup.name);
+          const avatar = sup.logoUrl
+            ? `<img src="${sup.logoUrl}" alt="${sup.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" class="w-12 h-12 rounded-2xl object-cover border border-slate-200 shrink-0" /><div style="display:none" class="w-12 h-12 rounded-2xl bg-[#132D46] text-[#01C38E] items-center justify-center font-extrabold text-sm shrink-0">${initials}</div>`
+            : `<div class="w-12 h-12 rounded-2xl bg-[#132D46] text-[#01C38E] flex items-center justify-center font-extrabold text-sm shrink-0">${initials}</div>`;
+
+          return `
+            <button
+              type="button"
+              onclick="selectSupplierAccount('${sup.id}')"
+              class="text-left bg-bone hover:bg-[#132D46]/5 border-2 border-slate-200 hover:border-[#132D46] rounded-2xl p-4 transition-all shadow-sm hover:shadow-md flex items-start gap-3 active:scale-[0.99]"
+            >
+              ${avatar}
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm font-extrabold text-espresso truncate">${sup.name}</h3>
+                <span class="inline-block mt-0.5 px-2 py-0.5 rounded bg-[#01C38E]/15 text-[#132D46] text-[10px] font-bold">
+                  ${sup.category || 'Proveedor Mayorista'}
+                </span>
+                <p class="text-[11px] text-slate-500 truncate mt-1">
+                  ${sup.address ? `${sup.address}${sup.commune ? `, ${sup.commune}` : ''}` : sup.email}
+                </p>
+                <p class="text-[10px] font-semibold text-slate-400 mt-0.5 truncate">
+                  Corte ${sup.cutOffHour || '18:00'} hrs · ${sup.whatsappPhone || sup.email}
+                </p>
+              </div>
+            </button>
+          `;
+        }).join('');
+      } else {
+        countBadge.textContent = `${ALL_CLIENTS_LIST.length} ${ALL_CLIENTS_LIST.length === 1 ? 'local' : 'locales'}`;
+        if (ALL_CLIENTS_LIST.length === 0) {
+          listEl.innerHTML = `<div class="col-span-full bg-bone border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">No hay clientes registrados. Crea una cuenta arriba.</div>`;
+          return;
+        }
+        listEl.innerHTML = ALL_CLIENTS_LIST.map(cli => {
+          const initials = getInitials(cli.name);
+          const avatar = cli.logoUrl
+            ? `<img src="${cli.logoUrl}" alt="${cli.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" class="w-12 h-12 rounded-2xl object-cover border border-slate-200 shrink-0" /><div style="display:none" class="w-12 h-12 rounded-2xl bg-[#132D46] text-[#01C38E] items-center justify-center font-extrabold text-sm shrink-0">${initials}</div>`
+            : `<div class="w-12 h-12 rounded-2xl bg-[#132D46] text-[#01C38E] flex items-center justify-center font-extrabold text-sm shrink-0">${initials}</div>`;
+
+          return `
+            <button
+              type="button"
+              onclick="selectClientAccount('${cli.id}')"
+              class="text-left bg-bone hover:bg-[#01C38E]/10 border-2 border-slate-200 hover:border-[#01C38E] rounded-2xl p-4 transition-all shadow-sm hover:shadow-md flex items-start gap-3 active:scale-[0.99]"
+            >
+              ${avatar}
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-1">
+                  <h3 class="text-sm font-extrabold text-espresso truncate">${cli.name}</h3>
+                  <span class="px-1.5 py-0.2 rounded bg-slate-200 text-slate-700 text-[10px] font-bold shrink-0">${cli.priceListLabel}</span>
+                </div>
+                <span class="inline-block mt-0.5 px-2 py-0.5 rounded bg-[#01C38E]/15 text-[#132D46] border border-[#01C38E]/30 text-[10px] font-bold">
+                  ${cli.category || 'Local Comercial'}
+                </span>
+                <p class="text-[11px] text-slate-500 truncate mt-1">
+                  ${cli.address}, ${cli.commune}
+                </p>
+                <p class="text-[10px] font-semibold text-slate-400 mt-0.5 truncate">
+                  ${cli.email || cli.contact} ${cli.phone ? `· ${cli.phone}` : ''}
+                </p>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+    }
+
+    async function selectSupplierAccount(supplierId) {
+      state.activeSupplierId = supplierId;
+      state.cart = {};
+      unreadByClientForSupplier = {};
+      state.unreadForSupplier = 0;
+      document.getElementById('account-picker-screen').classList.add('hidden');
+      document.getElementById('top-nav-bar').classList.remove('hidden');
+      switchRole('supplier');
+      await syncFromCloudflareD1(false, true);
+      const firstClientId = Object.keys(CLIENTS)[0];
+      if (firstClientId && !CLIENTS[state.supplierChatClientId]) {
+        state.supplierChatClientId = firstClientId;
+      }
+      renderSupplierView();
+    }
+
+    async function selectClientAccount(clientId, openDirectChat = false) {
+      state.activeBuyerId = clientId;
+      state.buyerViewMode = openDirectChat ? 'chat' : 'directory';
+      state.buyerSelectedArea = 'Todas';
+      state.buyerSearchQuery = '';
+      unreadBySupplierForBuyer = {};
+      const searchEl = document.getElementById('buyer-supplier-search');
+      if (searchEl) searchEl.value = '';
+
+      await loadAccountsFromD1();
+      const groups = getSuppliersGroupedByArea();
+      if (!openDirectChat && groups.length > 0 && groups[0].suppliers.length > 0) {
+        state.activeSupplierId = groups[0].suppliers[0].id;
+      } else if (ALL_SUPPLIERS.length > 0 && !ALL_SUPPLIERS.some(s => s.id === state.activeSupplierId)) {
+        state.activeSupplierId = ALL_SUPPLIERS[0].id;
+      }
+
+      state.cart = {};
+      document.getElementById('account-picker-screen').classList.add('hidden');
+      document.getElementById('top-nav-bar').classList.remove('hidden');
+      switchRole('buyer');
+      await syncFromCloudflareD1(true, true);
+    }
+
+    function returnToRoleGate() {
+      state.role = null;
+      unreadByClientForSupplier = {};
+      unreadBySupplierForBuyer = {};
+      state.unreadForSupplier = 0;
+      closeOrderDrawer();
+      closeAutoDispatchPreview();
+      closeProviderSessionModal();
+      closeCreateAccountModals();
+      closeAdminDeleteModal();
+      document.getElementById('top-nav-bar').classList.add('hidden');
+      document.getElementById('view-buyer').classList.add('hidden');
+      document.getElementById('view-supplier').classList.add('hidden');
+      document.getElementById('view-admin').classList.add('hidden');
+      document.getElementById('account-picker-screen').classList.add('hidden');
+      document.getElementById('role-gate-screen').classList.remove('hidden');
+    }
+
+    // =====================================================================
+    // VISTA ADMINISTRADOR: LISTADO Y ELIMINACIÓN EN CASCADA
+    // =====================================================================
+    function setAdminSearchQuery(query) {
+      state.adminSearchQuery = query;
+      renderAdminView();
+    }
+
+    function renderAdminView() {
+      const q = String(state.adminSearchQuery || '').trim().toLowerCase();
+
+      const filteredSuppliers = ALL_SUPPLIERS.filter(sup => {
+        if (!q) return true;
+        const hay = `${sup.name || ''} ${sup.rut || ''} ${sup.category || ''} ${sup.email || ''} ${sup.commune || ''} ${sup.address || ''}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      const filteredClients = ALL_CLIENTS_LIST.filter(cli => {
+        if (!q) return true;
+        const hay = `${cli.name || ''} ${cli.rut || ''} ${cli.category || ''} ${cli.contact || ''} ${cli.email || ''} ${cli.commune || ''} ${cli.address || ''}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      document.getElementById('admin-kpi-suppliers').textContent = ALL_SUPPLIERS.length;
+      document.getElementById('admin-kpi-clients').textContent = ALL_CLIENTS_LIST.length;
+      document.getElementById('admin-kpi-total').textContent = ALL_SUPPLIERS.length + ALL_CLIENTS_LIST.length;
+
+      document.getElementById('admin-suppliers-badge').textContent = `${filteredSuppliers.length} de ${ALL_SUPPLIERS.length}`;
+      document.getElementById('admin-clients-badge').textContent = `${filteredClients.length} de ${ALL_CLIENTS_LIST.length}`;
+
+      const supListEl = document.getElementById('admin-suppliers-list');
+      if (filteredSuppliers.length === 0) {
+        supListEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">No hay proveedores que coincidan.</div>`;
+      } else {
+        supListEl.innerHTML = filteredSuppliers.map(sup => {
+          const initials = getInitials(sup.name);
+          const avatar = sup.logoUrl
+            ? `<img src="${sup.logoUrl}" alt="${sup.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" class="w-11 h-11 rounded-xl object-cover border border-slate-200 shrink-0" /><div style="display:none" class="w-11 h-11 rounded-xl bg-[#132D46] text-[#01C38E] items-center justify-center font-extrabold text-xs shrink-0">${initials}</div>`
+            : `<div class="w-11 h-11 rounded-xl bg-[#132D46] text-[#01C38E] flex items-center justify-center font-extrabold text-xs shrink-0">${initials}</div>`;
+
+          return `
+            <div class="p-4 flex items-center justify-between gap-3 hover:bg-bone/60 transition-colors">
+              <div class="flex items-start gap-3 min-w-0">
+                ${avatar}
+                <div class="min-w-0">
+                  <h3 class="text-sm font-extrabold text-espresso truncate">${sup.name}</h3>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                    <span class="px-2 py-0.2 rounded bg-[#01C38E]/15 text-[#132D46] text-[10px] font-bold">${sup.category || 'Proveedor'}</span>
+                    ${sup.rut ? `<span class="text-[11px] font-mono text-slate-500">RUT ${sup.rut}</span>` : ''}
+                  </div>
+                  <p class="text-[11px] text-slate-500 truncate mt-1">
+                    ${sup.email || ''} ${sup.commune ? `· ${sup.commune}` : ''}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onclick="openAdminDeleteModal('supplier', '${sup.id}')"
+                class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-700 text-red-700 hover:text-white border border-red-200 hover:border-red-700 text-xs font-extrabold transition-all shrink-0 active:scale-95"
+              >
+                Eliminar
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const cliListEl = document.getElementById('admin-clients-list');
+      if (filteredClients.length === 0) {
+        cliListEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">No hay clientes / usuarios que coincidan.</div>`;
+      } else {
+        cliListEl.innerHTML = filteredClients.map(cli => {
+          const initials = getInitials(cli.name);
+          const avatar = cli.logoUrl
+            ? `<img src="${cli.logoUrl}" alt="${cli.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" class="w-11 h-11 rounded-xl object-cover border border-slate-200 shrink-0" /><div style="display:none" class="w-11 h-11 rounded-xl bg-[#132D46] text-[#01C38E] items-center justify-center font-extrabold text-xs shrink-0">${initials}</div>`
+            : `<div class="w-11 h-11 rounded-xl bg-[#132D46] text-[#01C38E] flex items-center justify-center font-extrabold text-xs shrink-0">${initials}</div>`;
+
+          return `
+            <div class="p-4 flex items-center justify-between gap-3 hover:bg-bone/60 transition-colors">
+              <div class="flex items-start gap-3 min-w-0">
+                ${avatar}
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <h3 class="text-sm font-extrabold text-espresso truncate">${cli.name}</h3>
+                    <span class="px-1.5 py-0.2 rounded bg-slate-200 text-slate-700 text-[10px] font-bold shrink-0">${cli.priceListLabel || 'Base'}</span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                    <span class="px-2 py-0.2 rounded bg-[#01C38E]/15 text-[#132D46] border border-[#01C38E]/30 text-[10px] font-bold">${cli.category || 'Cliente'}</span>
+                    ${cli.rut ? `<span class="text-[11px] font-mono text-slate-500">RUT ${cli.rut}</span>` : ''}
+                  </div>
+                  <p class="text-[11px] text-slate-500 truncate mt-1">
+                    ${cli.contact ? `${cli.contact} · ` : ''}${cli.email || ''} ${cli.commune ? `· ${cli.commune}` : ''}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onclick="openAdminDeleteModal('client', '${cli.id}')"
+                class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-700 text-red-700 hover:text-white border border-red-200 hover:border-red-700 text-xs font-extrabold transition-all shrink-0 active:scale-95"
+              >
+                Eliminar
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function openAdminDeleteModal(type, id) {
+      const entity = type === 'supplier'
+        ? ALL_SUPPLIERS.find(s => s.id === id)
+        : ALL_CLIENTS_LIST.find(c => c.id === id);
+      if (!entity) return;
+
+      state.pendingAdminDelete = { type, id, name: entity.name };
+      document.getElementById('admin-del-modal-title').textContent =
+        type === 'supplier' ? 'Eliminar Proveedor y sus Datos' : 'Eliminar Usuario / Cliente y sus Datos';
+      document.getElementById('admin-del-entity-name').textContent = entity.name;
+
+      const consequencesEl = document.getElementById('admin-del-consequences');
+      if (type === 'supplier') {
+        consequencesEl.innerHTML = `
+          <p class="font-extrabold">Se borrarán permanentemente de Cloudflare D1:</p>
+          <ul class="list-disc pl-4 space-y-0.5">
+            <li>La cuenta de la empresa proveedora</li>
+            <li>Todo su catálogo y stock de productos</li>
+            <li>Todos los pedidos y registros de facturación SII asociados</li>
+            <li>Todos los mensajes de chat con sus clientes</li>
+          </ul>
+        `;
+      } else {
+        consequencesEl.innerHTML = `
+          <p class="font-extrabold">Se borrarán permanentemente de Cloudflare D1:</p>
+          <ul class="list-disc pl-4 space-y-0.5">
+            <li>La cuenta del cliente / usuario y sus datos de despacho</li>
+            <li>Todos sus pedidos históricos y registros de facturación SII</li>
+            <li>Todos sus mensajes de chat con proveedores</li>
+          </ul>
+        `;
+      }
+
+      document.getElementById('admin-delete-confirm-modal').classList.remove('hidden');
+    }
+
+    function closeAdminDeleteModal() {
+      state.pendingAdminDelete = null;
+      document.getElementById('admin-delete-confirm-modal').classList.add('hidden');
+    }
+
+    async function confirmAdminDelete() {
+      const target = state.pendingAdminDelete;
+      if (!target) return;
+
+      const btn = document.getElementById('btn-confirm-admin-delete');
+      btn.disabled = true;
+      btn.textContent = 'Eliminando...';
+
+      try {
+        if (isApiConfigured()) {
+          const endpoint = target.type === 'supplier' ? '/api/suppliers/delete' : '/api/clients/delete';
+          await apiPost(endpoint, { id: target.id });
+        }
+
+        if (target.type === 'supplier') {
+          ALL_SUPPLIERS = ALL_SUPPLIERS.filter(s => s.id !== target.id);
+          if (state.activeSupplierId === target.id) {
+            state.activeSupplierId = ALL_SUPPLIERS[0] ? ALL_SUPPLIERS[0].id : '';
+            PRODUCTS = [];
+            orders = [];
+          }
+        } else {
+          ALL_CLIENTS_LIST = ALL_CLIENTS_LIST.filter(c => c.id !== target.id);
+          delete CLIENTS[target.id];
+          delete chatThreads[target.id];
+          orders = orders.filter(o => o.clientId !== target.id);
+          if (state.activeBuyerId === target.id) {
+            state.activeBuyerId = ALL_CLIENTS_LIST[0] ? ALL_CLIENTS_LIST[0].id : '';
+          }
+        }
+
+        closeAdminDeleteModal();
+        renderAdminView();
+        showToast(`🗑️ "${target.name}" y todos sus datos fueron eliminados`);
+      } catch (err) {
+        showToast(`⚠️ Error al eliminar en D1: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sí, eliminar cuenta y datos';
+      }
+    }
+
+    // =====================================================================
+    // CREACIÓN DE NUEVA CUENTA DE PROVEEDOR O CLIENTE
+    // =====================================================================
+    let newSupplierLogoData = '';
+    let newClientLogoData = '';
+
+    function openCreateAccountModal() {
+      if (state.pickerRole === 'supplier') {
+        newSupplierLogoData = '';
+        document.getElementById('new-sup-logo-url').value = '';
+        document.getElementById('new-sup-logo-preview').innerHTML = 'PR';
+        document.getElementById('create-supplier-modal').classList.remove('hidden');
+      } else {
+        newClientLogoData = '';
+        document.getElementById('new-cli-logo-url').value = '';
+        document.getElementById('new-cli-logo-preview').innerHTML = 'CL';
+        document.getElementById('create-client-modal').classList.remove('hidden');
+      }
+    }
+
+    function closeCreateAccountModals() {
+      document.getElementById('create-supplier-modal').classList.add('hidden');
+      document.getElementById('create-client-modal').classList.add('hidden');
+    }
+
+    function updateSupplierInitialsPreview(name) {
+      if (newSupplierLogoData) return;
+      document.getElementById('new-sup-logo-preview').textContent = getInitials(name || 'PR');
+    }
+
+    function updateClientInitialsPreview(name) {
+      if (newClientLogoData) return;
+      document.getElementById('new-cli-logo-preview').textContent = getInitials(name || 'CL');
+    }
+
+    function handleEntityLogoUpload(event, type) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const maxDim = 220;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+
+          if (type === 'supplier') {
+            newSupplierLogoData = dataUrl;
+            document.getElementById('new-sup-logo-url').value = '';
+            document.getElementById('new-sup-logo-preview').innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover" />`;
+          } else {
+            newClientLogoData = dataUrl;
+            document.getElementById('new-cli-logo-url').value = '';
+            document.getElementById('new-cli-logo-preview').innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover" />`;
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleEntityLogoUrl(url, type) {
+      const clean = url.trim();
+      if (type === 'supplier') {
+        newSupplierLogoData = clean;
+        const box = document.getElementById('new-sup-logo-preview');
+        box.innerHTML = clean
+          ? `<img src="${clean}" onerror="this.parentElement.innerHTML='PR'" class="w-full h-full object-cover" />`
+          : getInitials(document.getElementById('new-sup-name').value || 'PR');
+      } else {
+        newClientLogoData = clean;
+        const box = document.getElementById('new-cli-logo-preview');
+        box.innerHTML = clean
+          ? `<img src="${clean}" onerror="this.parentElement.innerHTML='CL'" class="w-full h-full object-cover" />`
+          : getInitials(document.getElementById('new-cli-name').value || 'CL');
+      }
+    }
+
+    async function submitNewSupplier(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-sup-name').value.trim();
+      const rut = document.getElementById('new-sup-rut').value.trim();
+      const category = document.getElementById('new-sup-category').value.trim();
+      const address = document.getElementById('new-sup-address').value.trim();
+      const commune = document.getElementById('new-sup-commune').value.trim();
+      const email = document.getElementById('new-sup-email').value.trim();
+      const whatsappPhone = document.getElementById('new-sup-phone').value.trim();
+      const cutOffHour = document.getElementById('new-sup-cutoff').value || '18:00';
+
+      if (!name || !category || !address || !commune || !email || !whatsappPhone) return;
+
+      const btn = document.getElementById('btn-save-new-supplier');
+      btn.disabled = true;
+
+      try {
+        let createdSupplier;
+        if (isApiConfigured()) {
+          const res = await apiPost('/api/suppliers', {
+            name,
+            rut,
+            category,
+            address,
+            commune,
+            email,
+            whatsappPhone,
+            cutOffHour,
+            logoUrl: newSupplierLogoData
+          });
+          createdSupplier = res.supplier;
+        } else {
+          createdSupplier = {
+            id: 'sup-' + Date.now(),
+            name,
+            slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+            email,
+            whatsappPhone,
+            cutOffHour,
+            rut,
+            category,
+            address,
+            commune,
+            logoUrl: newSupplierLogoData
+          };
+        }
+
+        ALL_SUPPLIERS.push(createdSupplier);
+        e.target.reset();
+        closeCreateAccountModals();
+        showToast(`✓ Proveedor "${createdSupplier.name}" creado en D1`);
+        await selectSupplierAccount(createdSupplier.id);
+      } catch (err) {
+        showToast('⚠️ Error al crear proveedor en D1');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function submitNewClient(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-cli-name').value.trim();
+      const rut = document.getElementById('new-cli-rut').value.trim();
+      const category = document.getElementById('new-cli-category').value.trim();
+      const contact = document.getElementById('new-cli-contact').value.trim();
+      const email = document.getElementById('new-cli-email').value.trim();
+      const phone = document.getElementById('new-cli-phone').value.trim();
+      const address = document.getElementById('new-cli-address').value.trim();
+      const commune = document.getElementById('new-cli-commune').value.trim();
+      const defaultSupplierId = (ALL_SUPPLIERS[0] && ALL_SUPPLIERS[0].id) || 'sup-cordillera';
+      const priceList = document.getElementById('new-cli-pricelist').value || 'base';
+
+      if (!name || !category || !contact || !email || !phone || !address || !commune) return;
+
+      const btn = document.getElementById('btn-save-new-client');
+      btn.disabled = true;
+
+      try {
+        let createdClient;
+        if (isApiConfigured()) {
+          const res = await apiPost('/api/clients', {
+            supplierId: defaultSupplierId,
+            name,
+            rut,
+            category,
+            email,
+            phone,
+            contact,
+            address,
+            commune,
+            priceList,
+            logoUrl: newClientLogoData
+          });
+          createdClient = res.client;
+        } else {
+          createdClient = {
+            id: 'cli-' + Date.now(),
+            supplierId: defaultSupplierId,
+            name,
+            commune,
+            address,
+            contact,
+            priceList,
+            priceListLabel: priceList === 'partner' ? 'Lista Partner' : 'Lista Base',
+            slug: `takeorder.cl/canal/${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+            rut,
+            category,
+            email,
+            phone,
+            logoUrl: newClientLogoData,
+            lastOrderItems: []
+          };
+        }
+
+        ALL_CLIENTS_LIST.push(createdClient);
+        CLIENTS[createdClient.id] = createdClient;
+        e.target.reset();
+        closeCreateAccountModals();
+        showToast(`✓ Cliente "${createdClient.name}" creado en D1`);
+        await selectClientAccount(createdClient.id, false);
+      } catch (err) {
+        showToast('⚠️ Error al crear cliente en D1');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // =====================================================================
+    // CAMBIO DE ROL ACTIVO
+    // =====================================================================
+    function switchRole(role) {
+      state.role = role;
+      const buyerView = document.getElementById('view-buyer');
+      const supplierView = document.getElementById('view-supplier');
+      const adminView = document.getElementById('view-admin');
+      const topRoleLabel = document.getElementById('top-role-label');
+      const providerCircle = document.getElementById('btn-provider-session-circle');
+
+      buyerView.classList.add('hidden');
+      supplierView.classList.add('hidden');
+      adminView.classList.add('hidden');
+      providerCircle.classList.add('hidden');
+
+      if (role === 'buyer') {
+        const client = getActiveClient();
+        buyerView.classList.remove('hidden');
+        topRoleLabel.textContent = `Cliente: ${client ? client.name : 'Local'} (${client ? client.priceListLabel : ''})`;
+        renderBuyerView();
+      } else if (role === 'supplier') {
+        const sup = getActiveSupplier();
+        supplierView.classList.remove('hidden');
+        providerCircle.classList.remove('hidden');
+        topRoleLabel.textContent = `Proveedor: ${sup ? sup.name : 'Empresa'}`;
+        updateProviderAvatars(sup);
+        renderSupplierView();
+      } else if (role === 'admin') {
+        adminView.classList.remove('hidden');
+        topRoleLabel.textContent = 'Administrador · Gestión de Cuentas y Datos';
+        renderAdminView();
+      }
+      updateTopBadges();
+    }
+
+    function updateProviderAvatars(sup) {
+      if (!sup) return;
+      const initials = getInitials(sup.name);
+      const topAvatar = document.getElementById('top-provider-avatar-content');
+      const modalAvatar = document.getElementById('modal-provider-avatar');
+
+      if (sup.logoUrl) {
+        topAvatar.innerHTML = `<img src="${sup.logoUrl}" alt="${sup.name}" class="w-full h-full object-cover" />`;
+        modalAvatar.innerHTML = `<img src="${sup.logoUrl}" alt="${sup.name}" class="w-full h-full object-cover" />`;
+      } else {
+        topAvatar.textContent = initials;
+        modalAvatar.textContent = initials;
+      }
+
+      document.getElementById('modal-provider-email').textContent = sup.email;
+      document.getElementById('modal-provider-title').textContent = `${sup.name}: Gestión de Stock y Catálogo`;
+    }
+
+    function updateTopBadges() {
+      const supChatBadge = document.getElementById('badge-supplier-chat');
+      const totalUnread = getTotalUnreadForSupplier();
+      state.unreadForSupplier = totalUnread;
+
+      if (totalUnread > 0) {
+        supChatBadge.textContent = totalUnread;
+        supChatBadge.classList.remove('hidden');
+        supChatBadge.classList.add('inline-flex');
+      } else {
+        supChatBadge.classList.add('hidden');
+        supChatBadge.classList.remove('inline-flex');
+      }
+    }
+
+    function updateBuyerBackBadge() {
+      const backBadge = document.getElementById('badge-buyer-back-unread');
+      if (!backBadge) return;
+      const totalOtherUnread = getTotalUnreadOtherSuppliersForBuyer();
+      if (totalOtherUnread > 0) {
+        backBadge.textContent = totalOtherUnread;
+        backBadge.classList.remove('hidden');
+        backBadge.classList.add('inline-flex');
+      } else {
+        backBadge.classList.add('hidden');
+        backBadge.classList.remove('inline-flex');
+      }
+    }
+
+    // =====================================================================
+    // VISTA CLIENTE: DIRECTORIO POR ÁREA Y CHAT EXCLUSIVO
+    // =====================================================================
+    function setBuyerAreaFilter(area) {
+      state.buyerSelectedArea = area;
+      renderBuyerSuppliersDirectory();
+    }
+
+    function setBuyerSupplierSearch(query) {
+      state.buyerSearchQuery = query;
+      renderBuyerSuppliersDirectory();
+    }
+
+    function showBuyerSuppliersDirectory() {
+      state.buyerViewMode = 'directory';
+      renderBuyerView();
+    }
+
+    function renderBuyerSuppliersDirectory() {
+      const client = getActiveClient();
+      const subtitleEl = document.getElementById('directory-client-subtitle');
+      if (client && subtitleEl) {
+        subtitleEl.textContent = `Conectado como ${client.name} (${client.priceListLabel}) · Elige un proveedor según su área.`;
+      }
+
+      const distinctAreas = ['Todas', ...getDistinctSupplierAreas()];
+      const tabsEl = document.getElementById('buyer-area-filter-tabs');
+      tabsEl.innerHTML = distinctAreas.map(area => {
+        const isActive = state.buyerSelectedArea.toLowerCase() === area.toLowerCase();
+        return `
+          <button
+            type="button"
+            onclick="setBuyerAreaFilter('${area.replace(/'/g, "\\'")}')"
+            class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
+              isActive
+                ? 'bg-[#132D46] text-white shadow-sm'
+                : 'bg-bone text-slate-600 border border-slate-200 hover:bg-slate-100'
+            }"
+          >
+            ${area}
+          </button>
+        `;
+      }).join('');
+
+      const groups = getSuppliersGroupedByArea(state.buyerSelectedArea, state.buyerSearchQuery);
+      const totalSuppliers = groups.reduce((acc, g) => acc + g.suppliers.length, 0);
+      document.getElementById('directory-total-badge').textContent =
+        `${totalSuppliers} ${totalSuppliers === 1 ? 'proveedor' : 'proveedores'}`;
+
+      const listEl = document.getElementById('buyer-suppliers-grouped-list');
+      if (groups.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-3xl border border-slate-200 p-8 text-center text-xs sm:text-sm text-slate-500">
+            No se encontraron proveedores para esa búsqueda o área.
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = groups.map((group, groupIdx) => `
+        <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
+          <div class="bg-bone px-4 sm:px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-6 h-6 rounded-lg bg-[#132D46] text-[#01C38E] font-extrabold text-xs flex items-center justify-center shrink-0">
+                ${groupIdx + 1}
+              </span>
+              <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-espresso truncate">
+                ${group.area}
+              </h2>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-600 shrink-0">
+              ${group.suppliers.length} ${group.suppliers.length === 1 ? 'empresa' : 'empresas'}
+            </span>
+          </div>
+
+          <div class="divide-y divide-slate-100">
+            ${group.suppliers.map(sup => {
+              const initials = getInitials(sup.name);
+              const unreadCount = unreadBySupplierForBuyer[sup.id] || 0;
+              const lastMeta = lastMessageMetaBySupplier[sup.id];
+              const avatar = sup.logoUrl
+                ? `<img src="${sup.logoUrl}" alt="${sup.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" class="w-12 h-12 rounded-2xl object-cover border border-slate-200 shrink-0" /><div style="display:none" class="w-12 h-12 rounded-2xl bg-[#132D46] text-[#01C38E] items-center justify-center font-extrabold text-sm shrink-0">${initials}</div>`
+                : `<div class="w-12 h-12 rounded-2xl bg-[#132D46] text-[#01C38E] flex items-center justify-center font-extrabold text-sm shrink-0">${initials}</div>`;
+
+              return `
+                <button
+                  type="button"
+                  onclick="selectBuyerSupplier('${sup.id}')"
+                  class="w-full text-left px-4 sm:px-5 py-3.5 hover:bg-[#01C38E]/10 transition-colors flex items-center justify-between gap-3 group"
+                >
+                  <div class="flex items-center gap-3 min-w-0">
+                    ${avatar}
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        <h3 class="text-sm sm:text-base font-extrabold text-espresso group-hover:text-[#132D46] truncate">
+                          ${sup.name}
+                        </h3>
+                        <span class="w-2 h-2 rounded-full bg-[#01C38E] shrink-0"></span>
+                      </div>
+                      <p class="text-xs text-slate-500 truncate mt-0.5">
+                        ${sup.address ? `${sup.address}${sup.commune ? `, ${sup.commune}` : ''}` : group.area}
+                        · Corte ${sup.cutOffHour || '18:00'} hrs
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-3 shrink-0">
+                    ${lastMeta && lastMeta.time ? `
+                      <div class="flex flex-col items-end justify-center gap-1">
+                        <span class="text-[11px] leading-none ${unreadCount > 0 ? 'font-extrabold text-[#01966d]' : 'text-slate-400'}">${lastMeta.time}</span>
+                        ${unreadCount > 0
+                          ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-[#01C38E] text-espresso text-[11px] font-extrabold inline-flex items-center justify-center shadow-sm leading-none" title="${unreadCount} mensajes sin leer">${unreadCount}</span>`
+                          : ''}
+                      </div>
+                    ` : (unreadCount > 0
+                      ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-[#01C38E] text-espresso text-[11px] font-extrabold inline-flex items-center justify-center shadow-sm leading-none" title="${unreadCount} mensajes sin leer">${unreadCount}</span>`
+                      : '')}
+
+                    <span class="px-3 py-1.5 rounded-xl bg-[#01C38E] group-hover:bg-[#00ab7c] text-espresso text-xs font-extrabold shadow-sm transition-all">
+                      Abrir chat →
+                    </span>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function selectBuyerSupplier(supplierId) {
+      state.activeSupplierId = supplierId;
+      state.buyerViewMode = 'chat';
+      state.cart = {};
+      const client = getActiveClient();
+      if (client && chatThreads[client.id]) {
+        markThreadAsReadForBuyer(supplierId, client.id, chatThreads[client.id]);
+      } else {
+        unreadBySupplierForBuyer[supplierId] = 0;
+      }
+      updateBuyerBackBadge();
+      renderBuyerView();
+      await syncFromCloudflareD1(true);
+      const sup = getActiveSupplier();
+      showToast(`Conectado con ${sup.name}`);
+    }
+
+    function copyCurrentBuyerLink() {
+      const client = getActiveClient();
+      const sup = getActiveSupplier();
+      const link = sup && client
+        ? `takeorder.cl/${sup.slug}/${client.id}`
+        : (client ? client.slug : 'takeorder.cl');
+      copyTextSafe(`https://${link}`, `Link exclusivo copiado: ${link}`);
+    }
+
+    function renderBuyerChatThread() {
+      const client = getActiveClient();
+      const sup = getActiveSupplier();
+      if (!client || !sup) return;
+
+      const thread = chatThreads[client.id] || [];
+      if (state.role === 'buyer' && state.buyerViewMode === 'chat' && !document.hidden) {
+        markThreadAsReadForBuyer(sup.id, client.id, thread);
+      }
+      updateBuyerBackBadge();
+
+      const dynamicLink = `takeorder.cl/${sup.slug}/${client.id}`;
+      document.getElementById('exclusive-link-display').textContent = dynamicLink;
+      document.getElementById('buyer-supplier-name').textContent = sup.name;
+      document.getElementById('buyer-supplier-meta').textContent = `${sup.category || 'Canal directo'} · Corte ${sup.cutOffHour || '18:00'} hrs`;
+
+      const avatarBox = document.getElementById('buyer-supplier-avatar');
+      if (sup.logoUrl) {
+        avatarBox.innerHTML = `<img src="${sup.logoUrl}" alt="${sup.name}" class="w-full h-full object-cover" />`;
+      } else {
+        avatarBox.textContent = getInitials(sup.name);
+      }
+
+      const supSelector = document.getElementById('buyer-supplier-selector');
+      const groupedForSelect = getSuppliersGroupedByArea();
+      supSelector.innerHTML = groupedForSelect.map(group => `
+        <optgroup label="${group.area}">
+          ${group.suppliers.map(s => {
+            const uCount = unreadBySupplierForBuyer[s.id] || 0;
+            return `<option value="${s.id}" ${s.id === sup.id ? 'selected' : ''}>${s.name}${uCount > 0 ? ` (${uCount})` : ''}</option>`;
+          }).join('')}
+        </optgroup>
+      `).join('');
+
+      const container = document.getElementById('buyer-chat-thread');
+
+      const headerBanner = `
+        <div class="bg-white/95 border border-slate-200/90 rounded-2xl p-3 text-center shadow-sm">
+          <span class="inline-flex items-center gap-1 text-[11px] font-bold text-[#132D46] bg-[#01C38E]/15 px-2.5 py-0.5 rounded-full border border-[#01C38E]/30">
+            🔒 Canal Exclusivo Verificado · ${sup.category || 'Proveedor'}
+          </span>
+          <p class="text-xs text-slate-600 mt-1.5">
+            Conectado con <strong>${sup.name}</strong> desde <strong>${client.name}</strong> (${client.priceListLabel}).
+          </p>
+        </div>
+      `;
+      const bubbles = thread.map((msg, msgIdx) => {
+        if (msg.type === 'order') {
+          const order = orders.find(o => o.id === msg.orderId);
+          if (!order) return '';
+          const net = order.items.reduce((s, i) => s + i.unitPriceNet * i.qty, 0);
+          const iva = Math.round(net * 0.19);
+          const gross = net + iva;
+          const invoicedCount = order.items.filter(i => i.invoiced).length;
+          const allInvoiced = invoicedCount === order.items.length;
+
+          return `
+            <div class="flex justify-end">
+              <div class="w-[88%] bg-white border-2 border-[#01C38E]/60 rounded-2xl rounded-tr-sm shadow-sm overflow-hidden">
+                <div class="bg-[#132D46] px-3.5 py-2 border-b border-slate-200 flex items-center justify-between">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-extrabold text-white">📦 Pedido ${order.id}</span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${allInvoiced ? 'bg-[#01C38E] text-espresso' : 'bg-white/15 text-[#01C38E]'}">
+                      ${allInvoiced ? '✓ Facturado SII' : `Factura SII: ${invoicedCount}/${order.items.length}`}
+                    </span>
+                  </div>
+                  <span class="text-[11px] text-slate-300">${msg.time}</span>
+                </div>
+                <div class="p-3 space-y-1.5 text-xs">
+                  ${order.items.map(item => `
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-slate-800">
+                        <strong class="text-espresso">${item.qty}x</strong> ${item.name}
+                        <span class="text-slate-500">(${item.variant})</span>
+                      </span>
+                      <span class="font-bold text-espresso shrink-0">${formatCLP(item.unitPriceNet * item.qty)}</span>
+                    </div>
+                  `).join('')}
+
+                  ${order.note ? `<p class="text-[11px] text-slate-500 bg-bone px-2.5 py-1.5 rounded-lg mt-1">Nota: ${order.note}</p>` : ''}
+
+                  <div class="pt-2 mt-2 border-t border-slate-100 flex items-center justify-between">
+                    <span class="text-[11px] text-slate-500">Neto ${formatCLP(net)} + IVA ${formatCLP(iva)}</span>
+                    <span class="text-sm font-extrabold text-[#132D46]">Total ${formatCLP(gross)}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        const isBuyer = msg.sender === 'buyer';
+        const isRead = isBuyer ? isMessageReadByOther(sup.id, client.id, msg, msgIdx, thread) : false;
+        return `
+          <div class="flex ${isBuyer ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[82%] px-3.5 py-2.5 rounded-2xl shadow-sm text-xs sm:text-sm leading-relaxed ${
+              isBuyer
+                ? 'bg-[#132D46] text-white rounded-tr-sm'
+                : 'bg-white text-espresso border border-slate-200 rounded-tl-sm'
+            }">
+              ${!isBuyer ? `<span class="block text-[10px] font-extrabold text-[#01966d] mb-0.5">${sup.name}</span>` : ''}
+              <p>${msg.text}</p>
+              <span class="block text-[10px] mt-1 text-right ${isBuyer ? 'text-slate-300' : 'text-slate-400'}">${msg.time}${isBuyer ? ` · <span class="${isRead ? 'text-[#01C38E] font-bold' : 'text-slate-300'}">${isRead ? 'Leído' : 'Enviado'}</span>` : ''}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = headerBanner + bubbles;
+      container.scrollTop = container.scrollHeight;
+    }
+
+    async function sendBuyerChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('buyer-chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const client = getActiveClient();
+      const timeNow = getCurrentTime();
+      input.value = '';
+
+      if (!chatThreads[client.id]) chatThreads[client.id] = [];
+      chatThreads[client.id].push({
+        id: 'm-' + Date.now(),
+        sender: 'buyer',
+        type: 'text',
+        text,
+        time: timeNow
+      });
+      renderBuyerChatThread();
+
+      if (isApiConfigured()) {
+        try {
+          await apiPost('/api/chat', {
+            supplierId: state.activeSupplierId,
+            clientId: client.id,
+            sender: 'buyer',
+            text,
+            time: timeNow
+          });
+          await syncFromCloudflareD1(true);
+        } catch (err) {
+          showToast('⚠️ Error guardando mensaje en D1');
+        }
+      }
+    }
+
+    function openOrderDrawer() {
+      const client = getActiveClient();
+      const sup = getActiveSupplier();
+      document.getElementById('drawer-pricelist-badge').textContent = client.priceListLabel;
+      document.getElementById('drawer-client-subtitle').textContent = `${client.name} → ${sup.name}`;
+      state.drawerCategory = 'Todos';
+      renderDrawerLastOrder();
+      renderDrawerCategories();
+      renderDrawerCatalog();
+      updateDrawerTotals();
+      document.getElementById('order-drawer-backdrop').classList.remove('hidden');
+    }
+
+    function closeOrderDrawer() {
+      document.getElementById('order-drawer-backdrop').classList.add('hidden');
+    }
+
+    function renderDrawerLastOrder() {
+      const client = getActiveClient();
+      const pillsEl = document.getElementById('drawer-last-order-pills');
+      const validItems = (client.lastOrderItems || []).filter(item =>
+        PRODUCTS.some(p => p.id === item.productId)
+      );
+
+      if (validItems.length === 0) {
+        pillsEl.innerHTML = `<span class="text-slate-400">Aún no hay pedidos anteriores con este proveedor.</span>`;
+        return;
+      }
+
+      pillsEl.innerHTML = validItems.map(item => {
+        const prod = PRODUCTS.find(p => p.id === item.productId);
+        return `
+          <span class="px-2 py-0.5 rounded-md bg-bone border border-slate-200 text-slate-700 font-medium">
+            <strong class="text-espresso">${item.qty}x</strong> ${prod.name} (${item.variant})
+          </span>
+        `;
+      }).join('');
+    }
+
+    function loadLastOrderIntoCart() {
+      const client = getActiveClient();
+      let loaded = 0;
+      (client.lastOrderItems || []).forEach(item => {
+        const prod = PRODUCTS.find(p => p.id === item.productId && p.inStock !== false);
+        if (!prod) return;
+        state.selectedVariants[item.productId] = item.variant;
+        const key = `${item.productId}::${item.variant}`;
+        state.cart[key] = (state.cart[key] || 0) + item.qty;
+        loaded++;
+      });
+      renderDrawerCatalog();
+      updateDrawerTotals();
+      showToast(loaded > 0 ? '✓ Último pedido cargado en 1 toque' : 'No hay ítems previos disponibles con este proveedor');
+    }
+
+    function renderDrawerCategories() {
+      const dynamicCats = ['Todos', ...new Set(PRODUCTS.filter(p => p.inStock !== false).map(p => p.category))];
+      const el = document.getElementById('drawer-category-tabs');
+      el.innerHTML = dynamicCats.map(c => {
+        const active = state.drawerCategory === c;
+        return `
+          <button
+            onclick="setDrawerCategory('${c}')"
+            class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
+              active ? 'bg-[#132D46] text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+            }"
+          >
+            ${c}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function setDrawerCategory(cat) {
+      state.drawerCategory = cat;
+      renderDrawerCategories();
+      renderDrawerCatalog();
+    }
+
+    function selectProductVariant(productId, variant) {
+      state.selectedVariants[productId] = variant;
+      renderDrawerCatalog();
+    }
+
+    function changeCartQty(productId, delta) {
+      const variant = state.selectedVariants[productId];
+      const key = `${productId}::${variant}`;
+      const next = Math.max(0, (state.cart[key] || 0) + delta);
+      if (next === 0) {
+        delete state.cart[key];
+      } else {
+        state.cart[key] = next;
+      }
+      renderDrawerCatalog();
+      updateDrawerTotals();
+    }
+
+    function renderDrawerCatalog() {
+      const client = getActiveClient();
+      const filtered = PRODUCTS.filter(p => (p.inStock !== false) && (state.drawerCategory === 'Todos' || p.category === state.drawerCategory));
+      const container = document.getElementById('drawer-catalog-list');
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">
+            Este proveedor aún no tiene productos publicados en esta categoría.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(prod => {
+        const activeVar = state.selectedVariants[prod.id] || prod.variants[0];
+        const qty = state.cart[`${prod.id}::${activeVar}`] || 0;
+        const unitNet = prod.prices[client.priceList] ?? prod.prices.base;
+
+        const thumbHtml = prod.imageUrl
+          ? `<img src="${prod.imageUrl}" alt="${prod.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0" /><div style="display:none" class="w-12 h-12 rounded-xl bg-bone border border-slate-200 items-center justify-center text-xl shrink-0">${prod.emoji || '📦'}</div>`
+          : `<div class="w-12 h-12 rounded-xl bg-bone border border-slate-200 flex items-center justify-center text-xl shrink-0">${prod.emoji || '📦'}</div>`;
+
+        const variantButtons = prod.variants.length > 1
+          ? `<div class="flex flex-wrap gap-1.5 mt-2">
+              ${prod.variants.map(v => {
+                const isSel = v === activeVar;
+                const vQty = state.cart[`${prod.id}::${v}`] || 0;
+                return `
+                  <button
+                    onclick="selectProductVariant('${prod.id}', '${v}')"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all ${
+                      isSel
+                        ? 'bg-[#132D46] text-white border-[#132D46]'
+                        : 'bg-bone text-slate-700 border-slate-200 hover:border-slate-300'
+                    }"
+                  >
+                    ${v}${vQty > 0 ? ` (${vQty})` : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>`
+          : '';
+
+        return `
+          <div class="bg-white rounded-2xl border ${qty > 0 ? 'border-[#01C38E] ring-1 ring-[#01C38E]/50' : 'border-slate-200'} p-3 shadow-sm">
+            <div class="flex items-start justify-between gap-2.5">
+              <div class="flex items-start gap-2.5 min-w-0">
+                ${thumbHtml}
+                <div class="min-w-0">
+                  <h4 class="text-sm font-extrabold text-espresso leading-tight">${prod.name}</h4>
+                  <p class="text-[11px] text-slate-500 line-clamp-2 mt-0.5">${prod.subtitle}</p>
+                  <div class="mt-1 flex items-center gap-1.5">
+                    <span class="text-sm font-extrabold text-espresso">${formatCLP(unitNet)}</span>
+                    <span class="text-[10px] font-semibold text-slate-500">+ IVA / ${prod.unitLabel}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1 bg-bone border border-slate-200 rounded-xl p-1 shrink-0">
+                <button
+                  onclick="changeCartQty('${prod.id}', -1)"
+                  aria-label="Restar"
+                  class="w-9 h-9 rounded-lg bg-white border border-slate-200 text-espresso hover:bg-slate-100 active:scale-95 font-extrabold text-lg flex items-center justify-center"
+                >
+                  −
+                </button>
+                <span class="w-7 text-center text-sm font-extrabold text-espresso">${qty}</span>
+                <button
+                  onclick="changeCartQty('${prod.id}', 1)"
+                  aria-label="Sumar"
+                  class="w-9 h-9 rounded-lg bg-[#132D46] text-white hover:bg-espresso active:scale-95 font-extrabold text-lg flex items-center justify-center"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+            ${variantButtons}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getCartTotals() {
+      const client = getActiveClient();
+      const lines = [];
+      let net = 0;
+      let units = 0;
+
+      Object.entries(state.cart).forEach(([key, qty]) => {
+        if (qty <= 0) return;
+        const [productId, variant] = key.split('::');
+        const prod = PRODUCTS.find(p => p.id === productId);
+        if (!prod) return;
+        const unitPriceNet = prod.prices[client.priceList] ?? prod.prices.base;
+        net += unitPriceNet * qty;
+        units += qty;
+        lines.push({
+          productId,
+          name: prod.name,
+          variant,
+          unitLabel: prod.unitLabel,
+          kgWeight: prod.kgWeight,
+          qty,
+          unitPriceNet
+        });
+      });
+
+      const iva = Math.round(net * 0.19);
+      const gross = net + iva;
+      return { lines, net, iva, gross, units };
+    }
+
+    function updateDrawerTotals() {
+      const { net, iva, gross, units } = getCartTotals();
+      document.getElementById('drawer-net').textContent = formatCLP(net);
+      document.getElementById('drawer-iva').textContent = formatCLP(iva);
+      document.getElementById('drawer-gross').textContent = formatCLP(gross);
+      document.getElementById('drawer-total-units').textContent = units;
+
+      const btn = document.getElementById('btn-submit-order');
+      if (units > 0) {
+        btn.disabled = false;
+        btn.className = 'w-full py-3.5 rounded-2xl font-extrabold text-sm transition-all flex items-center justify-center gap-2 bg-[#01C38E] hover:bg-[#00ab7c] active:scale-[0.99] text-espresso shadow-lg cursor-pointer';
+      } else {
+        btn.disabled = true;
+        btn.className = 'w-full py-3.5 rounded-2xl font-extrabold text-sm transition-all flex items-center justify-center gap-2 bg-slate-200 text-slate-400 cursor-not-allowed';
+      }
+    }
+
+    async function submitOrderToChatAndSupplier() {
+      const { lines, units } = getCartTotals();
+      if (units === 0) return;
+
+      const client = getActiveClient();
+      const note = document.getElementById('drawer-order-note').value.trim();
+      const timeNow = getCurrentTime();
+      const dateNow = getCurrentDateCL();
+
+      const btn = document.getElementById('btn-submit-order');
+      btn.disabled = true;
+
+      if (isApiConfigured()) {
+        try {
+          const res = await apiPost('/api/orders', {
+            supplierId: state.activeSupplierId,
+            clientId: client.id,
+            clientName: client.name,
+            commune: client.commune,
+            date: dateNow,
+            time: timeNow,
+            note,
+            items: lines
+          });
+
+          state.cart = {};
+          document.getElementById('drawer-order-note').value = '';
+          closeOrderDrawer();
+          await syncFromCloudflareD1(true);
+          showToast(`✓ Pedido ${res.orderId} guardado en D1 y enviado al proveedor`);
+          return;
+        } catch (err) {
+          btn.disabled = false;
+          showToast('⚠️ Error enviando pedido a D1');
+          return;
+        }
+      }
+    }
+
+    function renderBuyerView() {
+      const dirEl = document.getElementById('buyer-suppliers-directory');
+      const chatEl = document.getElementById('buyer-chat-container');
+
+      if (state.buyerViewMode === 'directory') {
+        dirEl.classList.remove('hidden');
+        chatEl.classList.add('hidden');
+        renderBuyerSuppliersDirectory();
+      } else {
+        dirEl.classList.add('hidden');
+        chatEl.classList.remove('hidden');
+        renderBuyerChatThread();
+      }
+    }
+
+    // =====================================================================
+    // VISTA PROVEEDOR
+    // =====================================================================
+    function switchSupplierTab(tab) {
+      state.supplierTab = tab;
+      if (tab === 'chat') {
+        const activeClientId = state.supplierChatClientId;
+        if (activeClientId && chatThreads[activeClientId]) {
+          markThreadAsReadForSupplier(state.activeSupplierId, activeClientId, chatThreads[activeClientId]);
+        } else if (activeClientId) {
+          unreadByClientForSupplier[activeClientId] = 0;
+        }
+        updateTopBadges();
+      }
+      ['orders', 'spreadsheet', 'chat'].forEach(t => {
+        const panel = document.getElementById(`sup-panel-${t}`);
+        const btn = document.getElementById(`sup-tab-btn-${t}`);
+        if (t === tab) {
+          panel.classList.remove('hidden');
+          btn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap bg-[#132D46] text-white shadow-sm flex items-center gap-2';
+        } else {
+          panel.classList.add('hidden');
+          btn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100 flex items-center gap-2';
+        }
+      });
+      renderSupplierView();
+    }
+
+    function updateSupplierKPIs() {
+      const sup = getActiveSupplier();
+      if (sup) {
+        document.getElementById('supplier-header-name').textContent = sup.name;
+        document.getElementById('supplier-base-slug').textContent = `takeorder.cl/${sup.slug}/...`;
+        document.getElementById('supplier-header-subtitle').textContent =
+          `${sup.category || 'Control operativo'} · Chequeo de facturas SII y planilla automática lista para Excel.`;
+      }
+
+      let totalKg = 0;
+      let totalUnits = 0;
+      let totalLines = 0;
+      let invoicedLines = 0;
+      let totalGross = 0;
+
+      orders.forEach(o => {
+        o.items.forEach(i => {
+          totalKg += (i.kgWeight || 0) * i.qty;
+          totalUnits += i.qty;
+          totalLines += 1;
+          if (i.invoiced) invoicedLines += 1;
+          const net = i.unitPriceNet * i.qty;
+          totalGross += net + Math.round(net * 0.19);
+        });
+      });
+
+      document.getElementById('kpi-orders').textContent = orders.length;
+      document.getElementById('kpi-kg').textContent = totalKg > 0 ? `${totalKg} kg` : `${totalUnits} un.`;
+      document.getElementById('kpi-invoiced').textContent = `${invoicedLines}/${totalLines}`;
+      document.getElementById('kpi-gross').textContent = formatCLP(totalGross);
+    }
+
+    async function toggleItemInvoiced(orderId, lineId) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+      const item = order.items.find(i => i.lineId === lineId);
+      if (!item) return;
+
+      item.invoiced = !item.invoiced;
+      renderSupplierView();
+      showToast(
+        item.invoiced
+          ? `✓ Factura SII marcada: ${item.name} (${order.clientName})`
+          : `Factura desmarcada: ${item.name}`
+      );
+
+      if (isApiConfigured()) {
+        try {
+          await apiPost('/api/orders/toggle-item-invoiced', {
+            lineId,
+            invoiced: item.invoiced
+          });
+        } catch (err) {
+          showToast('⚠️ Error sincronizando factura con D1');
+        }
+      }
+    }
+
+    async function toggleAllOrderItemsInvoiced(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+      const allDone = order.items.every(i => i.invoiced);
+      const nextState = !allDone;
+      order.items.forEach(i => { i.invoiced = nextState; });
+      renderSupplierView();
+      showToast(nextState ? `✓ Todos los productos de ${orderId} facturados` : `Facturas de ${orderId} marcadas como pendientes`);
+
+      if (isApiConfigured()) {
+        try {
+          await apiPost('/api/orders/toggle-all-invoiced', {
+            orderId,
+            invoiced: nextState
+          });
+        } catch (err) {
+          showToast('⚠️ Error sincronizando facturas con D1');
+        }
+      }
+    }
+
+    function renderOrdersAndInvoicingTab() {
+      const map = new Map();
+      orders.forEach(o => {
+        o.items.forEach(i => {
+          const key = `${i.productId}::${i.variant}`;
+          if (!map.has(key)) {
+            map.set(key, {
+              name: i.name,
+              variant: i.variant,
+              unitLabel: i.unitLabel,
+              kgWeight: i.kgWeight,
+              totalQty: 0
+            });
+          }
+          map.get(key).totalQty += i.qty;
+        });
+      });
+
+      const prodGrid = document.getElementById('consolidated-production-grid');
+      if (map.size === 0) {
+        prodGrid.innerHTML = `
+          <div class="col-span-full bg-bone border border-slate-200 rounded-xl p-4 text-xs text-slate-500 text-center">
+            Aún no hay pedidos activos hoy para este proveedor.
+          </div>
+        `;
+      } else {
+        prodGrid.innerHTML = Array.from(map.values()).map(row => `
+          <div class="bg-bone border border-slate-200/90 rounded-xl p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs sm:text-sm font-extrabold text-espresso truncate">${row.name}</p>
+              <span class="inline-block mt-1 px-2 py-0.5 rounded bg-[#132D46] text-white text-[10px] font-bold">
+                ${row.variant}
+              </span>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="text-base sm:text-lg font-extrabold text-[#132D46] block leading-none">
+                ${row.totalQty} <span class="text-xs font-bold text-slate-600">un.</span>
+              </span>
+              <span class="text-[11px] text-slate-500">
+                ${row.kgWeight > 0 ? `${row.totalQty * row.kgWeight} kg total` : row.unitLabel}
+              </span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const listEl = document.getElementById('supplier-orders-list');
+      if (orders.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">
+            No hay pedidos recibidos todavía. Agrega productos en tu botón superior derecho y comparte tu canal con clientes.
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = orders.map(order => {
+        const invoicedCount = order.items.filter(i => i.invoiced).length;
+        const totalCount = order.items.length;
+        const allInvoiced = invoicedCount === totalCount;
+        const orderNet = order.items.reduce((s, i) => s + i.unitPriceNet * i.qty, 0);
+        const orderGross = orderNet + Math.round(orderNet * 0.19);
+
+        return `
+          <div class="bg-white rounded-2xl border ${allInvoiced ? 'border-[#01C38E]' : 'border-slate-200'} shadow-sm overflow-hidden">
+            <div class="bg-slate-50/90 px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-md bg-[#132D46] text-white text-xs font-extrabold">${order.id}</span>
+                <h3 class="text-sm sm:text-base font-extrabold text-espresso">${order.clientName}</h3>
+                <span class="text-xs text-slate-500">· ${order.commune} · ${order.time} hrs</span>
+              </div>
+
+              <div class="flex items-center gap-2.5">
+                <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${
+                  allInvoiced
+                    ? 'bg-[#01C38E]/20 text-[#132D46] border border-[#01C38E]/50'
+                    : 'bg-slate-200/80 text-[#132D46] border border-slate-300'
+                }">
+                  ${allInvoiced ? '✓' : '⏳'} ${invoicedCount}/${totalCount} productos facturados
+                </span>
+
+                <button
+                  onclick="toggleAllOrderItemsInvoiced('${order.id}')"
+                  class="px-3 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-bold text-[#132D46] transition-all"
+                >
+                  ${allInvoiced ? 'Desmarcar todo' : 'Marcar todo facturado'}
+                </button>
+              </div>
+            </div>
+
+            <div class="divide-y divide-slate-100">
+              ${order.items.map(item => {
+                const subNet = item.unitPriceNet * item.qty;
+                return `
+                  <div class="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${item.invoiced ? 'bg-[#01C38E]/10' : 'bg-white'} transition-colors">
+                    <div class="flex items-start sm:items-center gap-3">
+                      <span class="w-8 h-8 rounded-lg bg-bone border border-slate-200 flex items-center justify-center text-xs font-extrabold text-espresso shrink-0">
+                        ${item.qty}x
+                      </span>
+                      <div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <span class="text-sm font-extrabold text-espresso">${item.name}</span>
+                          <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-semibold">${item.variant}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                          ${item.unitLabel} · Unitario Neto: ${formatCLP(item.unitPriceNet)} · Subtotal Neto: <strong class="text-espresso">${formatCLP(subNet)}</strong>
+                        </p>
+                      </div>
+                    </div>
+
+                    <label
+                      class="flex items-center gap-2.5 px-3 py-2 rounded-xl border cursor-pointer select-none self-start sm:self-center transition-all ${
+                        item.invoiced
+                          ? 'bg-[#01C38E]/15 border-[#01C38E]/50 text-[#132D46]'
+                          : 'bg-bone border-slate-300 hover:border-[#01C38E] text-slate-700'
+                      }"
+                    >
+                      <input
+                        type="checkbox"
+                        class="invoice-checkbox"
+                        ${item.invoiced ? 'checked' : ''}
+                        onchange="toggleItemInvoiced('${order.id}', '${item.lineId}')"
+                      />
+                      <span class="text-xs font-extrabold">
+                        Factura emitida
+                      </span>
+                    </label>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="bg-bone px-4 py-2.5 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="text-slate-600">${order.note ? `📝 <strong>Nota:</strong> ${order.note}` : 'Sin observaciones'}</span>
+              <span class="font-extrabold text-espresso">Total Pedido Bruto: ${formatCLP(orderGross)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getFlatSpreadsheetRows() {
+      const rows = [];
+      orders.forEach(order => {
+        order.items.forEach(item => {
+          const subtotalNet = item.unitPriceNet * item.qty;
+          const iva = Math.round(subtotalNet * 0.19);
+          const totalGross = subtotalNet + iva;
+          rows.push({
+            date: order.date,
+            orderId: order.id,
+            clientName: order.clientName,
+            productName: item.name,
+            variant: item.variant,
+            qty: item.qty,
+            unitPriceNet: item.unitPriceNet,
+            subtotalNet,
+            iva,
+            totalGross,
+            invoiced: item.invoiced,
+            invoiceStatusText: item.invoiced ? 'Emitida' : 'Pendiente'
+          });
+        });
+      });
+      return rows;
+    }
+
+    function renderSpreadsheetTab() {
+      const rows = getFlatSpreadsheetRows();
+      const tbody = document.getElementById('spreadsheet-table-body');
+      const tfoot = document.getElementById('spreadsheet-table-foot');
+
+      let sumNet = 0;
+      let sumIva = 0;
+      let sumGross = 0;
+
+      tbody.innerHTML = rows.map(r => {
+        sumNet += r.subtotalNet;
+        sumIva += r.iva;
+        sumGross += r.totalGross;
+
+        return `
+          <tr class="hover:bg-bone/80 transition-colors">
+            <td class="py-2.5 px-3 whitespace-nowrap text-slate-600">${r.date}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap font-bold text-espresso">${r.clientName}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap font-semibold text-espresso">${r.productName}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap text-slate-600">${r.variant}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-espresso">${r.qty}</td>
+            <td class="py-2.5 px-3 text-right text-slate-700">${formatCLP(r.unitPriceNet)}</td>
+            <td class="py-2.5 px-3 text-right font-semibold text-espresso">${formatCLP(r.subtotalNet)}</td>
+            <td class="py-2.5 px-3 text-right text-slate-600">${formatCLP(r.iva)}</td>
+            <td class="py-2.5 px-3 text-right font-extrabold text-espresso">${formatCLP(r.totalGross)}</td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${
+                r.invoiced
+                  ? 'bg-[#01C38E]/20 text-[#132D46] border border-[#01C38E]/50'
+                  : 'bg-slate-200 text-slate-700 border border-slate-300'
+              }">
+                ${r.invoiced ? '✓ Emitida' : 'Pendiente'}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="6" class="py-3 px-3 text-right uppercase text-[11px] tracking-wider text-slate-600">Totales Planilla (${rows.length} líneas):</td>
+          <td class="py-3 px-3 text-right">${formatCLP(sumNet)}</td>
+          <td class="py-3 px-3 text-right">${formatCLP(sumIva)}</td>
+          <td class="py-3 px-3 text-right text-[#132D46] text-sm">${formatCLP(sumGross)}</td>
+          <td class="py-3 px-3 text-center text-[11px] text-[#01966d]">
+            ${rows.filter(r => r.invoiced).length}/${rows.length} Emitidas
+          </td>
+        </tr>
+      `;
+    }
+
+    function downloadExcelCSV() {
+      const sup = getActiveSupplier();
+      const rows = getFlatSpreadsheetRows();
+      const headers = [
+        'Fecha',
+        'Pedido',
+        'Cliente',
+        'Producto',
+        'Variante',
+        'Cantidad',
+        'Precio Unitario Neto (CLP)',
+        'Subtotal Neto (CLP)',
+        'IVA 19% (CLP)',
+        'Total Bruto (CLP)',
+        'Estado Factura SII'
+      ];
+
+      const csvLines = [headers.join(';')];
+      rows.forEach(r => {
+        const line = [
+          r.date,
+          r.orderId,
+          `"${r.clientName.replace(/"/g, '""')}"`,
+          `"${r.productName.replace(/"/g, '""')}"`,
+          `"${r.variant.replace(/"/g, '""')}"`,
+          r.qty,
+          r.unitPriceNet,
+          r.subtotalNet,
+          r.iva,
+          r.totalGross,
+          r.invoiceStatusText
+        ];
+        csvLines.push(line.join(';'));
+      });
+
+      const csvContent = '\uFEFF' + csvLines.join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const safeSupName = (sup ? sup.name : 'Proveedor').replace(/\s+/g, '_');
+      a.download = `Planilla_Pedidos_${safeSupName}_${getCurrentDateCL()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('✓ Planilla CSV descargada (lista para abrir en Excel)');
+    }
+
+    function openAutoDispatchPreview() {
+      const sup = getActiveSupplier();
+      const rows = getFlatSpreadsheetRows();
+      const totalGross = rows.reduce((s, r) => s + r.totalGross, 0);
+      const pendingCount = rows.filter(r => !r.invoiced).length;
+
+      document.getElementById('auto-dispatch-cutoff-badge').textContent = `Automatización Cierre ${sup.cutOffHour || '18:00'} hrs`;
+      document.getElementById('auto-dispatch-supplier-name').textContent = sup.name;
+      document.getElementById('auto-dispatch-recipient').innerHTML =
+        `<strong>Para:</strong> ${sup.email} · WhatsApp ${sup.whatsappPhone || ''}`;
+
+      const summaryLines = rows.map(r =>
+        `• [${r.invoiceStatusText.toUpperCase()}] ${r.clientName}: ${r.qty}x ${r.productName} (${r.variant}) -> ${formatCLP(r.totalGross)}`
+      ).join('\n');
+
+      const previewText =
+`REPORTE AUTOMÁTICO DIARIO · ${sup.name.toUpperCase()}
+Fecha: ${getCurrentDateCL()} | Pedidos activos: ${orders.length} | Líneas: ${rows.length}
+Total Bruto del día: ${formatCLP(totalGross)} (IVA incluido)
+Ítems pendientes de factura SII: ${pendingCount}
+
+DETALLE LISTO PARA FACTURACIÓN Y DESPACHO:
+${summaryLines || 'Sin movimientos registrados hoy.'}
+
+📎 Se adjunta archivo CSV compatible con Excel para importación directa.`;
+
+      document.getElementById('auto-dispatch-preview-text').textContent = previewText;
+      document.getElementById('auto-dispatch-modal').classList.remove('hidden');
+    }
+
+    function closeAutoDispatchPreview() {
+      document.getElementById('auto-dispatch-modal').classList.add('hidden');
+    }
+
+    function copyAutoDispatchSummary() {
+      const txt = document.getElementById('auto-dispatch-preview-text').textContent;
+      copyTextSafe(txt, 'Resumen automático copiado');
+    }
+
+    function selectSupplierChatClient(clientId) {
+      state.supplierChatClientId = clientId;
+      if (chatThreads[clientId]) {
+        markThreadAsReadForSupplier(state.activeSupplierId, clientId, chatThreads[clientId]);
+      } else {
+        unreadByClientForSupplier[clientId] = 0;
+      }
+      updateTopBadges();
+      renderSupplierChatTab();
+    }
+
+    function renderSupplierChatTab() {
+      const sup = getActiveSupplier();
+      const activeId = state.supplierChatClientId;
+
+      if (state.role === 'supplier' && state.supplierTab === 'chat' && activeId && !document.hidden) {
+        if (chatThreads[activeId]) {
+          markThreadAsReadForSupplier(state.activeSupplierId, activeId, chatThreads[activeId]);
+        } else {
+          unreadByClientForSupplier[activeId] = 0;
+        }
+        updateTopBadges();
+      }
+
+      const clientListEl = document.getElementById('supplier-chat-client-list');
+
+      clientListEl.innerHTML = Object.values(CLIENTS).map(c => {
+        const thread = chatThreads[c.id] || [];
+        const lastMsg = thread[thread.length - 1];
+        const lastPreview = lastMsg
+          ? (lastMsg.type === 'order' ? `📦 Envió pedido ${lastMsg.orderId}` : lastMsg.text)
+          : 'Sin mensajes aún con este proveedor';
+        const isSelected = c.id === activeId;
+        const unreadCount = isSelected ? 0 : (unreadByClientForSupplier[c.id] || 0);
+
+        return `
+          <button
+            onclick="selectSupplierChatClient('${c.id}')"
+            class="w-full text-left p-3.5 transition-colors flex items-stretch justify-between gap-2.5 ${
+              isSelected ? 'bg-[#01C38E]/10 border-l-4 border-[#01C38E]' : 'hover:bg-white'
+            }"
+          >
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs sm:text-sm font-extrabold text-espresso truncate">${c.name}</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-200 text-slate-700 shrink-0">${c.priceListLabel}</span>
+              </div>
+              <p class="text-xs ${unreadCount > 0 ? 'font-bold text-espresso' : 'text-slate-500'} truncate mt-1">${lastPreview}</p>
+            </div>
+            <div class="flex flex-col items-end justify-between gap-1 shrink-0 min-h-[38px]">
+              <span class="text-[11px] leading-none ${unreadCount > 0 ? 'font-extrabold text-[#01966d]' : 'text-slate-400'}">${lastMsg ? lastMsg.time : ''}</span>
+              ${unreadCount > 0
+                ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-[#01C38E] text-espresso text-[11px] font-extrabold inline-flex items-center justify-center shadow-sm leading-none" title="${unreadCount} mensajes sin leer">${unreadCount}</span>`
+                : '<span class="h-5"></span>'}
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      const activeClient = CLIENTS[activeId];
+      if (!activeClient) return;
+      const dynamicLink = sup ? `takeorder.cl/${sup.slug}/${activeClient.id}` : activeClient.slug;
+
+      document.getElementById('supplier-chat-header').innerHTML = `
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 class="text-sm font-extrabold text-espresso">${activeClient.name}</h3>
+            <span class="px-2 py-0.5 rounded bg-[#01C38E]/15 text-[#132D46] text-[10px] font-bold">${activeClient.priceListLabel}</span>
+          </div>
+          <p class="text-[11px] text-slate-500">${activeClient.address}, ${activeClient.commune} · ${activeClient.phone || activeClient.email || dynamicLink}</p>
+        </div>
+        <button
+          onclick="openClientFromSupplier('${activeClient.id}')"
+          class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#132D46] text-xs font-bold shrink-0"
+        >
+          Abrir como cliente →
+        </button>
+      `;
+
+      const thread = chatThreads[activeId] || [];
+      const msgsEl = document.getElementById('supplier-chat-messages');
+      msgsEl.innerHTML = thread.map((msg, msgIdx) => {
+        if (msg.type === 'order') {
+          const order = orders.find(o => o.id === msg.orderId);
+          if (!order) return '';
+          const net = order.items.reduce((s, i) => s + i.unitPriceNet * i.qty, 0);
+          const gross = net + Math.round(net * 0.19);
+          return `
+            <div class="flex justify-start">
+              <div class="bg-white border border-[#01C38E]/60 rounded-2xl p-3 shadow-sm max-w-[80%] text-xs">
+                <div class="font-extrabold text-[#132D46] mb-1">📦 Pedido Recibido: ${order.id} (${msg.time})</div>
+                <p class="text-slate-700">${order.items.map(i => `${i.qty}x ${i.name} (${i.variant})`).join(', ')}</p>
+                <p class="font-extrabold text-espresso mt-1.5">Total Bruto: ${formatCLP(gross)}</p>
+              </div>
+            </div>
+          `;
+        }
+
+        const isSupplier = msg.sender === 'supplier';
+        const isRead = isSupplier ? isMessageReadByOther(state.activeSupplierId, activeId, msg, msgIdx, thread) : false;
+        return `
+          <div class="flex ${isSupplier ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[80%] px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm shadow-sm ${
+              isSupplier
+                ? 'bg-[#132D46] text-white rounded-tr-sm'
+                : 'bg-white text-espresso border border-slate-200 rounded-tl-sm'
+            }">
+              <p>${msg.text}</p>
+              <span class="block text-[10px] ${isSupplier ? 'text-slate-300' : 'text-slate-400'} text-right mt-1">${msg.time}${isSupplier ? ` · <span class="${isRead ? 'text-[#01C38E] font-bold' : 'text-slate-300'}">${isRead ? 'Leído' : 'Enviado'}</span>` : ''}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+    }
+
+    async function sendSupplierChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('supplier-chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const clientId = state.supplierChatClientId;
+      const timeNow = getCurrentTime();
+      input.value = '';
+
+      if (!chatThreads[clientId]) chatThreads[clientId] = [];
+      chatThreads[clientId].push({
+        id: 'm-' + Date.now(),
+        sender: 'supplier',
+        type: 'text',
+        text,
+        time: timeNow
+      });
+      renderSupplierChatTab();
+      showToast(`Respuesta enviada a ${CLIENTS[clientId].name}`);
+
+      if (isApiConfigured()) {
+        try {
+          await apiPost('/api/chat', {
+            supplierId: state.activeSupplierId,
+            clientId,
+            sender: 'supplier',
+            text,
+            time: timeNow
+          });
+          await syncFromCloudflareD1(true);
+        } catch (err) {
+          showToast('⚠️ Error guardando respuesta en D1');
+        }
+      }
+    }
+
+    async function openClientFromSupplier(clientId) {
+      state.activeBuyerId = clientId;
+      state.buyerViewMode = 'chat';
+      document.getElementById('top-nav-bar').classList.remove('hidden');
+      switchRole('buyer');
+      await syncFromCloudflareD1(true);
+    }
+
+    function renderSupplierView() {
+      updateSupplierKPIs();
+      renderOrdersAndInvoicingTab();
+      renderSpreadsheetTab();
+      renderSupplierChatTab();
+    }
+
+    // =====================================================================
+    // SESIÓN DEL PROVEEDOR: GESTIÓN DE STOCK, FOTOS, DESCRIPCIONES Y PRECIOS
+    // =====================================================================
+    let currentFormImageData = '';
+
+    function openProviderSessionModal() {
+      resetProductForm();
+      renderProviderStockList();
+      document.getElementById('provider-session-modal').classList.remove('hidden');
+    }
+
+    function closeProviderSessionModal() {
+      document.getElementById('provider-session-modal').classList.add('hidden');
+    }
+
+    function renderFormPhotoPreview(src, fallbackEmoji = '📦') {
+      const box = document.getElementById('prod-photo-preview');
+      if (src) {
+        box.innerHTML = `<img src="${src}" alt="Vista previa" onerror="this.parentElement.innerHTML='${fallbackEmoji}'" class="w-full h-full object-cover" />`;
+      } else {
+        box.innerHTML = fallbackEmoji;
+      }
+    }
+
+    function handleProductImageUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const maxDim = 280;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          currentFormImageData = canvas.toDataURL('image/jpeg', 0.78);
+          document.getElementById('prod-form-image-url').value = '';
+          renderFormPhotoPreview(currentFormImageData);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleProductImageUrlInput(url) {
+      currentFormImageData = url.trim();
+      renderFormPhotoPreview(currentFormImageData);
+    }
+
+    function updateFormIvaPreview() {
+      const partnerNet = parseInt(document.getElementById('prod-form-price-partner').value || '0', 10);
+      const baseNet = parseInt(document.getElementById('prod-form-price-base').value || '0', 10);
+      const partnerGross = partnerNet + Math.round(partnerNet * 0.19);
+      const baseGross = baseNet + Math.round(baseNet * 0.19);
+      document.getElementById('preview-partner-gross').textContent = `Con IVA: ${formatCLP(partnerGross)}`;
+      document.getElementById('preview-base-gross').textContent = `Con IVA: ${formatCLP(baseGross)}`;
+    }
+
+    function resetProductForm() {
+      document.getElementById('prod-form-id').value = '';
+      document.getElementById('provider-product-form').reset();
+      document.getElementById('prod-form-variants').value = 'Estándar';
+      document.getElementById('prod-form-kg').value = '1';
+      document.getElementById('prod-form-instock').checked = true;
+      currentFormImageData = '';
+      renderFormPhotoPreview('');
+      updateFormIvaPreview();
+      document.getElementById('stock-form-title').textContent = '➕ Agregar Producto al Stock';
+      document.getElementById('btn-submit-product-form').textContent = 'Guardar y Publicar en Stock';
+      document.getElementById('btn-cancel-edit-product').classList.add('hidden');
+    }
+
+    function editProviderProduct(productId) {
+      const prod = PRODUCTS.find(p => p.id === productId);
+      if (!prod) return;
+
+      document.getElementById('prod-form-id').value = prod.id;
+      document.getElementById('prod-form-name').value = prod.name;
+      document.getElementById('prod-form-unit').value = prod.unitLabel;
+      document.getElementById('prod-form-category').value = prod.category;
+      document.getElementById('prod-form-kg').value = prod.kgWeight ?? 0;
+      document.getElementById('prod-form-desc').value = prod.subtitle;
+      document.getElementById('prod-form-variants').value = prod.variants.join(', ');
+      document.getElementById('prod-form-price-partner').value = prod.prices.partner;
+      document.getElementById('prod-form-price-base').value = prod.prices.base;
+      document.getElementById('prod-form-instock').checked = prod.inStock !== false;
+
+      currentFormImageData = prod.imageUrl || '';
+      document.getElementById('prod-form-image-url').value = prod.imageUrl && !prod.imageUrl.startsWith('data:') ? prod.imageUrl : '';
+      renderFormPhotoPreview(currentFormImageData, prod.emoji || '📦');
+      updateFormIvaPreview();
+
+      document.getElementById('stock-form-title').textContent = `✏️ Editando: ${prod.name}`;
+      document.getElementById('btn-submit-product-form').textContent = 'Guardar Cambios';
+      document.getElementById('btn-cancel-edit-product').classList.remove('hidden');
+    }
+
+    async function saveProviderProduct(e) {
+      e.preventDefault();
+      const editId = document.getElementById('prod-form-id').value;
+      const name = document.getElementById('prod-form-name').value.trim();
+      const unitLabel = document.getElementById('prod-form-unit').value.trim();
+      const category = document.getElementById('prod-form-category').value.trim() || 'General';
+      const kgWeight = parseFloat(document.getElementById('prod-form-kg').value || '0') || 0;
+      const subtitle = document.getElementById('prod-form-desc').value.trim();
+      const rawVariants = document.getElementById('prod-form-variants').value
+        .split(',')
+        .map(v => v.trim())
+        .filter(Boolean);
+      const variants = rawVariants.length > 0 ? rawVariants : ['Estándar'];
+      const partnerPrice = Math.max(1, parseInt(document.getElementById('prod-form-price-partner').value, 10));
+      const basePrice = Math.max(1, parseInt(document.getElementById('prod-form-price-base').value, 10));
+      const inStock = document.getElementById('prod-form-instock').checked;
+      const emojiByCat = category.toLowerCase().includes('leche') || category.toLowerCase().includes('barra')
+        ? '🥛'
+        : category.toLowerCase().includes('pan')
+        ? '🥖'
+        : category.toLowerCase().includes('café')
+        ? '☕'
+        : '📦';
+
+      if (!name || !unitLabel || !subtitle) return;
+
+      if (isApiConfigured()) {
+        try {
+          await apiPost('/api/products/save', {
+            id: editId || null,
+            supplierId: state.activeSupplierId,
+            name,
+            subtitle,
+            category,
+            unitLabel,
+            kgWeight,
+            emoji: emojiByCat,
+            imageUrl: currentFormImageData,
+            inStock,
+            variants,
+            pricePartner: partnerPrice,
+            priceBase: basePrice
+          });
+          resetProductForm();
+          await syncFromCloudflareD1(true);
+          renderProviderStockList();
+          showToast(editId ? `✓ Producto actualizado en D1: ${name}` : `✓ Agregado al stock en D1: ${name}`);
+          return;
+        } catch (err) {
+          showToast('⚠️ Error guardando producto en D1');
+          return;
+        }
+      }
+    }
+
+    async function toggleProviderProductStock(productId) {
+      const prod = PRODUCTS.find(p => p.id === productId);
+      if (!prod) return;
+      prod.inStock = prod.inStock === false ? true : false;
+
+      renderProviderStockList();
+      showToast(prod.inStock ? `✓ En stock: ${prod.name}` : `⏸ Marcado como agotado: ${prod.name}`);
+
+      if (isApiConfigured()) {
+        try {
+          await apiPost('/api/products/toggle-stock', {
+            id: productId,
+            inStock: prod.inStock
+          });
+        } catch (err) {
+          showToast('⚠️ Error actualizando stock en D1');
+        }
+      }
+    }
+
+    async function deleteProviderProduct(productId) {
+      const idx = PRODUCTS.findIndex(p => p.id === productId);
+      if (idx === -1) return;
+      const removedName = PRODUCTS[idx].name;
+      PRODUCTS.splice(idx, 1);
+
+      if (document.getElementById('prod-form-id').value === productId) {
+        resetProductForm();
+      }
+
+      renderProviderStockList();
+      showToast(`🗑️ Producto eliminado del stock: ${removedName}`);
+
+      if (isApiConfigured()) {
+        try {
+          await apiPost('/api/products/delete', { id: productId });
+        } catch (err) {
+          showToast('⚠️ Error eliminando producto en D1');
+        }
+      }
+    }
+
+    function renderProviderStockList() {
+      const listEl = document.getElementById('provider-stock-list');
+      const countBadge = document.getElementById('provider-stock-count-badge');
+      const inStockCount = PRODUCTS.filter(p => p.inStock !== false).length;
+      countBadge.textContent = `${inStockCount} activos / ${PRODUCTS.length} total`;
+
+      if (PRODUCTS.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">
+            Este proveedor aún no tiene productos cargados en su stock. Agrega el primero en el formulario de la izquierda.
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = PRODUCTS.map(prod => {
+        const available = prod.inStock !== false;
+        const thumb = prod.imageUrl
+          ? `<img src="${prod.imageUrl}" alt="${prod.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" class="w-14 h-14 rounded-xl object-cover border border-slate-200 shrink-0" /><div style="display:none" class="w-14 h-14 rounded-xl bg-bone border border-slate-200 items-center justify-center text-2xl shrink-0">${prod.emoji || '📦'}</div>`
+          : `<div class="w-14 h-14 rounded-xl bg-bone border border-slate-200 flex items-center justify-center text-2xl shrink-0">${prod.emoji || '📦'}</div>`;
+
+        return `
+          <div class="bg-white rounded-2xl border ${available ? 'border-slate-200' : 'border-slate-200 opacity-65 bg-slate-50'} p-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-3 min-w-0">
+              ${thumb}
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <h4 class="text-sm font-extrabold text-espresso truncate">${prod.name}</h4>
+                  <span class="px-2 py-0.5 rounded bg-bone border border-slate-200 text-[10px] font-bold text-slate-700">${prod.unitLabel}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                    available ? 'bg-[#01C38E]/20 text-[#132D46]' : 'bg-slate-200 text-slate-600'
+                  }">
+                    ${available ? 'En stock' : 'Agotado'}
+                  </span>
+                </div>
+                <p class="text-xs text-slate-500 line-clamp-2 mt-0.5">${prod.subtitle}</p>
+                <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[11px]">
+                  <span class="font-extrabold text-[#132D46] bg-[#01C38E]/15 px-2 py-0.5 rounded border border-[#01C38E]/30">
+                    Partner: ${formatCLP(prod.prices.partner)} + IVA
+                  </span>
+                  <span class="font-bold text-slate-700 bg-bone px-2 py-0.5 rounded border border-slate-200">
+                    Base: ${formatCLP(prod.prices.base)} + IVA
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+              <button
+                type="button"
+                onclick="toggleProviderProductStock('${prod.id}')"
+                class="px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all ${
+                  available
+                    ? 'bg-[#01C38E]/15 border-[#01C38E]/40 text-[#132D46] hover:bg-[#01C38E]/25'
+                    : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
+                }"
+              >
+                ${available ? 'Pausar' : 'Activar'}
+              </button>
+
+              <button
+                type="button"
+                onclick="editProviderProduct('${prod.id}')"
+                class="px-2.5 py-1.5 rounded-xl bg-bone hover:bg-slate-200 border border-slate-300 text-[#132D46] text-[11px] font-bold transition-all"
+              >
+                Editar
+              </button>
+
+              <button
+                type="button"
+                onclick="deleteProviderProduct('${prod.id}')"
+                title="Quitar producto del stock"
+                class="px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-[11px] font-bold transition-all"
+              >
+                Quitar
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      if (state.role === 'supplier' && state.supplierTab === 'chat' && state.supplierChatClientId) {
+        if (chatThreads[state.supplierChatClientId]) {
+          markThreadAsReadForSupplier(state.activeSupplierId, state.supplierChatClientId, chatThreads[state.supplierChatClientId]);
+        } else {
+          unreadByClientForSupplier[state.supplierChatClientId] = 0;
+        }
+        updateTopBadges();
+        renderSupplierChatTab();
+      } else if (state.role === 'buyer' && state.buyerViewMode === 'chat' && state.activeSupplierId) {
+        const client = getActiveClient();
+        if (client && chatThreads[client.id]) {
+          markThreadAsReadForBuyer(state.activeSupplierId, client.id, chatThreads[client.id]);
+        } else {
+          unreadBySupplierForBuyer[state.activeSupplierId] = 0;
+        }
+        updateBuyerBackBadge();
+      }
+    });
+
+    // INICIALIZACIÓN Y SINCRONIZACIÓN AUTOMÁTICA CADA 6 SEGUNDOS
+    window.addEventListener('DOMContentLoaded', () => {
+      loadAccountsFromD1();
+      setInterval(() => {
+        if (state.role && isApiConfigured()) {
+          syncFromCloudflareD1(true, false);
+        }
+      }, 6000);
+    });
+  </script>
+</body>
+</html>
