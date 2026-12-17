@@ -91,26 +91,26 @@
   <!-- 0. PORTADA / SELECTOR DE ROL (INICIOS INDEPENDIENTES)                 -->
   <!-- ===================================================================== -->
   <div id="role-gate-screen" class="min-h-screen bg-bone flex items-center justify-center p-4">
-    <div class="w-full max-w-2xl bg-white rounded-3xl border border-slate-200 shadow-xl p-6 sm:p-8 space-y-6">
-      <div class="text-center space-y-3">
-        <!-- Identidad visual TakeOrder B2B -->
-        <div class="inline-flex items-center gap-2.5 bg-[#132D46] text-white px-4 py-2 rounded-2xl shadow-sm">
-          <span class="w-7 h-7 rounded-lg bg-[#01C38E] text-[#1A1E29] flex items-center justify-center font-extrabold text-xs">
-            TO
-          </span>
-          <span class="font-extrabold tracking-tight text-sm sm:text-base">TakeOrder <span class="text-[#01C38E]">B2B</span></span>
-        </div>
-
+    <div class="w-full max-w-3xl bg-white rounded-3xl border border-slate-200 shadow-xl p-6 sm:p-8 space-y-6">
+      <div class="text-center space-y-2">
+        <img
+          src="https://lh3.googleusercontent.com/pw/AP1GczOwUw9swQ3Ex-O94Djuw8jaiJYPKTWWBsOgp25TV5l86qlG3-JxY5uz4ycvdPwQ87fPLYaMcSDvD4zVG4YpJW0t2y9uFyAdGP83wRmj3g9tFwWA1-ryhnuQbgF47iTaaElnup1mMdYmGl2vyaPrdrUTkw=w1366-h455-s-no-gm?authuser=0"
+          alt="TakeOrder"
+          onerror="this.outerHTML='<div class=\'w-12 h-12 rounded-2xl bg-[#132D46] text-[#01C38E] flex items-center justify-center font-extrabold text-base mx-auto shadow-sm\'>TO</div>'"
+          class="h-11 sm:h-12 w-auto mx-auto object-contain"
+        />
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#01C38E]/15 text-[#132D46]">
+          TakeOrder B2B · Plataforma Mayorista
+        </span>
         <h1 class="text-2xl sm:text-3xl font-extrabold text-espresso tracking-tight">
           ¿Cómo quieres ingresar?
         </h1>
         <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
-          Inicios independientes para Cliente y Proveedor. Inicia sesión o regístrate con Google o correo y contraseña.
+          Elige tu rol para seleccionar una cuenta existente, crear una nueva empresa o administrar la plataforma.
         </p>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <!-- Opción 1: Cliente -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
         <button
           type="button"
           onclick="openAccountPicker('buyer')"
