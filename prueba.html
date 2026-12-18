@@ -2272,9 +2272,8 @@
         return;
       }
 
-      closeAuthModal();
-
       if (modeUsed === 'register') {
+        closeAuthModal();
         await openAccountPicker(targetRole);
         openCreateAccountModal();
         prefillCreateModalFromFirebase(targetRole);
@@ -2287,9 +2286,11 @@
         if (matches.length === 1) {
           showToast(`✓ Bienvenido a ${matches[0].name}`);
           await selectSupplierAccount(matches[0].id);
+          closeAuthModal();
           return;
         }
         if (matches.length === 0) {
+          closeAuthModal();
           await openAccountPicker('supplier');
           openCreateAccountModal();
           prefillCreateModalFromFirebase('supplier');
@@ -2301,9 +2302,11 @@
         if (matches.length === 1) {
           showToast(`✓ Bienvenido, ${matches[0].name}`);
           await selectClientAccount(matches[0].id, false);
+          closeAuthModal();
           return;
         }
         if (matches.length === 0) {
+          closeAuthModal();
           await openAccountPicker('buyer');
           openCreateAccountModal();
           prefillCreateModalFromFirebase('buyer');
@@ -2312,6 +2315,7 @@
         }
       }
 
+      closeAuthModal();
       await openAccountPicker(targetRole);
       showToast(`✓ Sesión iniciada como ${user.email}`);
     }
@@ -3137,9 +3141,11 @@
       }
       clearPrivateSessionData();
       state.activeSupplierId = supplierId;
+      document.getElementById('role-gate-screen').classList.add('hidden');
       document.getElementById('account-picker-screen').classList.add('hidden');
       document.getElementById('top-nav-bar').classList.remove('hidden');
       switchRole('supplier');
+      closeAuthModal();
       await syncFromCloudflareD1(false, true);
     }
 
@@ -3182,9 +3188,11 @@
       }
       CLIENTS = { [clientId]: refreshedOwn };
 
+      document.getElementById('role-gate-screen').classList.add('hidden');
       document.getElementById('account-picker-screen').classList.add('hidden');
       document.getElementById('top-nav-bar').classList.remove('hidden');
       switchRole('buyer');
+      closeAuthModal();
       await syncFromCloudflareD1(true, true);
     }
 
