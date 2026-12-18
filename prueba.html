@@ -2195,11 +2195,27 @@
           await selectSupplierAccount(matches[0].id);
           return;
         }
+        // Si no existe empresa registrada con este correo, inicia el registro automáticamente
+        if (matches.length === 0) {
+          await openAccountPicker('supplier');
+          openCreateAccountModal();
+          prefillCreateModalFromFirebase('supplier');
+          showToast('No encontramos una empresa con tu correo. Completa tu registro para continuar.');
+          return;
+        }
       } else {
         const matches = ALL_CLIENTS_LIST.filter(c => (c.email || '').toLowerCase() === emailLower);
         if (matches.length === 1) {
           showToast(`✓ Bienvenido, ${matches[0].name}`);
           await selectClientAccount(matches[0].id, false);
+          return;
+        }
+        // Si no existe local registrado con este correo, inicia el registro automáticamente
+        if (matches.length === 0) {
+          await openAccountPicker('buyer');
+          openCreateAccountModal();
+          prefillCreateModalFromFirebase('buyer');
+          showToast('No encontramos un local con tu correo. Completa tu registro para continuar.');
           return;
         }
       }
