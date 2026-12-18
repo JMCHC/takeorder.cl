@@ -2881,6 +2881,13 @@
           }
 
           if (hasNew) playNotificationSound();
+          if (isInitialBoot) {
+            const initialUnread = getTotalUnreadAllSuppliersForBuyer();
+            if (initialUnread > 0) {
+              playNotificationSound();
+              showToast(`💬 Tienes ${initialUnread} ${initialUnread === 1 ? 'mensaje sin leer' : 'mensajes sin leer'}`);
+            }
+          }
           setDbBadge('D1 Seguro', true);
           updateBuyerBackBadge();
           updateDocumentUnreadTitle();
@@ -2948,6 +2955,13 @@
           }
 
           if (hasNew) playNotificationSound();
+          if (isInitialBoot) {
+            const initialUnread = getTotalUnreadForSupplier();
+            if (initialUnread > 0) {
+              playNotificationSound();
+              showToast(`💬 Tienes ${initialUnread} ${initialUnread === 1 ? 'mensaje sin leer' : 'mensajes sin leer'} de clientes`);
+            }
+          }
           setDbBadge('D1 Seguro', true);
           updateTopBadges();
           updateDocumentUnreadTitle();
