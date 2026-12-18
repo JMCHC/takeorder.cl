@@ -2639,6 +2639,46 @@
           lastOrderId: last.orderId || '',
           lastMessageTime: last.time || '',
           lastMessageCreatedAt: Number(last.createdAt || 0),
+          lastMessageReadAt: last.readAt ? Number(last.readAt) : null,
+          unreadCount
+        };
+      });
+      return fallback;
+    }
+
+    function getEffectiveSupplierInboxItem(clientId) {
+      const fromInbox = supplierInboxByClient[clientId];
+      if (fromInbox && fromInbox.lastMessageId) return fromInbox;
+      const msgs = chatThreads[clientId];
+      if (Array.isArray(msgs) && msgs.length > 0) {
+        const last = msgs[msgs.length - 1];
+        const unreadCount = msgs.filter(m => m && m.sender === 'buyer' && !m.readAt && !m.isRead && !m.pending).length;
+        return {
+          clientId,
+          lastMessageId: last.id,
+          lastMessageSender: last.sender,
+          lastMessageType: last.type || 'text',
+          lastMessageText: last.text || '',
+          lastOrderId: last.orderId || '',
+          lastMessageTime: last.time || '',
+          lastMessageCreatedAt: Number(last.createdAt || 0),
+          lastMessageReadAt: last.readAt ? Number(last.readAt) : null,
+          unreadCount
+        };
+      }
+      return null;
+    }
+
+    function getTotalUnreadForSupplier() {
+      const ids = new Set([...Object.keys(supplierInboxByClient), ...Object.keys(chatThreads)]);
+      let sum = 0;
+      ids.forEach(cid => {
+        const item = getEffectiveSupplierInboxItem(cid);
+        if (item) sum += Number(item.unreadCount) || 0;
+      });
+      return sum;
+    }
+
     function getEffectiveBuyerInboxItem(supplierId) {
       const fromInbox = buyerInboxBySupplier[supplierId];
       if (fromInbox && fromInbox.lastMessageId) return fromInbox;
