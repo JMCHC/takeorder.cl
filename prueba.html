@@ -1383,7 +1383,7 @@
             <div id="supplier-chat-messages" class="flex-1 p-4 space-y-3 overflow-y-auto max-h-[400px]">
             </div>
 
-            <form onsubmit="sendSupplierChatMessage(event)" class="bg-white p-3 border-t border-slate-200 flex items-center gap-2">
+            <form id="supplier-chat-form" onsubmit="sendSupplierChatMessage(event)" class="hidden bg-white p-3 border-t border-slate-200 flex items-center gap-2">
               <input
                 id="supplier-chat-input"
                 type="text"
@@ -2512,7 +2512,7 @@
     let orders = [];
     let chatThreads = {};
 
-    // Resumen estilo WhatsApp sincronizado desde D1 (/api/inbox)
+    // Resumen estilo WhatsApp sincronizado desde D1 (/api/inbox + respaldo desde chatThreads)
     let buyerInboxBySupplier = {};    // { [supplierId]: inboxItem }
     let supplierInboxByClient = {};   // { [clientId]: inboxItem }
 
@@ -2622,19 +2622,70 @@
       return `${prefix}${item.lastMessageText || ''}`;
     }
 
-    function getTotalUnreadForSupplier() {
-      return Object.values(supplierInboxByClient).reduce((sum, item) => sum + (Number(item && item.unreadCount) || 0), 0);
+    function buildInboxFallbackFromThreads(threadsObj, ownRole) {
+      const otherSender = ownRole === 'supplier' ? 'buyer' : 'supplier';
+      const fallback = {};
+      Object.entries(threadsObj || {}).forEach(([peerId, msgs]) => {
+        if (!Array.isArray(msgs) || msgs.length === 0) return;
+        const last = msgs[msgs.length - 1];
+        const unreadCount = msgs.filter(m => m && m.sender === otherSender && !m.readAt && !m.isRead && !m.pending).length;
+        fallback[peerId] = {
+          clientId: ownRole === 'supplier' ? peerId : undefined,
+          supplierId: ownRole === 'buyer' ? peerId : undefined,
+          lastMessageId: last.id,
+          lastMessageSender: last.sender,
+          lastMessageType: last.type || 'text',
+          lastMessageText: last.text || '',
+          lastOrderId: last.orderId || '',
+          lastMessageTime: last.time || '',
+          lastMessageCreatedAt: Number(last.createdAt || 0),
+    function getEffectiveBuyerInboxItem(supplierId) {
+      const fromInbox = buyerInboxBySupplier[supplierId];
+      if (fromInbox && fromInbox.lastMessageId) return fromInbox;
+      if (state.activeBuyerId) {
+        const msgs = chatThreads[state.activeBuyerId];
+        if (Array.isArray(msgs) && msgs.length > 0) {
+          const matching = msgs.filter(m => m && m.supplierId === supplierId);
+          if (matching.length > 0) {
+            const last = matching[matching.length - 1];
+            const unreadCount = matching.filter(m => m && m.sender === 'supplier' && !m.readAt && !m.isRead && !m.pending).length;
+            return {
+              supplierId,
+              lastMessageId: last.id,
+              lastMessageSender: last.sender,
+              lastMessageType: last.type || 'text',
+              lastMessageText: last.text || '',
+              lastOrderId: last.orderId || '',
+              lastMessageTime: last.time || '',
+              lastMessageCreatedAt: Number(last.createdAt || 0),
+              lastMessageReadAt: last.readAt ? Number(last.readAt) : null,
+              unreadCount
+            };
+          }
+        }
+      }
+      return null;
     }
 
     function getTotalUnreadAllSuppliersForBuyer() {
-      return Object.values(buyerInboxBySupplier).reduce((sum, item) => sum + (Number(item && item.unreadCount) || 0), 0);
+      const ids = new Set([...Object.keys(buyerInboxBySupplier), ...ALL_SUPPLIERS.map(s => s.id)]);
+      let sum = 0;
+      ids.forEach(supId => {
+        const item = getEffectiveBuyerInboxItem(supId);
+        if (item) sum += Number(item.unreadCount) || 0;
+      });
+      return sum;
     }
 
     function getTotalUnreadOtherSuppliersForBuyer() {
-      return Object.entries(buyerInboxBySupplier).reduce((sum, [supId, item]) => {
-        if (state.buyerViewMode === 'chat' && supId === state.activeSupplierId) return sum;
-        return sum + (Number(item && item.unreadCount) || 0);
-      }, 0);
+      const ids = new Set([...Object.keys(buyerInboxBySupplier), ...ALL_SUPPLIERS.map(s => s.id)]);
+      let sum = 0;
+      ids.forEach(supId => {
+        if (state.buyerViewMode === 'chat' && supId === state.activeSupplierId) return;
+        const item = getEffectiveBuyerInboxItem(supId);
+        if (item) sum += Number(item.unreadCount) || 0;
+      });
+      return sum;
     }
 
     function updateDocumentUnreadTitle() {
@@ -2828,9 +2879,8 @@
             return;
           }
 
-          // 1) Consulta única /api/inbox para TODOS los proveedores (sin tope de 12)
-          const inboxPromise = apiGet(`/api/inbox?mode=buyer&clientId=${encodeURIComponent(activeBuyerId)}`);
-          // 2) Solo consulta /api/state si el cliente está dentro de un chat abierto
+          const inboxPromise = apiGet(`/api/inbox?mode=buyer&clientId=${encodeURIComponent(activeBuyerId)}`)
+            .catch(() => null);
           const statePromise = (state.buyerViewMode === 'chat' && activeSupId)
             ? apiGet(`/api/state?mode=buyer&supplierId=${encodeURIComponent(activeSupId)}&clientId=${encodeURIComponent(activeBuyerId)}`)
             : Promise.resolve(null);
@@ -2844,9 +2894,6 @@
               if (item && item.supplierId) newInboxMap[item.supplierId] = item;
             });
           }
-          const hasNew = detectNewIncomingMessages(newInboxMap, 'buyer', isInitialBoot || !initialInboxLoaded);
-          initialInboxLoaded = true;
-          buyerInboxBySupplier = newInboxMap;
 
           if (stateRes) {
             if (Array.isArray(stateRes.suppliers)) ALL_SUPPLIERS = stateRes.suppliers;
@@ -2870,15 +2917,23 @@
             const pendingLocal = (chatThreads[activeBuyerId] || []).filter(m => m && m.pending);
             chatThreads = { [activeBuyerId]: [...serverThread, ...pendingLocal] };
 
+            if (!newInboxMap[activeSupId] && serverThread.length > 0) {
+              const fb = buildInboxFallbackFromThreads({ [activeSupId]: serverThread }, 'buyer');
+              if (fb[activeSupId]) newInboxMap[activeSupId] = fb[activeSupId];
+            }
+
             const threadKey = `buyer::${activeSupId}::${activeBuyerId}`;
             captureUnreadDividerIfNeeded(threadKey, serverThread, 'supplier');
             if (state.buyerViewMode === 'chat' && !document.hidden) {
               await markThreadReadOnServer(activeSupId, activeBuyerId, 'buyer', serverThread);
             }
           } else {
-            // Refresca directorio de proveedores de vez en cuando
             if (ALL_SUPPLIERS.length === 0) await loadAccountsFromD1(true);
           }
+
+          const hasNew = detectNewIncomingMessages(newInboxMap, 'buyer', isInitialBoot || !initialInboxLoaded);
+          initialInboxLoaded = true;
+          buyerInboxBySupplier = newInboxMap;
 
           if (hasNew) playNotificationSound();
           if (isInitialBoot) {
@@ -2903,20 +2958,10 @@
           }
 
           const [inboxRes, stateRes] = await Promise.all([
-            apiGet(`/api/inbox?mode=supplier&supplierId=${encodeURIComponent(activeSupId)}`),
+            apiGet(`/api/inbox?mode=supplier&supplierId=${encodeURIComponent(activeSupId)}`).catch(() => null),
             apiGet(`/api/state?mode=supplier&supplierId=${encodeURIComponent(activeSupId)}`)
           ]);
           if (myReqSeq !== syncRequestSeq || state.role !== 'supplier' || state.activeSupplierId !== activeSupId) return;
-
-          const newInboxMap = {};
-          if (inboxRes && Array.isArray(inboxRes.items)) {
-            inboxRes.items.forEach(item => {
-              if (item && item.clientId) newInboxMap[item.clientId] = item;
-            });
-          }
-          const hasNew = detectNewIncomingMessages(newInboxMap, 'supplier', isInitialBoot || !initialInboxLoaded);
-          initialInboxLoaded = true;
-          supplierInboxByClient = newInboxMap;
 
           if (Array.isArray(stateRes.suppliers)) ALL_SUPPLIERS = stateRes.suppliers;
           if (stateRes.clients) CLIENTS = stateRes.clients;
@@ -2941,18 +2986,28 @@
           });
           chatThreads = mergedThreads;
 
-          // Selecciona automáticamente el cliente con el mensaje más reciente si aún no hay uno seleccionado
-          if (!state.supplierChatClientId || !CLIENTS[state.supplierChatClientId]) {
-            const sortedClientIds = getSortedSupplierChatClients().map(c => c.id);
-            state.supplierChatClientId = sortedClientIds[0] || '';
+          // Combina /api/inbox con respaldo directo desde chatThreads (evita "Sin mensajes aún" y badge perdido)
+          const fallbackInbox = buildInboxFallbackFromThreads(serverThreads, 'supplier');
+          const newInboxMap = Object.assign({}, fallbackInbox);
+          if (inboxRes && Array.isArray(inboxRes.items)) {
+            inboxRes.items.forEach(item => {
+              if (item && item.clientId && item.lastMessageId) {
+                newInboxMap[item.clientId] = item;
+              }
+            });
           }
+          supplierInboxByClient = newInboxMap;
 
-          if (state.supplierTab === 'chat' && state.supplierChatClientId && !document.hidden) {
+          // SOLO marca como leído si el proveedor abrió MANUALMENTE un cliente dentro de la pestaña Chat
+          if (state.supplierTab === 'chat' && state.supplierChatClientId && CLIENTS[state.supplierChatClientId] && !document.hidden) {
             const cid = state.supplierChatClientId;
             const sMsgs = Array.isArray(serverThreads[cid]) ? serverThreads[cid] : [];
             captureUnreadDividerIfNeeded(`supplier::${activeSupId}::${cid}`, sMsgs, 'buyer');
             await markThreadReadOnServer(activeSupId, cid, 'supplier', sMsgs);
           }
+
+          const hasNew = detectNewIncomingMessages(supplierInboxByClient, 'supplier', isInitialBoot || !initialInboxLoaded);
+          initialInboxLoaded = true;
 
           if (hasNew) playNotificationSound();
           if (isInitialBoot) {
@@ -3646,7 +3701,6 @@
 
     function updateProviderAvatars(sup) {
       if (!sup) return;
-      const initials = escapeHtml(getInitials(sup.name));
       const safeLogo = safeImageUrl(sup.logoUrl);
       const topAvatar = document.getElementById('top-provider-avatar-content');
       const modalAvatar = document.getElementById('modal-provider-avatar');
@@ -3723,7 +3777,7 @@
     }
 
     function renderSupplierDirectoryRowHtml(sup) {
-      const inbox = buyerInboxBySupplier[sup.id] || null;
+      const inbox = getEffectiveBuyerInboxItem(sup.id);
       const unreadCount = inbox ? (Number(inbox.unreadCount) || 0) : 0;
       const hasMessages = Boolean(inbox && inbox.lastMessageId);
       const previewStr = hasMessages ? formatPreviewText(inbox, 'buyer') : '';
@@ -3824,7 +3878,7 @@
       const q = String(state.buyerSearchQuery || '').trim().toLowerCase();
       const matchesSearch = (sup) => {
         if (!q) return true;
-        const inbox = buyerInboxBySupplier[sup.id];
+        const inbox = getEffectiveBuyerInboxItem(sup.id);
         const preview = inbox ? (inbox.lastMessageText || inbox.lastOrderId || '') : '';
         return `${sup.name || ''} ${sup.category || ''} ${sup.commune || ''} ${sup.address || ''} ${preview}`.toLowerCase().includes(q);
       };
@@ -3843,25 +3897,42 @@
         return;
       }
 
-      if (state.buyerSelectedArea === 'Recientes') {
-        const withChats = filteredAll
-          .filter(sup => buyerInboxBySupplier[sup.id] && buyerInboxBySupplier[sup.id].lastMessageId)
-          .sort((a, b) => (buyerInboxBySupplier[b.id].lastMessageCreatedAt || 0) - (buyerInboxBySupplier[a.id].lastMessageCreatedAt || 0));
-        const withoutChats = filteredAll
-          .filter(sup => !(buyerInboxBySupplier[sup.id] && buyerInboxBySupplier[sup.id].lastMessageId))
-          .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es', { sensitivity: 'base' }));
+      const withChats = filteredAll
+        .filter(sup => {
+          const ib = getEffectiveBuyerInboxItem(sup.id);
+          return Boolean(ib && ib.lastMessageId);
+        })
+        .sort((a, b) => {
+          const iA = getEffectiveBuyerInboxItem(a.id);
+          const iB = getEffectiveBuyerInboxItem(b.id);
+          const uDiff = (Number(iB && iB.unreadCount) || 0) - (Number(iA && iA.unreadCount) || 0);
+          if (uDiff !== 0) return uDiff;
+          return (Number(iB && iB.lastMessageCreatedAt) || 0) - (Number(iA && iA.lastMessageCreatedAt) || 0);
+        });
 
+      const withoutChats = filteredAll
+        .filter(sup => {
+          const ib = getEffectiveBuyerInboxItem(sup.id);
+          return !(ib && ib.lastMessageId);
+        })
+        .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es', { sensitivity: 'base' }));
+
+      if (state.buyerSelectedArea === 'Recientes') {
         let html = '';
         if (withChats.length > 0) {
+          const sectionUnread = withChats.reduce((s, sup) => s + (Number((getEffectiveBuyerInboxItem(sup.id) || {}).unreadCount) || 0), 0);
           html += `
             <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
               <div class="bg-bone px-4 sm:px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
                 <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-espresso">
-                  💬 Conversaciones recientes
+                  💬 Conversaciones con mensajes
                 </h2>
-                <span class="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-600">
-                  ${withChats.length}
-                </span>
+                <div class="flex items-center gap-1.5">
+                  ${sectionUnread > 0 ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-[#01C38E] text-espresso text-[11px] font-extrabold inline-flex items-center justify-center shadow-sm">${sectionUnread}</span>` : ''}
+                  <span class="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-600">
+                    ${withChats.length}
+                  </span>
+                </div>
               </div>
               <div class="divide-y divide-slate-100">
                 ${withChats.map(renderSupplierDirectoryRowHtml).join('')}
@@ -3874,7 +3945,7 @@
             <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
               <div class="bg-bone px-4 sm:px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
                 <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-espresso">
-                  Otros proveedores disponibles
+                  Proveedores sin mensajes aún
                 </h2>
                 <span class="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-600">
                   ${withoutChats.length}
@@ -3890,45 +3961,85 @@
         return;
       }
 
-      const groupsMap = new Map();
-      const sorted = [...filteredAll].sort((a, b) => {
-        const areaCmp = (a.category || 'General').localeCompare(b.category || 'General', 'es', { sensitivity: 'base' });
-        if (areaCmp !== 0) return areaCmp;
-        const tA = (buyerInboxBySupplier[a.id] && buyerInboxBySupplier[a.id].lastMessageCreatedAt) || 0;
-        const tB = (buyerInboxBySupplier[b.id] && buyerInboxBySupplier[b.id].lastMessageCreatedAt) || 0;
-        if (tA !== tB) return tB - tA;
-        return (a.name || '').localeCompare(b.name || '', 'es', { sensitivity: 'base' });
-      });
+      const areaFiltered = state.buyerSelectedArea === 'Todas'
+        ? filteredAll
+        : filteredAll.filter(sup => ((sup.category || 'General').trim() || 'General').toLowerCase() === state.buyerSelectedArea.toLowerCase());
 
-      sorted.forEach(sup => {
-        const areaLabel = (sup.category || 'General').trim() || 'General';
-        if (state.buyerSelectedArea !== 'Todas' && areaLabel.toLowerCase() !== state.buyerSelectedArea.toLowerCase()) return;
-        const key = areaLabel.toLowerCase();
-        if (!groupsMap.has(key)) groupsMap.set(key, { area: areaLabel, suppliers: [] });
-        groupsMap.get(key).suppliers.push(sup);
-      });
+      const areaWithChats = areaFiltered
+        .filter(sup => {
+          const ib = getEffectiveBuyerInboxItem(sup.id);
+          return Boolean(ib && ib.lastMessageId);
+        })
+        .sort((a, b) => {
+          const iA = getEffectiveBuyerInboxItem(a.id);
+          const iB = getEffectiveBuyerInboxItem(b.id);
+          const uDiff = (Number(iB && iB.unreadCount) || 0) - (Number(iA && iA.unreadCount) || 0);
+          if (uDiff !== 0) return uDiff;
+          return (Number(iB && iB.lastMessageCreatedAt) || 0) - (Number(iA && iA.lastMessageCreatedAt) || 0);
+        });
 
-      const groups = Array.from(groupsMap.values());
-      listEl.innerHTML = groups.map((group, idx) => `
-        <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
-          <div class="bg-bone px-4 sm:px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="w-6 h-6 rounded-lg bg-[#132D46] text-[#01C38E] font-extrabold text-xs flex items-center justify-center shrink-0">
-                ${idx + 1}
-              </span>
-              <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-espresso truncate">
-                ${escapeHtml(group.area)}
+      const areaWithoutChats = areaFiltered
+        .filter(sup => {
+          const ib = getEffectiveBuyerInboxItem(sup.id);
+          return !(ib && ib.lastMessageId);
+        })
+        .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es', { sensitivity: 'base' }));
+
+      let html = '';
+      if (areaWithChats.length > 0) {
+        const sectionUnread = areaWithChats.reduce((s, sup) => s + (Number((getEffectiveBuyerInboxItem(sup.id) || {}).unreadCount) || 0), 0);
+        html += `
+          <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="bg-bone px-4 sm:px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+              <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-espresso">
+                💬 Conversaciones con mensajes
               </h2>
+              <div class="flex items-center gap-1.5">
+                ${sectionUnread > 0 ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-[#01C38E] text-espresso text-[11px] font-extrabold inline-flex items-center justify-center shadow-sm">${sectionUnread}</span>` : ''}
+                <span class="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-600">
+                  ${areaWithChats.length}
+                </span>
+              </div>
             </div>
-            <span class="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-600 shrink-0">
-              ${group.suppliers.length} ${group.suppliers.length === 1 ? 'empresa' : 'empresas'}
-            </span>
+            <div class="divide-y divide-slate-100">
+              ${areaWithChats.map(renderSupplierDirectoryRowHtml).join('')}
+            </div>
           </div>
-          <div class="divide-y divide-slate-100">
-            ${group.suppliers.map(renderSupplierDirectoryRowHtml).join('')}
+        `;
+      }
+
+      if (areaWithoutChats.length > 0) {
+        const groupsMap = new Map();
+        areaWithoutChats.forEach(sup => {
+          const areaLabel = (sup.category || 'General').trim() || 'General';
+          const key = areaLabel.toLowerCase();
+          if (!groupsMap.has(key)) groupsMap.set(key, { area: areaLabel, suppliers: [] });
+          groupsMap.get(key).suppliers.push(sup);
+        });
+
+        html += Array.from(groupsMap.values()).map((group, idx) => `
+          <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="bg-bone px-4 sm:px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-6 h-6 rounded-lg bg-[#132D46] text-[#01C38E] font-extrabold text-xs flex items-center justify-center shrink-0">
+                  ${idx + 1}
+                </span>
+                <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-espresso truncate">
+                  ${escapeHtml(group.area)} · Sin mensajes aún
+                </h2>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-600 shrink-0">
+                ${group.suppliers.length} ${group.suppliers.length === 1 ? 'empresa' : 'empresas'}
+              </span>
+            </div>
+            <div class="divide-y divide-slate-100">
+              ${group.suppliers.map(renderSupplierDirectoryRowHtml).join('')}
+            </div>
           </div>
-        </div>
-      `).join('');
+        `).join('');
+      }
+
+      listEl.innerHTML = html;
     }
 
     async function selectBuyerSupplier(supplierId) {
@@ -4438,20 +4549,9 @@
     function switchSupplierTab(tab) {
       state.supplierTab = tab;
       pendingUnreadDivider = { key: '', count: 0, firstMessageId: '' };
-      if (tab === 'chat') {
-        shouldScrollChatToBottom = true;
-        if (!state.supplierChatClientId) {
-          const sorted = getSortedSupplierChatClients();
-          if (sorted[0]) state.supplierChatClientId = sorted[0].id;
-        }
-        if (state.supplierChatClientId && chatThreads[state.supplierChatClientId]) {
-          captureUnreadDividerIfNeeded(
-            `supplier::${state.activeSupplierId}::${state.supplierChatClientId}`,
-            chatThreads[state.supplierChatClientId],
-            'buyer'
-          );
-          markThreadReadOnServer(state.activeSupplierId, state.supplierChatClientId, 'supplier', chatThreads[state.supplierChatClientId]);
-        }
+      if (tab !== 'chat') {
+        // Al salir de la pestaña chat, limpiamos la selección para no marcar leídos en segundo plano
+        state.supplierChatClientId = '';
       }
       ['orders', 'spreadsheet', 'chat'].forEach(t => {
         const panel = document.getElementById(`sup-panel-${t}`);
@@ -4848,13 +4948,15 @@ ${summaryLines || '(Sin pedidos registrados aún)'}
       return Object.values(CLIENTS)
         .filter(c => {
           if (!q) return true;
-          const inbox = supplierInboxByClient[c.id];
+          const inbox = getEffectiveSupplierInboxItem(c.id);
           const preview = inbox ? (inbox.lastMessageText || inbox.lastOrderId || '') : '';
           return `${c.name || ''} ${c.commune || ''} ${preview}`.toLowerCase().includes(q);
         })
         .sort((a, b) => {
-          const tA = (supplierInboxByClient[a.id] && supplierInboxByClient[a.id].lastMessageCreatedAt) || 0;
-          const tB = (supplierInboxByClient[b.id] && supplierInboxByClient[b.id].lastMessageCreatedAt) || 0;
+          const iA = getEffectiveSupplierInboxItem(a.id);
+          const iB = getEffectiveSupplierInboxItem(b.id);
+          const tA = (iA && iA.lastMessageCreatedAt) || 0;
+          const tB = (iB && iB.lastMessageCreatedAt) || 0;
           if (tA !== tB) return tB - tA;
           return (a.name || '').localeCompare(b.name || '', 'es', { sensitivity: 'base' });
         });
@@ -4878,25 +4980,24 @@ ${summaryLines || '(Sin pedidos registrados aún)'}
       const clientListEl = document.getElementById('supplier-chat-client-list');
       const headerEl = document.getElementById('supplier-chat-header');
       const msgsEl = document.getElementById('supplier-chat-messages');
+      const formEl = document.getElementById('supplier-chat-form');
 
       if (sortedClients.length === 0) {
         clientListEl.innerHTML = `<div class="p-4 text-xs text-slate-500 text-center">${Object.keys(CLIENTS).length === 0 ? 'Cuando un cliente te escriba o haga un pedido, aparecerá aquí en su hilo privado.' : 'Sin clientes que coincidan.'}</div>`;
         if (Object.keys(CLIENTS).length === 0) {
           headerEl.innerHTML = `<span class="text-xs text-slate-500">Sin conversación seleccionada</span>`;
           msgsEl.innerHTML = '';
+          if (formEl) formEl.classList.add('hidden');
         }
         return;
       }
 
-      if (!CLIENTS[state.supplierChatClientId]) {
-        state.supplierChatClientId = sortedClients[0].id;
-      }
-      const activeId = state.supplierChatClientId;
-      const activeClient = CLIENTS[activeId];
-      const threadKey = sup ? `supplier::${sup.id}::${activeId}` : '';
+      const activeId = state.supplierChatClientId && CLIENTS[state.supplierChatClientId]
+        ? state.supplierChatClientId
+        : '';
 
       clientListEl.innerHTML = sortedClients.map(c => {
-        const inbox = supplierInboxByClient[c.id];
+        const inbox = getEffectiveSupplierInboxItem(c.id);
         const hasMessages = Boolean(inbox && inbox.lastMessageId);
         const lastPreview = hasMessages ? formatPreviewText(inbox, 'supplier') : 'Sin mensajes aún';
         const isOwnLast = hasMessages && inbox.lastMessageSender === 'supplier';
@@ -4930,6 +5031,22 @@ ${summaryLines || '(Sin pedidos registrados aún)'}
           </button>
         `;
       }).join('');
+
+      if (!activeId) {
+        headerEl.innerHTML = `<span class="text-xs font-semibold text-slate-500">Selecciona un cliente de la izquierda para abrir su conversación</span>`;
+        msgsEl.innerHTML = `<div class="h-full min-h-[260px] flex items-center justify-center text-center text-xs text-slate-500 px-6">
+          <div>
+            <p class="font-bold text-[#132D46] mb-1">Tus conversaciones privadas</p>
+            <p>Haz clic en un cliente a la izquierda para leer sus mensajes y responder.</p>
+          </div>
+        </div>`;
+        if (formEl) formEl.classList.add('hidden');
+        return;
+      }
+
+      if (formEl) formEl.classList.remove('hidden');
+      const activeClient = CLIENTS[activeId];
+      const threadKey = sup ? `supplier::${sup.id}::${activeId}` : '';
 
       headerEl.innerHTML = `
         <div class="min-w-0">
