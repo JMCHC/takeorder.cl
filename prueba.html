@@ -1018,8 +1018,11 @@
     <!-- MODAL SEPARADO: NUEVO CHAT (LISTA COMPLETA DE PROVEEDORES DISPONIBLES) -->
     <div
       id="buyer-new-chat-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="buyer-new-chat-title"
       onclick="if (event.target === this) closeBuyerNewChatModal()"
-      class="hidden fixed inset-0 z-50 bg-espresso/70 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      class="hidden fixed inset-0 z-[60] bg-espresso/70 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
     >
       <div class="bg-bone w-full max-w-2xl rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-300 h-[88vh] sm:h-[82vh] flex flex-col overflow-hidden animate-slide-up">
         <div class="bg-white px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3 shrink-0">
@@ -1032,7 +1035,7 @@
                 0 proveedores
               </span>
             </div>
-            <h2 class="text-lg sm:text-xl font-extrabold text-espresso mt-1">
+            <h2 id="buyer-new-chat-title" class="text-lg sm:text-xl font-extrabold text-espresso mt-1">
               Nuevo chat
             </h2>
             <p class="text-xs text-slate-500 mt-0.5">
@@ -3724,16 +3727,19 @@
       const newChatSearchEl = document.getElementById('buyer-new-chat-search');
       if (newChatSearchEl) newChatSearchEl.value = '';
       closeBuyerNewChatModal();
+
+      const accountsLoaded = await loadAccountsFromD1(true);
+      if (accountsLoaded) {
+        const refreshedOwn = ALL_CLIENTS_LIST.find(c => c.id === clientId) || targetClient;
+        if (!isAccountOwnedByCurrentUser(refreshedOwn)) {
+          clearPrivateSessionData();
+          CLIENTS = {};
+          showToast('⚠️ No tienes permiso para acceder a este local');
+          await openAccountPicker('buyer');
+          return;
+        }
+        CLIENTS = { [clientId]: refreshedOwn };
       }
-      const refreshedOwn = ALL_CLIENTS_LIST.find(c => c.id === clientId) || targetClient;
-      if (!isAccountOwnedByCurrentUser(refreshedOwn)) {
-        clearPrivateSessionData();
-        CLIENTS = {};
-        showToast('⚠️ No tienes permiso para acceder a este local');
-        await openAccountPicker('buyer');
-        return;
-      }
-      CLIENTS = { [clientId]: refreshedOwn };
 
       document.getElementById('role-gate-screen').classList.add('hidden');
       document.getElementById('account-picker-screen').classList.add('hidden');
@@ -4243,6 +4249,7 @@
       if (searchEl) searchEl.value = '';
 
       modal.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
       renderBuyerNewChatList();
 
       if (window.matchMedia && window.matchMedia('(min-width: 640px)').matches && searchEl) {
@@ -4258,6 +4265,7 @@
     function closeBuyerNewChatModal() {
       const modal = document.getElementById('buyer-new-chat-modal');
       if (modal) modal.classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
     }
 
     function renderBuyerView() {
