@@ -962,25 +962,35 @@
     <!-- 1A. BANDEJA / DIRECTORIO DE PROVEEDORES -->
     <div id="buyer-suppliers-directory" class="w-full max-w-3xl px-4 py-6 space-y-5">
       <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#01C38E]/15 text-[#132D46]">
-              Chats Privados y Directorio
+              Chats Privados
             </span>
             <h1 class="text-xl sm:text-2xl font-extrabold text-espresso mt-1">
-              Tus proveedores
+              Tus conversaciones
             </h1>
             <p id="directory-client-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Tus conversaciones activas arriba y todos los proveedores disponibles abajo.
+              Aquí ves solo los proveedores con los que ya has hablado.
             </p>
           </div>
-          <div class="flex items-center gap-2 self-start sm:self-center">
+          <div class="flex flex-wrap items-center gap-2 self-start sm:self-center">
             <span id="directory-unread-badge" class="hidden px-2.5 py-1 rounded-full bg-[#01C38E] text-espresso text-xs font-extrabold shadow-sm">
               0 sin leer
             </span>
             <span id="directory-total-badge" class="px-3 py-1 rounded-full bg-bone border border-slate-200 text-xs font-extrabold text-[#132D46]">
-              0 proveedores
+              0 chats
             </span>
+            <button
+              type="button"
+              onclick="openBuyerNewChatModal()"
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#01C38E] hover:bg-[#00ab7c] active:scale-95 text-espresso text-xs font-extrabold shadow-sm transition-all cursor-pointer"
+            >
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>Nuevo chat</span>
+            </button>
           </div>
         </div>
 
@@ -989,7 +999,7 @@
             id="buyer-supplier-search"
             type="text"
             oninput="setBuyerSupplierSearch(this.value)"
-            placeholder="Buscar proveedor por nombre, área, mensaje o comuna..."
+            placeholder="Buscar en tus conversaciones por nombre, área, mensaje o comuna..."
             class="w-full bg-bone border border-slate-300 rounded-xl pl-9 pr-3.5 py-2.5 text-xs sm:text-sm text-espresso placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
           />
           <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -1002,6 +1012,64 @@
       </div>
 
       <div id="buyer-suppliers-grouped-list" class="space-y-5">
+      </div>
+    </div>
+
+    <!-- MODAL SEPARADO: NUEVO CHAT (LISTA COMPLETA DE PROVEEDORES DISPONIBLES) -->
+    <div
+      id="buyer-new-chat-modal"
+      onclick="if (event.target === this) closeBuyerNewChatModal()"
+      class="hidden fixed inset-0 z-50 bg-espresso/70 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+    >
+      <div class="bg-bone w-full max-w-2xl rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-300 h-[88vh] sm:h-[82vh] flex flex-col overflow-hidden animate-slide-up">
+        <div class="bg-white px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3 shrink-0">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-[#01C38E]/15 text-[#132D46]">
+                Directorio Mayorista
+              </span>
+              <span id="buyer-new-chat-count-badge" class="px-2 py-0.5 rounded-full bg-bone border border-slate-200 text-[11px] font-bold text-slate-600">
+                0 proveedores
+              </span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-espresso mt-1">
+              Nuevo chat
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Elige cualquier proveedor disponible para iniciar o retomar una conversación privada.
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="closeBuyerNewChatModal()"
+            aria-label="Cerrar lista de proveedores"
+            class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold shrink-0 transition-colors"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="bg-white px-5 py-3.5 border-b border-slate-200 space-y-3 shrink-0">
+          <div class="relative">
+            <input
+              id="buyer-new-chat-search"
+              type="text"
+              oninput="setBuyerNewChatSearch(this.value)"
+              placeholder="Buscar proveedor por nombre, área o comuna..."
+              class="w-full bg-bone border border-slate-300 rounded-xl pl-9 pr-3.5 py-2.5 text-xs sm:text-sm text-espresso placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+          </div>
+          <div id="buyer-new-chat-area-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-3 sm:p-4">
+          <div id="buyer-new-chat-list" class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm divide-y divide-slate-100">
+          </div>
+        </div>
       </div>
     </div>
 
@@ -2540,6 +2608,8 @@
       buyerViewMode: 'directory',
       buyerSelectedArea: 'Todas',
       buyerSearchQuery: '',
+      buyerNewChatSelectedArea: 'Todas',
+      buyerNewChatSearchQuery: '',
       supplierChatSearchQuery: '',
       adminSearchQuery: '',
       pendingAdminDelete: null,
@@ -3647,13 +3717,13 @@
       state.buyerViewMode = openDirectChat ? 'chat' : 'directory';
       state.buyerSelectedArea = 'Todas';
       state.buyerSearchQuery = '';
+      state.buyerNewChatSelectedArea = 'Todas';
+      state.buyerNewChatSearchQuery = '';
       const searchEl = document.getElementById('buyer-supplier-search');
       if (searchEl) searchEl.value = '';
-
-      await loadAccountsFromD1(true);
-      if (!currentFirebaseUser) {
-        returnToRoleGate();
-        return;
+      const newChatSearchEl = document.getElementById('buyer-new-chat-search');
+      if (newChatSearchEl) newChatSearchEl.value = '';
+      closeBuyerNewChatModal();
       }
       const refreshedOwn = ALL_CLIENTS_LIST.find(c => c.id === clientId) || targetClient;
       if (!isAccountOwnedByCurrentUser(refreshedOwn)) {
@@ -3679,6 +3749,7 @@
       CLIENTS = {};
       closeAuthModal();
       closeOrderDrawer();
+      closeBuyerNewChatModal();
       closeAutoDispatchPreview();
       closeProviderSessionModal();
       closeCreateAccountModals();
@@ -4152,6 +4223,43 @@
       renderBuyerSuppliersDirectory();
     }
 
+    function setBuyerNewChatSearch(query) {
+      state.buyerNewChatSearchQuery = query;
+      renderBuyerNewChatList();
+    }
+
+    function setBuyerNewChatAreaFilter(area) {
+      state.buyerNewChatSelectedArea = area;
+      renderBuyerNewChatList();
+    }
+
+    // Abre el modal independiente con todos los proveedores disponibles
+    async function openBuyerNewChatModal() {
+      const modal = document.getElementById('buyer-new-chat-modal');
+      if (!modal) return;
+      state.buyerNewChatSelectedArea = 'Todas';
+      state.buyerNewChatSearchQuery = '';
+      const searchEl = document.getElementById('buyer-new-chat-search');
+      if (searchEl) searchEl.value = '';
+
+      modal.classList.remove('hidden');
+      renderBuyerNewChatList();
+
+      if (window.matchMedia && window.matchMedia('(min-width: 640px)').matches && searchEl) {
+        setTimeout(() => searchEl.focus(), 80);
+      }
+
+      const loaded = await loadAccountsFromD1(true);
+      if (loaded && !modal.classList.contains('hidden')) {
+        renderBuyerNewChatList();
+      }
+    }
+
+    function closeBuyerNewChatModal() {
+      const modal = document.getElementById('buyer-new-chat-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
     function renderBuyerView() {
       const dirEl = document.getElementById('buyer-suppliers-directory');
       const chatEl = document.getElementById('buyer-chat-container');
@@ -4160,6 +4268,10 @@
         dirEl.classList.remove('hidden');
         chatEl.classList.add('hidden');
         renderBuyerSuppliersDirectory();
+        const newChatModal = document.getElementById('buyer-new-chat-modal');
+        if (newChatModal && !newChatModal.classList.contains('hidden')) {
+          renderBuyerNewChatList();
+        }
       } else {
         dirEl.classList.add('hidden');
         chatEl.classList.remove('hidden');
@@ -4242,69 +4354,66 @@
     function renderBuyerSuppliersDirectory() {
       const cli = getActiveClient();
       document.getElementById('directory-client-subtitle').textContent = cli
-        ? `Conectado como ${cli.name} · Tus conversaciones activas y todos los proveedores disponibles.`
-        : 'Tus conversaciones activas y todos los proveedores disponibles.';
+        ? `Conectado como ${cli.name} · Solo tus conversaciones activas. Pulsa "Nuevo chat" para ver todos los proveedores.`
+        : 'Solo tus conversaciones activas. Pulsa "Nuevo chat" para ver todos los proveedores.';
 
       updateBuyerBackBadge();
 
-      const areas = ['Todas', ...new Set(ALL_SUPPLIERS.map(s => s.category || 'General'))];
+      // Solo proveedores con los que el cliente ya ha hablado
+      const allWithConversation = ALL_SUPPLIERS
+        .map(sup => ({ sup, inbox: getEffectiveBuyerInboxItem(sup.id) }))
+        .filter(item => Boolean(item.inbox && item.inbox.lastMessageId));
+
+      const areas = ['Todas', ...new Set(allWithConversation.map(({ sup }) => sup.category || 'General'))];
       if (!areas.includes(state.buyerSelectedArea)) {
         state.buyerSelectedArea = 'Todas';
       }
 
-      document.getElementById('buyer-area-filter-tabs').innerHTML = areas.map(area => {
-        const active = state.buyerSelectedArea === area;
-        return `
-          <button
-            type="button"
-            data-area="${escapeAttr(area)}"
-            class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
-              active
-                ? 'bg-[#132D46] text-white shadow-sm'
-                : 'bg-bone border border-slate-200 text-slate-600 hover:bg-slate-200/70'
-            }"
-          >
-            ${escapeHtml(area)}
-          </button>
-        `;
-      }).join('');
+      const tabsEl = document.getElementById('buyer-area-filter-tabs');
+      if (areas.length <= 1) {
+        tabsEl.classList.add('hidden');
+        tabsEl.innerHTML = '';
+      } else {
+        tabsEl.classList.remove('hidden');
+        tabsEl.innerHTML = areas.map(area => {
+          const active = state.buyerSelectedArea === area;
+          return `
+            <button
+              type="button"
+              data-area="${escapeAttr(area)}"
+              class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
+                active
+                  ? 'bg-[#132D46] text-white shadow-sm'
+                  : 'bg-bone border border-slate-200 text-slate-600 hover:bg-slate-200/70'
+              }"
+            >
+              ${escapeHtml(area)}
+            </button>
+          `;
+        }).join('');
+      }
 
       const q = String(state.buyerSearchQuery || '').trim().toLowerCase();
 
-      const matchingSuppliers = ALL_SUPPLIERS.filter(sup => {
-        const areaOk = state.buyerSelectedArea === 'Todas' || (sup.category || 'General') === state.buyerSelectedArea;
-        if (!areaOk) return false;
-        if (!q) return true;
-        const inbox = getEffectiveBuyerInboxItem(sup.id);
-        const msgText = inbox ? `${inbox.lastMessageText || ''} ${inbox.lastOrderId || ''}` : '';
-        return `${sup.name || ''} ${sup.category || ''} ${sup.commune || ''} ${sup.address || ''} ${msgText}`.toLowerCase().includes(q);
-      });
-
-      document.getElementById('directory-total-badge').textContent =
-        `${matchingSuppliers.length} ${matchingSuppliers.length === 1 ? 'proveedor' : 'proveedores'}`;
-
-      const listEl = document.getElementById('buyer-suppliers-grouped-list');
-      if (ALL_SUPPLIERS.length === 0) {
-        listEl.innerHTML = `<div class="bg-white rounded-3xl border border-slate-200 p-8 text-center text-xs sm:text-sm text-slate-500">Aún no hay proveedores registrados en el sistema.</div>`;
-        return;
-      }
-
-      // Lista 1: SOLO proveedores con los que el cliente ya ha hablado
-      const withConversation = matchingSuppliers
-        .map(sup => ({ sup, inbox: getEffectiveBuyerInboxItem(sup.id) }))
-        .filter(item => Boolean(item.inbox && item.inbox.lastMessageId))
+      const withConversation = allWithConversation
+        .filter(({ sup, inbox }) => {
+          const areaOk = state.buyerSelectedArea === 'Todas' || (sup.category || 'General') === state.buyerSelectedArea;
+          if (!areaOk) return false;
+          if (!q) return true;
+          const msgText = inbox ? `${inbox.lastMessageText || ''} ${inbox.lastOrderId || ''}` : '';
+          return `${sup.name || ''} ${sup.category || ''} ${sup.commune || ''} ${sup.address || ''} ${msgText}`.toLowerCase().includes(q);
+        })
         .sort((a, b) => {
           const unreadDiff = (Number(b.inbox.unreadCount) || 0) - (Number(a.inbox.unreadCount) || 0);
           if (unreadDiff !== 0) return unreadDiff;
           return (Number(b.inbox.lastMessageCreatedAt) || 0) - (Number(a.inbox.lastMessageCreatedAt) || 0);
         });
 
-      // Lista 2: TODOS los proveedores disponibles (con los que se ha hablado y los que no)
-      const allSorted = [...matchingSuppliers].sort((a, b) =>
-        String(a.name || '').localeCompare(String(b.name || ''), 'es')
-      );
+      document.getElementById('directory-total-badge').textContent =
+        `${withConversation.length} ${withConversation.length === 1 ? 'chat' : 'chats'}`;
 
-      const section1Html = `
+      const listEl = document.getElementById('buyer-suppliers-grouped-list');
+      listEl.innerHTML = `
         <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
           <div class="bg-slate-50 px-4 py-3 border-b border-slate-200 flex items-center justify-between">
             <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#132D46]">
@@ -4315,10 +4424,27 @@
             </span>
           </div>
           ${withConversation.length === 0
-            ? `<div class="p-5 text-center text-xs text-slate-500">
-                 ${q || state.buyerSelectedArea !== 'Todas'
-                   ? 'No hay conversaciones activas que coincidan con tu búsqueda.'
-                   : 'Aún no tienes conversaciones iniciadas. Elige cualquier proveedor de la lista de abajo para escribirle.'}
+            ? `<div class="p-8 text-center space-y-3">
+                 <div class="w-12 h-12 rounded-2xl bg-bone border border-slate-200 flex items-center justify-center text-xl mx-auto">💬</div>
+                 <div class="space-y-1">
+                   <p class="text-sm font-extrabold text-espresso">
+                     ${q || state.buyerSelectedArea !== 'Todas'
+                       ? 'No hay conversaciones que coincidan'
+                       : 'Aún no tienes conversaciones iniciadas'}
+                   </p>
+                   <p class="text-xs text-slate-500 max-w-sm mx-auto">
+                     ${q || state.buyerSelectedArea !== 'Todas'
+                       ? 'Prueba con otro término de búsqueda o inicia un nuevo chat con un proveedor.'
+                       : 'Presiona "Nuevo chat" para explorar todos los proveedores disponibles y escribirles en privado.'}
+                   </p>
+                 </div>
+                 <button
+                   type="button"
+                   onclick="openBuyerNewChatModal()"
+                   class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#01C38E] hover:bg-[#00ab7c] active:scale-95 text-espresso text-xs font-extrabold shadow-sm transition-all cursor-pointer"
+                 >
+                   <span>+ Nuevo chat</span>
+                 </button>
                </div>`
             : `<div class="divide-y divide-slate-100">
                  ${withConversation.map(({ sup, inbox }) => renderSupplierDirectoryRow(sup, inbox, 'conversation')).join('')}
@@ -4326,27 +4452,65 @@
           }
         </div>
       `;
+    }
 
-      const section2Html = `
-        <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
-          <div class="bg-slate-50 px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-            <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#132D46]">
-              Todos los proveedores disponibles
-            </h2>
-            <span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-600">
-              ${allSorted.length}
-            </span>
-          </div>
-          ${allSorted.length === 0
-            ? `<div class="p-5 text-center text-xs text-slate-500">No se encontraron proveedores que coincidan con tu búsqueda.</div>`
-            : `<div class="divide-y divide-slate-100">
-                 ${allSorted.map(sup => renderSupplierDirectoryRow(sup, getEffectiveBuyerInboxItem(sup.id), 'all')).join('')}
-               </div>`
-          }
-        </div>
-      `;
+    // Renderiza la lista completa de todos los proveedores dentro del modal "Nuevo chat"
+    function renderBuyerNewChatList() {
+      const listEl = document.getElementById('buyer-new-chat-list');
+      const tabsEl = document.getElementById('buyer-new-chat-area-tabs');
+      const countBadge = document.getElementById('buyer-new-chat-count-badge');
+      if (!listEl || !tabsEl || !countBadge) return;
 
-      listEl.innerHTML = section1Html + section2Html;
+      const areas = ['Todas', ...new Set(ALL_SUPPLIERS.map(s => s.category || 'General'))];
+      if (!areas.includes(state.buyerNewChatSelectedArea)) {
+        state.buyerNewChatSelectedArea = 'Todas';
+      }
+
+      if (areas.length <= 1) {
+        tabsEl.classList.add('hidden');
+        tabsEl.innerHTML = '';
+      } else {
+        tabsEl.classList.remove('hidden');
+        tabsEl.innerHTML = areas.map(area => {
+          const active = state.buyerNewChatSelectedArea === area;
+          return `
+            <button
+              type="button"
+              data-newchat-area="${escapeAttr(area)}"
+              class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
+                active
+                  ? 'bg-[#132D46] text-white shadow-sm'
+                  : 'bg-bone border border-slate-200 text-slate-600 hover:bg-slate-200/70'
+              }"
+            >
+              ${escapeHtml(area)}
+            </button>
+          `;
+        }).join('');
+      }
+
+      const q = String(state.buyerNewChatSearchQuery || '').trim().toLowerCase();
+      const filtered = ALL_SUPPLIERS
+        .filter(sup => {
+          const areaOk = state.buyerNewChatSelectedArea === 'Todas' || (sup.category || 'General') === state.buyerNewChatSelectedArea;
+          if (!areaOk) return false;
+          if (!q) return true;
+          return `${sup.name || ''} ${sup.category || ''} ${sup.commune || ''} ${sup.address || ''}`.toLowerCase().includes(q);
+        })
+        .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'es'));
+
+      countBadge.textContent = q || state.buyerNewChatSelectedArea !== 'Todas'
+        ? `${filtered.length} de ${ALL_SUPPLIERS.length}`
+        : `${ALL_SUPPLIERS.length} ${ALL_SUPPLIERS.length === 1 ? 'proveedor' : 'proveedores'}`;
+
+      if (ALL_SUPPLIERS.length === 0) {
+        listEl.innerHTML = `<div class="p-8 text-center text-xs sm:text-sm text-slate-500">Aún no hay proveedores registrados en el sistema.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.length === 0
+        ? `<div class="p-8 text-center text-xs text-slate-500">No se encontraron proveedores que coincidan con tu búsqueda.</div>`
+        : filtered.map(sup => renderSupplierDirectoryRow(sup, getEffectiveBuyerInboxItem(sup.id), 'all')).join('');
     }
 
     async function showBuyerSuppliersDirectory() {
@@ -4359,6 +4523,7 @@
 
     async function openBuyerChatWithSupplier(supplierId) {
       if (!ALL_SUPPLIERS.some(s => s.id === supplierId)) return;
+      closeBuyerNewChatModal();
       state.activeSupplierId = supplierId;
       state.buyerViewMode = 'chat';
       state.cart = {};
@@ -5807,20 +5972,20 @@
         if (btn) openBuyerChatWithSupplier(btn.dataset.openSupplierId);
       });
 
-      document.getElementById('drawer-category-tabs').addEventListener('click', (e) => {
-        const btn = e.target.closest('button[data-cat]');
-        if (btn) setDrawerCategory(btn.dataset.cat);
+      document.getElementById('buyer-new-chat-area-tabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-newchat-area]');
+        if (btn) setBuyerNewChatAreaFilter(btn.dataset.newchatArea);
       });
 
-      document.getElementById('drawer-catalog-list').addEventListener('click', (e) => {
-        const variantBtn = e.target.closest('button[data-variant]');
-        if (variantBtn) {
-          selectProductVariant(variantBtn.dataset.prodId, variantBtn.dataset.variant);
-          return;
-        }
-        const qtyBtn = e.target.closest('button[data-qty-prod-id]');
-        if (qtyBtn) {
-          adjustCartQty(qtyBtn.dataset.qtyProdId, Number(qtyBtn.dataset.qtyDelta));
+      document.getElementById('buyer-new-chat-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-open-supplier-id]');
+        if (btn) openBuyerChatWithSupplier(btn.dataset.openSupplierId);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          const modal = document.getElementById('buyer-new-chat-modal');
+          if (modal && !modal.classList.contains('hidden')) closeBuyerNewChatModal();
         }
       });
 
