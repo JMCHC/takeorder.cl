@@ -233,6 +233,10 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+    .chat-shell-height {
+      height: calc(100vh - 49px);
+      height: calc(100dvh - 49px);
+    }
     @keyframes slideUp {
       from { transform: translateY(100%); opacity: 0.4; }
       to { transform: translateY(0); opacity: 1; }
@@ -951,7 +955,7 @@
   <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-[90] pointer-events-none w-[92%] max-w-md flex flex-col gap-2"></div>
 
   <!-- ===================================================================== -->
-  <!-- 1. VISTA CLIENTE (BANDEJA ESTILO WHATSAPP + POR ÁREA + CHAT PRIVADO)  -->
+  <!-- 1. VISTA CLIENTE (CONVERSACIONES + TODOS LOS PROVEEDORES + CHAT)      -->
   <!-- ===================================================================== -->
   <main id="view-buyer" class="hidden min-h-[calc(100vh-49px)] flex justify-center">
 
@@ -967,7 +971,7 @@
               Tus proveedores
             </h1>
             <p id="directory-client-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Conversaciones recientes arriba o filtra por área para iniciar un nuevo chat.
+              Tus conversaciones activas arriba y todos los proveedores disponibles abajo.
             </p>
           </div>
           <div class="flex items-center gap-2 self-start sm:self-center">
@@ -1002,9 +1006,9 @@
     </div>
 
     <!-- 1B. CANAL EXCLUSIVO DE CHAT CON EL PROVEEDOR ELEGIDO -->
-    <div id="buyer-chat-container" class="hidden w-full max-w-lg bg-chatbg min-h-[calc(100vh-49px)] shadow-2xl border-x border-slate-300 flex flex-col justify-between relative">
+    <div id="buyer-chat-container" class="hidden w-full max-w-lg bg-chatbg chat-shell-height shadow-2xl border-x border-slate-300 flex flex-col overflow-hidden relative">
 
-      <header class="bg-white border-b border-slate-200 px-3.5 py-3 sticky top-[49px] z-30 shadow-sm">
+      <header class="bg-white border-b border-slate-200 px-3.5 py-3 shrink-0 z-30 shadow-sm">
         <div class="flex items-center justify-between gap-2 bg-bone border border-slate-200/90 rounded-xl px-2.5 py-1.5 mb-2.5">
           <div class="flex items-center gap-1.5 min-w-0">
             <svg class="w-3.5 h-3.5 text-[#01C38E] shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -1061,10 +1065,10 @@
         </div>
       </header>
 
-      <div id="buyer-chat-thread" class="flex-1 px-3.5 py-4 space-y-3 overflow-y-auto pb-36">
+      <div id="buyer-chat-thread" class="flex-1 min-h-0 px-3.5 py-4 space-y-3 overflow-y-auto">
       </div>
 
-      <div class="sticky bottom-0 z-30 bg-white border-t border-slate-200 px-3.5 py-3 shadow-[0_-6px_20px_rgba(26,30,41,0.06)]">
+      <div class="shrink-0 z-30 bg-white border-t border-slate-200 px-3.5 py-3 shadow-[0_-6px_20px_rgba(26,30,41,0.06)]">
         <button
           type="button"
           onclick="openOrderDrawer()"
@@ -1380,7 +1384,7 @@
             <div id="supplier-chat-header" class="bg-white px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
             </div>
 
-            <div id="supplier-chat-messages" class="flex-1 p-4 space-y-3 overflow-y-auto max-h-[400px]">
+            <div id="supplier-chat-messages" class="flex-1 p-4 space-y-3 overflow-y-auto max-h-[420px]">
             </div>
 
             <form id="supplier-chat-form" onsubmit="sendSupplierChatMessage(event)" class="hidden bg-white p-3 border-t border-slate-200 flex items-center gap-2">
@@ -1785,7 +1789,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- LÓGICA MULTI-PROVEEDOR, PRIVACIDAD D1 REAL, INBOX Y FIREBASE AUTH     -->
+  <!-- LÓGICA MULTI-PROVEEDOR, PRIVACIDAD D1, INBOX, FECHAS Y FIREBASE AUTH  -->
   <!-- ===================================================================== -->
   <script>
     const API_BASE_URL = 'https://tomaorden-api.christensenjosemanuel.workers.dev';
@@ -2512,11 +2516,12 @@
     let orders = [];
     let chatThreads = {};
 
-    // Resumen estilo WhatsApp sincronizado desde D1 (/api/inbox + respaldo desde chatThreads)
+    // Resumen estilo WhatsApp sincronizado desde D1 (/api/inbox + respaldo desde chatThreads / caché en sesión)
     let buyerInboxBySupplier = {};    // { [supplierId]: inboxItem }
-    let buyerKnownThreadsBySupplier = {}; // Caché en memoria de la sesión actual (se limpia al salir)
+    let buyerThreadSummaryCache = {}; // { [clientId]: { [supplierId]: inboxItem } }
     let supplierInboxByClient = {};   // { [clientId]: inboxItem }
-    let lastBuyerFallbackScanAt = 0;
+    let lastBuyerFallbackProbeAt = 0;
+    let loggedMissingDateHint = false;
 
     // Control en memoria de sonido (solo para mensajes nuevos en esta sesión abierta)
     let sessionNotifiedMessageKeys = new Set();
@@ -2552,9 +2557,10 @@
       orders = [];
       chatThreads = {};
       buyerInboxBySupplier = {};
-      buyerKnownThreadsBySupplier = {};
+      buyerThreadSummaryCache = {};
       supplierInboxByClient = {};
-      lastBuyerFallbackScanAt = 0;
+      lastBuyerFallbackProbeAt = 0;
+      loggedMissingDateHint = false;
       sessionNotifiedMessageKeys.clear();
       initialInboxLoaded = false;
       pendingUnreadDivider = { key: '', count: 0, firstMessageId: '' };
@@ -2596,6 +2602,312 @@
     }
 
     // =====================================================================
+    // HELPERS DE FECHAS, HORA Y FORMATO PARA CHATS E INBOX
+    // =====================================================================
+    function getCurrentTime() {
+      return new Date().toTimeString().slice(0, 5);
+    }
+
+    function getCurrentDateCL() {
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear();
+      return `${dd}-${mm}-${yyyy}`;
+    }
+
+    function isReasonableTimestampMs(ms) {
+      // Entre 2017-01-01 y 2050-01-01
+      return Number.isFinite(ms) && ms >= 1483228800000 && ms <= 2524608000000;
+    }
+
+    // Parsea fechas de mensajes/pedidos/inbox en ms, segundos, ISO/SQLite UTC, DD-MM-YYYY o timestamp embebido en ID
+    function parseMessageDate(source) {
+      if (!source || typeof source !== 'object') return null;
+
+      const rawTs =
+        source.createdAt ??
+        source.created_at ??
+        source.createdAtMs ??
+        source.created_at_ms ??
+        source.sentAt ??
+        source.sent_at ??
+        source.lastMessageCreatedAt ??
+        source.last_message_created_at ??
+        source.lastMessageTimestamp ??
+        source.last_message_timestamp ??
+        source.timestamp ??
+        source.ts ??
+        source.created ??
+        null;
+
+      if (rawTs !== null && rawTs !== undefined && rawTs !== '') {
+        if (typeof rawTs === 'number' || (typeof rawTs === 'string' && /^\d{10,13}$/.test(rawTs.trim()))) {
+          const num = Number(rawTs);
+          if (Number.isFinite(num) && num > 0) {
+            const ms = num < 1e12 ? num * 1000 : num;
+            if (isReasonableTimestampMs(ms)) {
+              return new Date(ms);
+            }
+          }
+        }
+        if (typeof rawTs === 'string') {
+          const trimmed = rawTs.trim();
+          // Solo fecha YYYY-MM-DD: interpretar en hora local para no retroceder 1 día en Chile (UTC-3)
+          const dateOnlyMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          if (dateOnlyMatch) {
+            const timeStr = String(source.time || source.lastMessageTime || '00:00');
+            const tMatch = timeStr.match(/^(\d{1,2}):(\d{2})/);
+            const hh = tMatch ? Number(tMatch[1]) : 0;
+            const mi = tMatch ? Number(tMatch[2]) : 0;
+            const d = new Date(Number(dateOnlyMatch[1]), Number(dateOnlyMatch[2]) - 1, Number(dateOnlyMatch[3]), hh, mi);
+            if (!Number.isNaN(d.getTime())) return d;
+          }
+          // SQLite CURRENT_TIMESTAMP "YYYY-MM-DD HH:MM:SS" -> tratar como UTC
+          const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(trimmed)
+            ? trimmed.replace(' ', 'T') + 'Z'
+            : trimmed;
+          const d = new Date(normalized);
+          if (!Number.isNaN(d.getTime()) && isReasonableTimestampMs(d.getTime())) return d;
+        }
+      }
+
+      // Respaldo 1: fecha explícita en formato DD-MM-YYYY o DD/MM/YYYY o YYYY-MM-DD
+      const rawDateStr =
+        source.date ||
+        source.orderDate ||
+        source.order_date ||
+        source.fecha ||
+        source.messageDate ||
+        source.message_date ||
+        source.lastMessageDate ||
+        source.last_message_date ||
+        source.createdDate ||
+        source.created_date ||
+        '';
+
+      if (typeof rawDateStr === 'string' && rawDateStr.trim()) {
+        const trimmed = rawDateStr.trim();
+        const timeStr = String(source.time || source.lastMessageTime || '00:00');
+        const tMatch = timeStr.match(/^(\d{1,2}):(\d{2})/);
+        const hh = tMatch ? Number(tMatch[1]) : 0;
+        const mi = tMatch ? Number(tMatch[2]) : 0;
+
+        const clMatch = trimmed.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+        if (clMatch) {
+          const d = new Date(Number(clMatch[3]), Number(clMatch[2]) - 1, Number(clMatch[1]), hh, mi);
+          if (!Number.isNaN(d.getTime()) && isReasonableTimestampMs(d.getTime())) return d;
+        }
+        const isoMatch = trimmed.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+        if (isoMatch) {
+          const d = new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]), hh, mi);
+          if (!Number.isNaN(d.getTime()) && isReasonableTimestampMs(d.getTime())) return d;
+        }
+      }
+
+      // Respaldo 2: timestamp de 13 dígitos embebido en el id del mensaje/pedido (ej. m-1797563751664-abc)
+      const idStr = String(source.id || source.lastMessageId || '');
+      if (idStr) {
+        const idMatch = idStr.match(/(?:^|[^\d])(1[5-9]\d{11}|2\d{12})(?:[^\d]|$)/);
+        if (idMatch) {
+          const ms = Number(idMatch[1]);
+          if (isReasonableTimestampMs(ms)) {
+            return new Date(ms);
+          }
+        }
+      }
+
+      return null;
+    }
+
+    function getMessageTimestampMs(source) {
+      const d = parseMessageDate(source);
+      return d ? d.getTime() : 0;
+    }
+
+    function getDateDayKey(dateObj) {
+      if (!dateObj || Number.isNaN(dateObj.getTime())) return '';
+      const yyyy = dateObj.getFullYear();
+      const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const dd = String(dateObj.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function formatShortDateLabel(dateObj) {
+      if (!dateObj || Number.isNaN(dateObj.getTime())) return '';
+      const dd = String(dateObj.getDate()).padStart(2, '0');
+      const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const yyyy = dateObj.getFullYear();
+      return yyyy === new Date().getFullYear() ? `${dd}/${mm}` : `${dd}/${mm}/${yyyy}`;
+    }
+
+    function formatNumericDateCL(dateObj) {
+      if (!dateObj || Number.isNaN(dateObj.getTime())) return '';
+      const dd = String(dateObj.getDate()).padStart(2, '0');
+      const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const yyyy = dateObj.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    }
+
+    function formatChatDateDivider(dateObj) {
+      if (!dateObj || Number.isNaN(dateObj.getTime())) return '';
+      const today = new Date();
+      const msgKey = getDateDayKey(dateObj);
+      if (msgKey === getDateDayKey(today)) return 'Hoy';
+
+      const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+      if (msgKey === getDateDayKey(yesterday)) return 'Ayer';
+
+      const sameYear = dateObj.getFullYear() === today.getFullYear();
+      const formatted = new Intl.DateTimeFormat('es-CL', sameYear
+        ? { day: 'numeric', month: 'long' }
+        : { day: 'numeric', month: 'long', year: 'numeric' }
+      ).format(dateObj);
+      return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+    }
+
+    function formatBubbleDateTimeLabel(dateObj, fallbackTime = '') {
+      if (!dateObj || Number.isNaN(dateObj.getTime())) return fallbackTime || '';
+      const hh = String(dateObj.getHours()).padStart(2, '0');
+      const mi = String(dateObj.getMinutes()).padStart(2, '0');
+      const timePart = fallbackTime || `${hh}:${mi}`;
+      return `${formatNumericDateCL(dateObj)} · ${timePart}`;
+    }
+
+    function formatFullDateTimeTooltip(dateObj, fallbackTime = '') {
+      if (!dateObj || Number.isNaN(dateObj.getTime())) return fallbackTime || '';
+      const hh = String(dateObj.getHours()).padStart(2, '0');
+      const mi = String(dateObj.getMinutes()).padStart(2, '0');
+      const timePart = fallbackTime || `${hh}:${mi}`;
+      const longDate = new Intl.DateTimeFormat('es-CL', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      }).format(dateObj);
+      return `${longDate.charAt(0).toUpperCase() + longDate.slice(1)} · ${timePart}`;
+    }
+
+    function formatInboxTimestamp(item) {
+      if (!item) return '';
+      const dateObj = parseMessageDate(item);
+      if (!dateObj) return item.lastMessageTime || '';
+
+      const today = new Date();
+      const msgKey = getDateDayKey(dateObj);
+      if (msgKey === getDateDayKey(today)) {
+        const hh = String(dateObj.getHours()).padStart(2, '0');
+        const mi = String(dateObj.getMinutes()).padStart(2, '0');
+        return item.lastMessageTime || `${hh}:${mi}`;
+      }
+      const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+      if (msgKey === getDateDayKey(yesterday)) return 'Ayer';
+
+      return formatShortDateLabel(dateObj);
+    }
+
+    function renderChatDateDividerHtml(label) {
+      if (!label) return '';
+      return `
+        <div class="flex items-center justify-center my-2.5">
+          <span class="px-3 py-1 rounded-full bg-white/95 border border-slate-200/90 shadow-sm text-[10px] sm:text-[11px] font-bold text-slate-600 tracking-wide">
+            ${escapeHtml(label)}
+          </span>
+        </div>
+      `;
+    }
+
+    function notifyMissingDateFieldOnce(sampleMsg) {
+      if (loggedMissingDateHint) return;
+      loggedMissingDateHint = true;
+      console.info(
+        'TakeOrder: el servidor D1 devolvió mensajes sin fecha ("createdAt" / "created_at" / "date"). Los nuevos mensajes ya se envían con fecha y hora; para ver fechas en mensajes antiguos, el Worker debe devolver la columna created_at o date en /api/state y /api/inbox.',
+        sampleMsg
+      );
+    }
+
+    // =====================================================================
+    // NORMALIZACIÓN DE RESPUESTAS DE /api/inbox Y HELPERS DE BANDEJA
+    // =====================================================================
+    function extractInboxItemsArray(inboxRes) {
+      if (!inboxRes) return [];
+      if (Array.isArray(inboxRes)) return inboxRes;
+      if (Array.isArray(inboxRes.items)) return inboxRes.items;
+      if (Array.isArray(inboxRes.threads)) return inboxRes.threads;
+      if (Array.isArray(inboxRes.conversations)) return inboxRes.conversations;
+      if (Array.isArray(inboxRes.inbox)) return inboxRes.inbox;
+      if (inboxRes.items && typeof inboxRes.items === 'object') {
+        return Object.entries(inboxRes.items).map(([k, v]) => Object.assign({ _peerKey: k }, v));
+      }
+      if (inboxRes.threads && typeof inboxRes.threads === 'object') {
+        return Object.entries(inboxRes.threads).map(([k, v]) => Object.assign({ _peerKey: k }, v));
+      }
+      return [];
+    }
+
+    function normalizeInboxItem(raw, ownRole) {
+      if (!raw || typeof raw !== 'object') return null;
+      const supplierId = raw.supplierId ?? raw.supplier_id ?? (ownRole === 'buyer' ? raw._peerKey : undefined);
+      const clientId = raw.clientId ?? raw.client_id ?? (ownRole === 'supplier' ? raw._peerKey : undefined);
+      const lastMessageId = raw.lastMessageId ?? raw.last_message_id ?? raw.messageId ?? raw.message_id ?? raw.id ?? '';
+      const lastMessageSender = raw.lastMessageSender ?? raw.last_message_sender ?? raw.lastSender ?? raw.sender ?? '';
+      const lastMessageType = raw.lastMessageType ?? raw.last_message_type ?? raw.lastType ?? raw.type ?? 'text';
+      const lastMessageText = raw.lastMessageText ?? raw.last_message_text ?? raw.lastText ?? raw.text ?? '';
+      const lastOrderId = raw.lastOrderId ?? raw.last_order_id ?? raw.orderId ?? raw.order_id ?? '';
+      const lastMessageTime = raw.lastMessageTime ?? raw.last_message_time ?? raw.lastTime ?? raw.time ?? '';
+      const lastMessageDate = raw.lastMessageDate ?? raw.last_message_date ?? raw.date ?? '';
+      const lastMessageCreatedAt = getMessageTimestampMs(raw);
+      const readAtRaw = raw.lastMessageReadAt ?? raw.last_message_read_at ?? raw.readAt ?? raw.read_at ?? null;
+      const lastMessageReadAt = readAtRaw ? Number(readAtRaw) || null : null;
+      const unreadCount = Number(raw.unreadCount ?? raw.unread_count ?? 0) || 0;
+      const messageCount = Number(raw.messageCount ?? raw.message_count ?? raw.count ?? 0) || 0;
+
+      const hasAnyContent = Boolean(lastMessageId || lastMessageText || lastOrderId || messageCount > 0 || lastMessageCreatedAt > 0);
+      if (!hasAnyContent) return null;
+
+      return {
+        supplierId,
+        clientId,
+        lastMessageId: String(lastMessageId || `summary-${lastMessageCreatedAt}-${lastMessageTime}`),
+        lastMessageSender,
+        lastMessageType,
+        lastMessageText,
+        lastOrderId,
+        lastMessageTime,
+        lastMessageDate,
+        lastMessageCreatedAt,
+        lastMessageReadAt,
+        unreadCount
+      };
+    }
+
+    function saveBuyerThreadSummaryCache(clientId, supplierId, summary) {
+      if (!clientId || !supplierId || !summary || !summary.lastMessageId) return;
+      if (!buyerThreadSummaryCache[clientId]) buyerThreadSummaryCache[clientId] = {};
+      buyerThreadSummaryCache[clientId][supplierId] = summary;
+    }
+
+    function buildBuyerSummaryFromThread(supplierId, threadMsgs) {
+      if (!Array.isArray(threadMsgs) || threadMsgs.length === 0) return null;
+      const last = threadMsgs[threadMsgs.length - 1];
+      const unreadCount = threadMsgs.filter(m => m && m.sender === 'supplier' && !m.readAt && !m.isRead && !m.pending).length;
+      const createdAt = getMessageTimestampMs(last);
+      return {
+        supplierId,
+        lastMessageId: last.id || `fallback-${createdAt}-${last.time || ''}`,
+        lastMessageSender: last.sender,
+        lastMessageType: last.type || 'text',
+        lastMessageText: last.text || '',
+        lastOrderId: last.orderId || '',
+        lastMessageTime: last.time || '',
+        lastMessageDate: last.date || '',
+        lastMessageCreatedAt: createdAt,
+        lastMessageReadAt: last.readAt ? Number(last.readAt) : null,
+        unreadCount
+      };
+    }
+
+    // =====================================================================
     // HELPERS GENERALES
     // =====================================================================
     function getInitials(name) {
@@ -2617,104 +2929,8 @@
       return found;
     }
 
-    function hasInboxConversation(item) {
-      if (!item || typeof item !== 'object') return false;
-      return Boolean(
-        item.lastMessageId ||
-        item.lastMessageText ||
-        item.lastOrderId ||
-        item.lastMessageTime ||
-        (Number(item.lastMessageCreatedAt) > 0) ||
-        (Number(item.unreadCount) > 0) ||
-        (Number(item.messageCount) > 0)
-      );
-    }
-
-    function extractInboxArray(res) {
-      if (!res) return null;
-      if (Array.isArray(res)) return res;
-      if (Array.isArray(res.items)) return res.items;
-      if (res.items && typeof res.items === 'object') return Object.values(res.items);
-      if (Array.isArray(res.threads)) return res.threads;
-      if (Array.isArray(res.conversations)) return res.conversations;
-      if (Array.isArray(res.inbox)) return res.inbox;
-      if (Array.isArray(res.data)) return res.data;
-      return null;
-    }
-
-    function normalizeInboxItem(raw, role) {
-      if (!raw || typeof raw !== 'object') return null;
-      const supplierId = raw.supplierId ?? raw.supplier_id ?? '';
-      const clientId = raw.clientId ?? raw.client_id ?? '';
-      if (role === 'buyer' && !supplierId) return null;
-      if (role === 'supplier' && !clientId) return null;
-
-      const lastMessageIdRaw = raw.lastMessageId ?? raw.last_message_id ?? raw.lastMsgId ?? '';
-      const lastMessageSender = raw.lastMessageSender ?? raw.last_message_sender ?? raw.lastSender ?? raw.sender ?? '';
-      const lastOrderId = raw.lastOrderId ?? raw.last_order_id ?? raw.orderId ?? raw.order_id ?? '';
-      const lastMessageType = raw.lastMessageType ?? raw.last_message_type ?? raw.lastType ?? raw.type ?? (lastOrderId ? 'order' : 'text');
-      const lastMessageText = raw.lastMessageText ?? raw.last_message_text ?? raw.lastText ?? raw.text ?? '';
-      const lastMessageTime = raw.lastMessageTime ?? raw.last_message_time ?? raw.lastTime ?? raw.time ?? '';
-      const lastMessageCreatedAt = Number(raw.lastMessageCreatedAt ?? raw.last_message_created_at ?? raw.createdAt ?? raw.created_at ?? 0) || 0;
-      const readAtRaw = raw.lastMessageReadAt ?? raw.last_message_read_at ?? raw.readAt ?? raw.read_at ?? null;
-      const lastMessageReadAt = readAtRaw ? Number(readAtRaw) : null;
-      const unreadCount = Number(raw.unreadCount ?? raw.unread_count ?? raw.unread ?? 0) || 0;
-      const messageCount = Number(raw.messageCount ?? raw.message_count ?? 0) || 0;
-
-      const stableFallbackId = (lastMessageCreatedAt || lastMessageTime || lastMessageText || lastOrderId)
-        ? `fallback-${lastMessageCreatedAt}-${lastMessageTime}-${String(lastOrderId || lastMessageText).slice(0, 20)}`
-        : '';
-
-      const item = {
-        supplierId: role === 'buyer' ? supplierId : (supplierId || undefined),
-        clientId: role === 'supplier' ? clientId : (clientId || undefined),
-        lastMessageId: lastMessageIdRaw || stableFallbackId,
-        lastMessageSender,
-        lastMessageType,
-        lastMessageText,
-        lastOrderId,
-        lastMessageTime,
-        lastMessageCreatedAt,
-        lastMessageReadAt,
-        unreadCount,
-        messageCount
-      };
-      return hasInboxConversation(item) ? item : null;
-    }
-
-    function extractBuyerThreadFromStateRes(stateRes, activeBuyerId, activeSupId) {
-      if (!stateRes || !stateRes.chatThreads || typeof stateRes.chatThreads !== 'object') return [];
-      if (Array.isArray(stateRes.chatThreads[activeBuyerId])) {
-        return stateRes.chatThreads[activeBuyerId];
-      }
-      if (activeSupId && Array.isArray(stateRes.chatThreads[activeSupId])) {
-        return stateRes.chatThreads[activeSupId];
-      }
-      return [];
-    }
-
-    function buildBuyerSummaryFromThread(supplierId, msgs) {
-      if (!supplierId || !Array.isArray(msgs) || msgs.length === 0) return null;
-      const last = msgs[msgs.length - 1];
-      const unreadCount = msgs.filter(m => m && m.sender === 'supplier' && !m.readAt && !m.isRead && !m.pending).length;
-      const createdAt = Number(last.createdAt || 0) || 0;
-      return {
-        supplierId,
-        lastMessageId: last.id || `fallback-${createdAt}-${last.time || ''}`,
-        lastMessageSender: last.sender || '',
-        lastMessageType: last.type || (last.orderId ? 'order' : 'text'),
-        lastMessageText: last.text || '',
-        lastOrderId: last.orderId || '',
-        lastMessageTime: last.time || '',
-        lastMessageCreatedAt: createdAt,
-        lastMessageReadAt: last.readAt ? Number(last.readAt) : null,
-        unreadCount,
-        messageCount: msgs.length
-      };
-    }
-
     function formatPreviewText(item, ownRole) {
-      if (!hasInboxConversation(item)) return '';
+      if (!item || !item.lastMessageId) return '';
       const prefix = item.lastMessageSender === ownRole ? 'Tú: ' : '';
       if (item.lastMessageType === 'order') {
         return `${prefix}📦 Pedido ${item.lastOrderId || ''}`.trim();
@@ -2732,13 +2948,14 @@
         fallback[peerId] = {
           clientId: ownRole === 'supplier' ? peerId : undefined,
           supplierId: ownRole === 'buyer' ? peerId : undefined,
-          lastMessageId: last.id,
+          lastMessageId: last.id || `fallback-${getMessageTimestampMs(last)}-${last.time || ''}`,
           lastMessageSender: last.sender,
           lastMessageType: last.type || 'text',
           lastMessageText: last.text || '',
           lastOrderId: last.orderId || '',
           lastMessageTime: last.time || '',
-          lastMessageCreatedAt: Number(last.createdAt || 0),
+          lastMessageDate: last.date || '',
+          lastMessageCreatedAt: getMessageTimestampMs(last),
           lastMessageReadAt: last.readAt ? Number(last.readAt) : null,
           unreadCount
         };
@@ -2748,20 +2965,21 @@
 
     function getEffectiveSupplierInboxItem(clientId) {
       const fromInbox = supplierInboxByClient[clientId];
-      if (hasInboxConversation(fromInbox)) return fromInbox;
+      if (fromInbox && fromInbox.lastMessageId) return fromInbox;
       const msgs = chatThreads[clientId];
       if (Array.isArray(msgs) && msgs.length > 0) {
         const last = msgs[msgs.length - 1];
         const unreadCount = msgs.filter(m => m && m.sender === 'buyer' && !m.readAt && !m.isRead && !m.pending).length;
         return {
           clientId,
-          lastMessageId: last.id,
+          lastMessageId: last.id || `fallback-${getMessageTimestampMs(last)}-${last.time || ''}`,
           lastMessageSender: last.sender,
           lastMessageType: last.type || 'text',
           lastMessageText: last.text || '',
           lastOrderId: last.orderId || '',
           lastMessageTime: last.time || '',
-          lastMessageCreatedAt: Number(last.createdAt || 0),
+          lastMessageDate: last.date || '',
+          lastMessageCreatedAt: getMessageTimestampMs(last),
           lastMessageReadAt: last.readAt ? Number(last.readAt) : null,
           unreadCount
         };
@@ -2781,10 +2999,12 @@
 
     function getEffectiveBuyerInboxItem(supplierId) {
       const fromInbox = buyerInboxBySupplier[supplierId];
-      if (hasInboxConversation(fromInbox)) return fromInbox;
-      const fromKnown = buyerKnownThreadsBySupplier[supplierId];
-      if (hasInboxConversation(fromKnown)) return fromKnown;
+      if (fromInbox && fromInbox.lastMessageId) return fromInbox;
+
       if (state.activeBuyerId) {
+        const cached = buyerThreadSummaryCache[state.activeBuyerId] && buyerThreadSummaryCache[state.activeBuyerId][supplierId];
+        if (cached && cached.lastMessageId) return cached;
+
         const msgs = chatThreads[state.activeBuyerId];
         if (Array.isArray(msgs) && msgs.length > 0) {
           const matching = msgs.filter(m => m && (m.supplierId === supplierId || (!m.supplierId && state.activeSupplierId === supplierId)));
@@ -2797,25 +3017,7 @@
     }
 
     function getTotalUnreadAllSuppliersForBuyer() {
-      const ids = new Set([
-        ...Object.keys(buyerInboxBySupplier),
-        ...Object.keys(buyerKnownThreadsBySupplier),
-        ...ALL_SUPPLIERS.map(s => s.id)
-      ]);
-      let sum = 0;
-      ids.forEach(supId => {
-        const item = getEffectiveBuyerInboxItem(supId);
-        if (item) sum += Number(item.unreadCount) || 0;
-      });
-      return sum;
-    }
-
-    function getTotalUnreadOtherSuppliersForBuyer() {
-      const ids = new Set([
-        ...Object.keys(buyerInboxBySupplier),
-        ...Object.keys(buyerKnownThreadsBySupplier),
-        ...ALL_SUPPLIERS.map(s => s.id)
-      ]);
+      const ids = new Set([...Object.keys(buyerInboxBySupplier), ...ALL_SUPPLIERS.map(s => s.id)]);
       let sum = 0;
       ids.forEach(supId => {
         const item = getEffectiveBuyerInboxItem(supId);
@@ -2844,18 +3046,6 @@
 
     function formatCLP(num) {
       return '$' + Math.round(Number(num) || 0).toLocaleString('es-CL');
-    }
-
-    function getCurrentTime() {
-      return new Date().toTimeString().slice(0, 5);
-    }
-
-    function getCurrentDateCL() {
-      const now = new Date();
-      const dd = String(now.getDate()).padStart(2, '0');
-      const mm = String(now.getMonth() + 1).padStart(2, '0');
-      const yyyy = now.getFullYear();
-      return `${dd}-${mm}-${yyyy}`;
     }
 
     function showToast(msg) {
@@ -2966,9 +3156,12 @@
           m.readAt = nowTs;
           m.isRead = true;
         });
+
         if (readerRole === 'buyer') {
           if (buyerInboxBySupplier[supplierId]) buyerInboxBySupplier[supplierId].unreadCount = 0;
-          if (buyerKnownThreadsBySupplier[supplierId]) buyerKnownThreadsBySupplier[supplierId].unreadCount = 0;
+          if (buyerThreadSummaryCache[clientId] && buyerThreadSummaryCache[clientId][supplierId]) {
+            buyerThreadSummaryCache[clientId][supplierId].unreadCount = 0;
+          }
           updateBuyerBackBadge();
         } else if (readerRole === 'supplier' && supplierInboxByClient[clientId]) {
           supplierInboxByClient[clientId].unreadCount = 0;
@@ -3000,7 +3193,42 @@
       return (el.scrollHeight - el.scrollTop - el.clientHeight) <= threshold;
     }
 
-    async function syncFromCloudflareD1(silent = false, isInitialBoot = false, forceFallbackScan = false) {
+    // Respaldo: si /api/inbox falla o viene vacío/incompleto, consulta /api/state sin marcar como leído
+    async function probeBuyerConversationsFallback(activeBuyerId, knownInboxMap, myReqSeq) {
+      const missingSuppliers = ALL_SUPPLIERS.filter(sup => {
+        if (!sup || !sup.id) return false;
+        if (knownInboxMap[sup.id] && knownInboxMap[sup.id].lastMessageId) return false;
+        return true;
+      });
+      if (missingSuppliers.length === 0) return {};
+
+      const results = await Promise.allSettled(
+        missingSuppliers.map(sup =>
+          apiGet(`/api/state?mode=buyer&supplierId=${encodeURIComponent(sup.id)}&clientId=${encodeURIComponent(activeBuyerId)}`)
+            .then(data => ({ supplierId: sup.id, data }))
+        )
+      );
+      if (myReqSeq !== syncRequestSeq || state.role !== 'buyer' || state.activeBuyerId !== activeBuyerId) return {};
+
+      const discovered = {};
+      results.forEach(res => {
+        if (res.status !== 'fulfilled' || !res.value || !res.value.data) return;
+        const { supplierId, data } = res.value;
+        const msgs = (data.chatThreads && Array.isArray(data.chatThreads[activeBuyerId]))
+          ? data.chatThreads[activeBuyerId]
+          : [];
+        if (msgs.length > 0) {
+          const summary = buildBuyerSummaryFromThread(supplierId, msgs);
+          if (summary) {
+            discovered[supplierId] = summary;
+            saveBuyerThreadSummaryCache(activeBuyerId, supplierId, summary);
+          }
+        }
+      });
+      return discovered;
+    }
+
+    async function syncFromCloudflareD1(silent = false, isInitialBoot = false) {
       if (!isApiConfigured() || !currentFirebaseUser || !state.role) return;
 
       if (state.role === 'admin') {
@@ -3027,10 +3255,7 @@
           }
 
           const inboxPromise = apiGet(`/api/inbox?mode=buyer&clientId=${encodeURIComponent(activeBuyerId)}`)
-            .catch((err) => {
-              console.warn('Error consultando /api/inbox (buyer):', err);
-              return null;
-            });
+            .catch(() => null);
           const statePromise = (state.buyerViewMode === 'chat' && activeSupId)
             ? apiGet(`/api/state?mode=buyer&supplierId=${encodeURIComponent(activeSupId)}&clientId=${encodeURIComponent(activeBuyerId)}`)
             : Promise.resolve(null);
@@ -3038,20 +3263,25 @@
           const [inboxRes, stateRes] = await Promise.all([inboxPromise, statePromise]);
           if (myReqSeq !== syncRequestSeq || state.role !== 'buyer' || state.activeBuyerId !== activeBuyerId) return;
 
-          const parsedInboxItems = extractInboxArray(inboxRes);
-          const serverInboxSupplierIds = new Set();
           const newInboxMap = {};
-
-          if (Array.isArray(parsedInboxItems)) {
-            parsedInboxItems.forEach(raw => {
-              const item = normalizeInboxItem(raw, 'buyer');
-              if (item && item.supplierId) {
-                serverInboxSupplierIds.add(item.supplierId);
-                newInboxMap[item.supplierId] = item;
-                buyerKnownThreadsBySupplier[item.supplierId] = item;
+          if (inboxRes) {
+            const rawItems = extractInboxItemsArray(inboxRes);
+            rawItems.forEach(raw => {
+              const norm = normalizeInboxItem(raw, 'buyer');
+              if (norm && norm.supplierId) {
+                newInboxMap[norm.supplierId] = norm;
+                saveBuyerThreadSummaryCache(activeBuyerId, norm.supplierId, norm);
               }
             });
           }
+
+          // Incorpora caché en memoria de la sesión actual
+          const cachedForBuyer = buyerThreadSummaryCache[activeBuyerId] || {};
+          Object.entries(cachedForBuyer).forEach(([supId, summary]) => {
+            if (!newInboxMap[supId] && summary && summary.lastMessageId) {
+              newInboxMap[supId] = summary;
+            }
+          });
 
           if (stateRes) {
             if (Array.isArray(stateRes.suppliers)) ALL_SUPPLIERS = stateRes.suppliers;
@@ -3069,19 +3299,18 @@
             orders = Array.isArray(stateRes.orders)
               ? stateRes.orders.filter(o => o && o.clientId === activeBuyerId && o.supplierId === activeSupId)
               : [];
-            const rawServerThread = extractBuyerThreadFromStateRes(stateRes, activeBuyerId, activeSupId);
-            const serverThread = rawServerThread.filter(m => m && (!m.supplierId || m.supplierId === activeSupId));
+            const serverThread = (stateRes.chatThreads && Array.isArray(stateRes.chatThreads[activeBuyerId]))
+              ? stateRes.chatThreads[activeBuyerId]
+              : [];
             const pendingLocal = (chatThreads[activeBuyerId] || []).filter(m => m && m.pending);
             chatThreads = { [activeBuyerId]: [...serverThread, ...pendingLocal] };
 
-            const threadSummary = buildBuyerSummaryFromThread(activeSupId, serverThread);
-            if (threadSummary) {
-              buyerKnownThreadsBySupplier[activeSupId] = threadSummary;
-              if (!newInboxMap[activeSupId]) {
-                newInboxMap[activeSupId] = threadSummary;
+            if (serverThread.length > 0) {
+              const summary = buildBuyerSummaryFromThread(activeSupId, serverThread);
+              if (summary) {
+                newInboxMap[activeSupId] = summary;
+                saveBuyerThreadSummaryCache(activeBuyerId, activeSupId, summary);
               }
-            } else if (!serverInboxSupplierIds.has(activeSupId)) {
-              delete buyerKnownThreadsBySupplier[activeSupId];
             }
 
             const threadKey = `buyer::${activeSupId}::${activeBuyerId}`;
@@ -3089,59 +3318,24 @@
             if (state.buyerViewMode === 'chat' && !document.hidden) {
               await markThreadReadOnServer(activeSupId, activeBuyerId, 'buyer', serverThread);
             }
+          } else {
+            if (ALL_SUPPLIERS.length === 0) await loadAccountsFromD1(true);
           }
 
-          if (ALL_SUPPLIERS.length === 0) {
-            await loadAccountsFromD1(true);
-            if (myReqSeq !== syncRequestSeq || state.role !== 'buyer' || state.activeBuyerId !== activeBuyerId) return;
-          }
-
-          // Conservar conversaciones ya detectadas si /api/inbox omitió algún proveedor
-          Object.entries(buyerKnownThreadsBySupplier).forEach(([supId, knownItem]) => {
-            if (!newInboxMap[supId] && hasInboxConversation(knownItem)) {
-              newInboxMap[supId] = knownItem;
-            }
-          });
-
-          // Respaldo directo contra /api/state si /api/inbox falló o no devolvió el hilo del proveedor
-          const nowTs = Date.now();
-          const inboxFailedOrEmpty = !Array.isArray(parsedInboxItems) || serverInboxSupplierIds.size === 0;
-          const shouldScanFallback =
+          // Si /api/inbox falló o no devolvió conversaciones al cargar la bandeja, consultar /api/state como respaldo
+          const shouldProbeFallback =
             state.buyerViewMode === 'directory' &&
             ALL_SUPPLIERS.length > 0 &&
-            (
-              (inboxFailedOrEmpty && (isInitialBoot || forceFallbackScan || (nowTs - lastBuyerFallbackScanAt > 12000))) ||
-              ((isInitialBoot || forceFallbackScan) && ALL_SUPPLIERS.length <= 15 && serverInboxSupplierIds.size < ALL_SUPPLIERS.length)
-            );
+            (inboxRes === null || Object.keys(newInboxMap).length === 0 || isInitialBoot) &&
+            (isInitialBoot || Date.now() - lastBuyerFallbackProbeAt > 15000);
 
-          if (shouldScanFallback) {
-            lastBuyerFallbackScanAt = nowTs;
-            const suppliersToCheck = ALL_SUPPLIERS
-              .filter(s => s && s.id && !serverInboxSupplierIds.has(s.id))
-              .slice(0, 20);
-
-            if (suppliersToCheck.length > 0) {
-              const fallbackResults = await Promise.all(
-                suppliersToCheck.map(async (sup) => {
-                  try {
-                    const sRes = await apiGet(`/api/state?mode=buyer&supplierId=${encodeURIComponent(sup.id)}&clientId=${encodeURIComponent(activeBuyerId)}`);
-                    const rawMsgs = extractBuyerThreadFromStateRes(sRes, activeBuyerId, sup.id);
-                    const msgs = rawMsgs.filter(m => m && (!m.supplierId || m.supplierId === sup.id));
-                    return buildBuyerSummaryFromThread(sup.id, msgs);
-                  } catch (_) {
-                    return null;
-                  }
-                })
-              );
-              if (myReqSeq !== syncRequestSeq || state.role !== 'buyer' || state.activeBuyerId !== activeBuyerId) return;
-
-              fallbackResults.forEach(summary => {
-                if (summary && summary.supplierId) {
-                  buyerKnownThreadsBySupplier[summary.supplierId] = summary;
-                  newInboxMap[summary.supplierId] = summary;
-                }
-              });
-            }
+          if (shouldProbeFallback) {
+            lastBuyerFallbackProbeAt = Date.now();
+            const discovered = await probeBuyerConversationsFallback(activeBuyerId, newInboxMap, myReqSeq);
+            if (myReqSeq !== syncRequestSeq || state.role !== 'buyer' || state.activeBuyerId !== activeBuyerId) return;
+            Object.entries(discovered).forEach(([supId, summary]) => {
+              newInboxMap[supId] = summary;
+            });
           }
 
           const hasNew = detectNewIncomingMessages(newInboxMap, 'buyer', isInitialBoot || !initialInboxLoaded);
@@ -3199,15 +3393,14 @@
           });
           chatThreads = mergedThreads;
 
-          // Combina /api/inbox con respaldo directo desde chatThreads (evita "Sin mensajes aún" y badge perdido)
+          // Combina /api/inbox con respaldo directo desde chatThreads
           const fallbackInbox = buildInboxFallbackFromThreads(serverThreads, 'supplier');
           const newInboxMap = Object.assign({}, fallbackInbox);
-          const parsedSupplierInbox = extractInboxArray(inboxRes);
-          if (Array.isArray(parsedSupplierInbox)) {
-            parsedSupplierInbox.forEach(raw => {
-              const item = normalizeInboxItem(raw, 'supplier');
-              if (item && item.clientId) {
-                newInboxMap[item.clientId] = item;
+          if (inboxRes) {
+            extractInboxItemsArray(inboxRes).forEach(raw => {
+              const norm = normalizeInboxItem(raw, 'supplier');
+              if (norm && norm.clientId && norm.lastMessageId) {
+                newInboxMap[norm.clientId] = norm;
               }
             });
           }
@@ -3821,23 +4014,21 @@
 
       try {
         const res = await apiPost('/api/clients', {
-          supplierId: '',
           name,
           rut,
           category,
-          phone,
           contact,
+          phone,
           address,
           commune,
-          priceList: 'base',
           logoUrl: safeImageUrl(newClientLogoData)
         });
         const createdClient = res.client;
         ALL_CLIENTS_LIST.push(createdClient);
-        CLIENTS[createdClient.id] = createdClient;
+        CLIENTS = { [createdClient.id]: createdClient };
         e.target.reset();
         closeCreateAccountModals();
-        showToast(`✓ Cliente "${createdClient.name}" creado`);
+        showToast(`✓ Cliente "${createdClient.name}" registrado`);
         await selectClientAccount(createdClient.id, false);
       } catch (err) {
         showToast(`⚠️ Error al crear cliente: ${err.message}`);
@@ -3847,131 +4038,113 @@
     }
 
     // =====================================================================
-    // CAMBIO DE ROL ACTIVO
+    // CAMBIO DE ROL PRINCIPAL (CLIENTE / PROVEEDOR / ADMINISTRADOR)
     // =====================================================================
     function switchRole(role) {
-      if (!currentFirebaseUser) {
-        returnToRoleGate();
-        openAuthModal(role === 'supplier' ? 'supplier' : 'buyer', 'login');
-        return;
-      }
-      if (role !== 'admin' && isAdminFirebaseUser()) {
-        role = 'admin';
-      }
-      if (role === 'admin' && !isAdminFirebaseUser()) {
-        returnToRoleGate();
-        showToast('⚠️ Acceso restringido solo para administrador');
-        return;
-      }
-      if (role === 'buyer') {
-        const cli = ALL_CLIENTS_LIST.find(c => c.id === state.activeBuyerId) || CLIENTS[state.activeBuyerId];
-        if (!cli || !isAccountOwnedByCurrentUser(cli)) {
-          returnToRoleGate();
-          showToast('⚠️ No tienes permiso para acceder a este local');
-          return;
-        }
-      }
-      if (role === 'supplier') {
-        const supCheck = ALL_SUPPLIERS.find(s => s.id === state.activeSupplierId);
-        if (!supCheck || !isAccountOwnedByCurrentUser(supCheck)) {
-          returnToRoleGate();
-          showToast('⚠️ No tienes permiso para acceder a esta empresa proveedora');
-          return;
-        }
-      }
-
       state.role = role;
       const buyerView = document.getElementById('view-buyer');
-      const supplierView = document.getElementById('view-supplier');
+      const supView = document.getElementById('view-supplier');
       const adminView = document.getElementById('view-admin');
-      const topRoleLabel = document.getElementById('top-role-label');
-      const providerCircle = document.getElementById('btn-provider-session-circle');
+      const providerCircleBtn = document.getElementById('btn-provider-session-circle');
+      const roleLabel = document.getElementById('top-role-label');
 
       buyerView.classList.add('hidden');
-      supplierView.classList.add('hidden');
+      supView.classList.add('hidden');
       adminView.classList.add('hidden');
-      providerCircle.classList.add('hidden');
+      providerCircleBtn.classList.add('hidden');
 
       if (role === 'buyer') {
-        const client = getActiveClient();
         buyerView.classList.remove('hidden');
-        topRoleLabel.textContent = `Cliente: ${client ? client.name : 'Local'}`;
+        const cli = getActiveClient();
+        roleLabel.textContent = cli ? `Cliente: ${cli.name}` : 'Vista Cliente';
+        closeProviderSessionModal();
         renderBuyerView();
       } else if (role === 'supplier') {
+        supView.classList.remove('hidden');
+        providerCircleBtn.classList.remove('hidden');
         const sup = getActiveSupplier();
-        supplierView.classList.remove('hidden');
-        providerCircle.classList.remove('hidden');
-        topRoleLabel.textContent = `Proveedor: ${sup ? sup.name : 'Empresa'}`;
-        updateProviderAvatars(sup);
+        roleLabel.textContent = sup ? `Proveedor: ${sup.name}` : 'Vista Proveedor';
+        updateSupplierBrandingUI();
         renderSupplierView();
       } else if (role === 'admin') {
         adminView.classList.remove('hidden');
-        topRoleLabel.textContent = 'Administrador · Gestión de Cuentas y Datos';
+        roleLabel.textContent = `Admin: ${ADMIN_EMAIL}`;
+        closeProviderSessionModal();
         renderAdminView();
       }
-      updateTopBadges();
-      updateDocumentUnreadTitle();
       updateFirebaseSessionUI(currentFirebaseUser);
+      updateDocumentUnreadTitle();
     }
 
-    function updateProviderAvatars(sup) {
+    function updateSupplierBrandingUI() {
+      const sup = getActiveSupplier();
       if (!sup) return;
+      const avatarBox = document.getElementById('top-provider-avatar-content');
       const safeLogo = safeImageUrl(sup.logoUrl);
-      const topAvatar = document.getElementById('top-provider-avatar-content');
+      avatarBox.innerHTML = safeLogo
+        ? `<img src="${escapeAttr(safeLogo)}" alt="${escapeAttr(sup.name)}" class="w-full h-full object-cover" />`
+        : escapeHtml(getInitials(sup.name));
+
       const modalAvatar = document.getElementById('modal-provider-avatar');
+      modalAvatar.innerHTML = safeLogo
+        ? `<img src="${escapeAttr(safeLogo)}" alt="${escapeAttr(sup.name)}" class="w-full h-full object-cover" />`
+        : escapeHtml(getInitials(sup.name));
 
-      if (safeLogo) {
-        topAvatar.innerHTML = `<img src="${escapeAttr(safeLogo)}" alt="${escapeAttr(sup.name)}" class="w-full h-full object-cover" />`;
-        modalAvatar.innerHTML = `<img src="${escapeAttr(safeLogo)}" alt="${escapeAttr(sup.name)}" class="w-full h-full object-cover" />`;
-      } else {
-        topAvatar.textContent = getInitials(sup.name);
-        modalAvatar.textContent = getInitials(sup.name);
-      }
-
+      document.getElementById('modal-provider-title').textContent = `Stock · ${sup.name}`;
       document.getElementById('modal-provider-email').textContent = sup.email || '';
-      document.getElementById('modal-provider-title').textContent = `${sup.name}: Gestión de Stock y Catálogo`;
+      document.getElementById('supplier-header-name').textContent = sup.name;
+      document.getElementById('supplier-base-slug').textContent = `takeorder.cl/${sup.slug || sup.id}`;
+      document.getElementById('supplier-dispatch-badge').textContent = `Corte pedidos: ${sup.cutOffHour || '18:00'} hrs`;
+      document.getElementById('btn-provider-session-circle').title = `Sesión Proveedor: ${sup.name} (${sup.email || ''})`;
     }
 
     function updateTopBadges() {
-      const supChatBadge = document.getElementById('badge-supplier-chat');
-      const totalUnread = getTotalUnreadForSupplier();
-      state.unreadForSupplier = totalUnread;
-
-      if (totalUnread > 0) {
-        supChatBadge.textContent = String(totalUnread);
-        supChatBadge.classList.remove('hidden');
-        supChatBadge.classList.add('inline-flex');
+      const unread = getTotalUnreadForSupplier();
+      state.unreadForSupplier = unread;
+      const badge = document.getElementById('badge-supplier-chat');
+      if (!badge) return;
+      if (unread > 0) {
+        badge.textContent = unread;
+        badge.classList.remove('hidden');
+        badge.classList.add('inline-flex');
       } else {
-        supChatBadge.classList.add('hidden');
-        supChatBadge.classList.remove('inline-flex');
+        badge.classList.add('hidden');
+        badge.classList.remove('inline-flex');
       }
+      updateDocumentUnreadTitle();
     }
 
     function updateBuyerBackBadge() {
+      const otherUnread = getTotalUnreadOtherSuppliersForBuyer();
+      const totalUnread = getTotalUnreadAllSuppliersForBuyer();
       const backBadge = document.getElementById('badge-buyer-back-unread');
-      if (!backBadge) return;
-      const totalOtherUnread = getTotalUnreadOtherSuppliersForBuyer();
-      if (totalOtherUnread > 0) {
-        backBadge.textContent = String(totalOtherUnread);
-        backBadge.classList.remove('hidden');
-        backBadge.classList.add('inline-flex');
-      } else {
-        backBadge.classList.add('hidden');
-        backBadge.classList.remove('inline-flex');
+      if (backBadge) {
+        if (otherUnread > 0) {
+          backBadge.textContent = otherUnread;
+          backBadge.classList.remove('hidden');
+          backBadge.classList.add('inline-flex');
+        } else {
+          backBadge.classList.add('hidden');
+          backBadge.classList.remove('inline-flex');
+        }
+      }
+      const dirBadge = document.getElementById('directory-unread-badge');
+      if (dirBadge) {
+        if (totalUnread > 0) {
+          dirBadge.textContent = `${totalUnread} sin leer`;
+          dirBadge.classList.remove('hidden');
+        } else {
+          dirBadge.classList.add('hidden');
+        }
       }
     }
 
     // =====================================================================
-    // VISTA CLIENTE: BANDEJA ESTILO WHATSAPP + DIRECTORIO POR ÁREA
+    // RENDERIZADO: VISTA CLIENTE (CONVERSACIONES + TODOS LOS PROVEEDORES)
     // =====================================================================
-    function getDistinctSupplierAreas() {
-      const map = new Map();
-      ALL_SUPPLIERS.forEach(sup => {
-        const label = (sup.category || 'General').trim() || 'General';
-        const key = label.toLowerCase();
-        if (!map.has(key)) map.set(key, label);
-      });
-      return Array.from(map.values()).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+    function setBuyerSupplierSearch(query) {
+      state.buyerSearchQuery = query;
+      renderBuyerSuppliersDirectory();
     }
 
     function setBuyerAreaFilter(area) {
@@ -3979,163 +4152,116 @@
       renderBuyerSuppliersDirectory();
     }
 
-    function setBuyerSupplierSearch(query) {
-      state.buyerSearchQuery = query;
-      renderBuyerSuppliersDirectory();
+    function renderBuyerView() {
+      const dirEl = document.getElementById('buyer-suppliers-directory');
+      const chatEl = document.getElementById('buyer-chat-container');
+
+      if (state.buyerViewMode === 'directory' || !state.activeSupplierId) {
+        dirEl.classList.remove('hidden');
+        chatEl.classList.add('hidden');
+        renderBuyerSuppliersDirectory();
+      } else {
+        dirEl.classList.add('hidden');
+        chatEl.classList.remove('hidden');
+        renderBuyerHeader();
+        renderBuyerChatThread();
+      }
     }
 
-    function showBuyerSuppliersDirectory() {
-      state.buyerViewMode = 'directory';
-      pendingUnreadDivider = { key: '', count: 0, firstMessageId: '' };
-      renderBuyerView();
-      syncFromCloudflareD1(true, false, true);
-    }
+    function renderSupplierDirectoryRow(sup, inbox, mode = 'conversation') {
+      const hasMessages = Boolean(inbox && inbox.lastMessageId);
+      const unreadCount = hasMessages ? (Number(inbox.unreadCount) || 0) : 0;
+      const isLastMine = hasMessages && inbox.lastMessageSender === 'buyer';
+      const isLastRead = isLastMine && Boolean(inbox.lastMessageReadAt);
+      const preview = hasMessages ? formatPreviewText(inbox, 'buyer') : '';
 
-    function renderSupplierDirectoryRowHtml(sup) {
-      const inbox = getEffectiveBuyerInboxItem(sup.id);
-      const unreadCount = inbox ? (Number(inbox.unreadCount) || 0) : 0;
-      const hasMessages = hasInboxConversation(inbox);
-      const previewStr = hasMessages ? formatPreviewText(inbox, 'buyer') : '';
-      const isOwnLast = hasMessages && inbox.lastMessageSender === 'buyer';
-      const isOwnLastRead = isOwnLast && Boolean(inbox.lastMessageReadAt);
+      const avatar = renderAvatarHtml(
+        sup.logoUrl,
+        getInitials(sup.name),
+        'w-12 h-12 rounded-2xl object-cover border border-slate-200 shrink-0',
+        'w-12 h-12 rounded-2xl bg-[#132D46] text-[#01C38E] flex items-center justify-center font-extrabold text-sm shrink-0 shadow-sm'
+      );
 
-      const subtitleLine = hasMessages
-        ? `<p class="text-xs ${unreadCount > 0 ? 'font-bold text-espresso' : 'text-slate-500'} truncate mt-0.5 flex items-center gap-1">
-             ${isOwnLast ? `<span class="text-[11px] shrink-0 ${isOwnLastRead ? 'text-[#01C38E] font-extrabold' : 'text-slate-400'}">${isOwnLastRead ? '✓✓' : '✓'}</span>` : ''}
-             <span class="truncate">${escapeHtml(previewStr)}</span>
+      const subtitleLine = hasMessages && mode === 'conversation'
+        ? `<p class="text-xs mt-0.5 truncate ${unreadCount > 0 ? 'font-bold text-espresso' : 'text-slate-500'}">
+             ${isLastMine ? `<span class="${isLastRead ? 'text-[#01C38E] font-extrabold' : 'text-slate-400 font-bold'} mr-1">${isLastRead ? '✓✓' : '✓'}</span>` : ''}${escapeHtml(preview)}
            </p>`
-        : `<p class="text-xs text-slate-500 truncate mt-0.5">
-             ${escapeHtml(sup.address ? `${sup.address}${sup.commune ? `, ${sup.commune}` : ''}` : (sup.category || 'Proveedor'))} · Corte ${escapeHtml(sup.cutOffHour || '18:00')} hrs
+        : `<p class="text-[11px] text-slate-500 truncate mt-0.5">
+             ${escapeHtml(sup.address ? `${sup.address}${sup.commune ? `, ${sup.commune}` : ''}` : (sup.category || 'Proveedor mayorista'))} · Corte ${escapeHtml(sup.cutOffHour || '18:00')} hrs
            </p>`;
+
+      const statusChip = (mode === 'all' && hasMessages)
+        ? `<span class="px-2 py-0.5 rounded-full bg-[#01C38E]/15 text-[#132D46] border border-[#01C38E]/30 text-[10px] font-bold shrink-0">Con chat</span>`
+        : (mode === 'all' && sup.category
+          ? `<span class="px-2 py-0.5 rounded-full bg-bone border border-slate-200 text-slate-600 text-[10px] font-bold shrink-0">${escapeHtml(sup.category)}</span>`
+          : '');
 
       return `
         <button
           type="button"
-          data-supplier-id="${escapeAttr(sup.id)}"
-          class="w-full text-left px-4 sm:px-5 py-3.5 hover:bg-[#01C38E]/10 transition-colors flex items-center justify-between gap-3 group"
+          data-open-supplier-id="${escapeAttr(sup.id)}"
+          class="w-full text-left px-4 py-3.5 transition-colors flex items-center justify-between gap-3 ${unreadCount > 0 ? 'bg-[#01C38E]/[0.07] hover:bg-[#01C38E]/[0.12]' : 'hover:bg-bone'}"
         >
           <div class="flex items-center gap-3 min-w-0 flex-1">
-            ${renderAvatarHtml(
-              sup.logoUrl,
-              getInitials(sup.name),
-              'w-12 h-12 rounded-2xl object-cover border border-slate-200 shrink-0',
-              'w-12 h-12 rounded-2xl bg-[#132D46] text-[#01C38E] flex items-center justify-center font-extrabold text-sm shrink-0'
-            )}
+            ${avatar}
             <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5">
-                <h3 class="text-sm sm:text-base font-extrabold text-espresso group-hover:text-[#132D46] truncate">
-                  ${escapeHtml(sup.name)}
-                </h3>
-                <span class="w-2 h-2 rounded-full bg-[#01C38E] shrink-0"></span>
+              <div class="flex items-center gap-2 min-w-0">
+                <h3 class="text-sm font-extrabold text-espresso truncate">${escapeHtml(sup.name)}</h3>
+                <span class="w-2 h-2 rounded-full bg-[#01C38E] shrink-0" title="En línea"></span>
+                ${statusChip}
               </div>
               ${subtitleLine}
             </div>
           </div>
 
           <div class="flex items-center gap-2.5 shrink-0">
-            ${hasMessages ? `
+            ${hasMessages && mode === 'conversation' ? `
               <div class="flex flex-col items-end justify-center gap-1 min-w-[40px]">
-                <span class="text-[11px] leading-none ${unreadCount > 0 ? 'font-extrabold text-[#01966d]' : 'text-slate-400'}">${escapeHtml(inbox.lastMessageTime || '')}</span>
+                <span title="${escapeAttr(formatFullDateTimeTooltip(parseMessageDate(inbox), inbox.lastMessageTime))}" class="text-[11px] leading-none whitespace-nowrap ${unreadCount > 0 ? 'font-extrabold text-[#01966d]' : 'text-slate-400'}">${escapeHtml(formatInboxTimestamp(inbox))}</span>
                 ${unreadCount > 0
                   ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-[#01C38E] text-espresso text-[11px] font-extrabold inline-flex items-center justify-center shadow-sm leading-none" title="${unreadCount} sin leer">${unreadCount}</span>`
                   : ''}
               </div>
+            ` : (mode === 'all' && hasMessages ? `
+              ${unreadCount > 0
+                ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-[#01C38E] text-espresso text-[11px] font-extrabold inline-flex items-center justify-center shadow-sm leading-none" title="${unreadCount} sin leer">${unreadCount}</span>`
+                : ''}
+              <span class="px-2.5 py-1 rounded-lg bg-[#132D46] text-white text-[11px] font-bold shrink-0">
+                Abrir chat →
+              </span>
             ` : `
-              <span class="px-3 py-1.5 rounded-xl bg-bone group-hover:bg-[#01C38E] border border-slate-200 group-hover:border-[#01C38E] text-[#132D46] text-xs font-extrabold transition-all">
+              <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[#132D46] text-[11px] font-bold shrink-0">
                 Escribir →
               </span>
-            `}
-          </div>
-        </button>
-      `;
-    }
-
-    function renderSupplierAvailableRowHtml(sup) {
-      const inbox = getEffectiveBuyerInboxItem(sup.id);
-      const unreadCount = inbox ? (Number(inbox.unreadCount) || 0) : 0;
-      const hasMessages = hasInboxConversation(inbox);
-      const areaLabel = (sup.category || 'General').trim() || 'General';
-      const metaLine = sup.address
-        ? `${sup.address}${sup.commune ? `, ${sup.commune}` : ''} · Corte ${sup.cutOffHour || '18:00'} hrs`
-        : `${areaLabel} · Corte ${sup.cutOffHour || '18:00'} hrs`;
-
-      return `
-        <button
-          type="button"
-          data-supplier-id="${escapeAttr(sup.id)}"
-          class="w-full text-left px-4 sm:px-5 py-3.5 hover:bg-[#01C38E]/10 transition-colors flex items-center justify-between gap-2.5 sm:gap-3 group"
-        >
-          <div class="flex items-center gap-3 min-w-0 flex-1">
-            ${renderAvatarHtml(
-              sup.logoUrl,
-              getInitials(sup.name),
-              'w-11 h-11 sm:w-12 sm:h-12 rounded-2xl object-cover border border-slate-200 shrink-0',
-              'w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#132D46] text-[#01C38E] flex items-center justify-center font-extrabold text-sm shrink-0'
-            )}
-            <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <h3 class="text-sm sm:text-base font-extrabold text-espresso group-hover:text-[#132D46] truncate max-w-full">
-                  ${escapeHtml(sup.name)}
-                </h3>
-                <span class="w-2 h-2 rounded-full bg-[#01C38E] shrink-0"></span>
-                ${hasMessages
-                  ? `<span class="px-2 py-0.5 rounded-full bg-[#01C38E]/15 text-[#132D46] border border-[#01C38E]/30 text-[10px] font-bold shrink-0">Con chat</span>`
-                  : ''}
-              </div>
-              <p class="text-[11px] sm:text-xs text-slate-500 truncate mt-0.5">
-                ${escapeHtml(metaLine)}
-              </p>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-2 shrink-0">
-            ${unreadCount > 0
-              ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-[#01C38E] text-espresso text-[11px] font-extrabold inline-flex items-center justify-center shadow-sm leading-none" title="${unreadCount} sin leer">${unreadCount}</span>`
-              : ''}
-            <span class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-bone group-hover:bg-[#01C38E] border border-slate-200 group-hover:border-[#01C38E] text-[#132D46] text-[11px] sm:text-xs font-extrabold transition-all whitespace-nowrap">
-              ${hasMessages ? 'Abrir chat →' : 'Escribir →'}
-            </span>
+            `)}
           </div>
         </button>
       `;
     }
 
     function renderBuyerSuppliersDirectory() {
-      const client = getActiveClient();
-      if (!client) return;
+      const cli = getActiveClient();
+      document.getElementById('directory-client-subtitle').textContent = cli
+        ? `Conectado como ${cli.name} · Tus conversaciones activas y todos los proveedores disponibles.`
+        : 'Tus conversaciones activas y todos los proveedores disponibles.';
 
-      const totalUnread = getTotalUnreadAllSuppliersForBuyer();
-      const dirUnreadBadge = document.getElementById('directory-unread-badge');
-      if (dirUnreadBadge) {
-        if (totalUnread > 0) {
-          dirUnreadBadge.textContent = `${totalUnread} sin leer`;
-          dirUnreadBadge.classList.remove('hidden');
-        } else {
-          dirUnreadBadge.classList.add('hidden');
-        }
-      }
+      updateBuyerBackBadge();
 
-      const subtitleEl = document.getElementById('directory-client-subtitle');
-      if (subtitleEl) {
-        subtitleEl.textContent = `Conectado como ${client.name} · Tus conversaciones activas y todos los proveedores disponibles.`;
-      }
-
-      const distinctAreas = ['Todas', ...getDistinctSupplierAreas()];
-      if (!distinctAreas.some(a => a.toLowerCase() === String(state.buyerSelectedArea || '').toLowerCase())) {
+      const areas = ['Todas', ...new Set(ALL_SUPPLIERS.map(s => s.category || 'General'))];
+      if (!areas.includes(state.buyerSelectedArea)) {
         state.buyerSelectedArea = 'Todas';
       }
 
-      const tabsEl = document.getElementById('buyer-area-filter-tabs');
-      tabsEl.innerHTML = distinctAreas.map(area => {
-        const isActive = state.buyerSelectedArea.toLowerCase() === area.toLowerCase();
+      document.getElementById('buyer-area-filter-tabs').innerHTML = areas.map(area => {
+        const active = state.buyerSelectedArea === area;
         return `
           <button
             type="button"
             data-area="${escapeAttr(area)}"
-            class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
-              isActive
+            class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
+              active
                 ? 'bg-[#132D46] text-white shadow-sm'
-                : 'bg-bone text-slate-600 border border-slate-200 hover:bg-slate-100'
+                : 'bg-bone border border-slate-200 text-slate-600 hover:bg-slate-200/70'
             }"
           >
             ${escapeHtml(area)}
@@ -4144,161 +4270,118 @@
       }).join('');
 
       const q = String(state.buyerSearchQuery || '').trim().toLowerCase();
-      const matchesSearch = (sup) => {
+
+      const matchingSuppliers = ALL_SUPPLIERS.filter(sup => {
+        const areaOk = state.buyerSelectedArea === 'Todas' || (sup.category || 'General') === state.buyerSelectedArea;
+        if (!areaOk) return false;
         if (!q) return true;
         const inbox = getEffectiveBuyerInboxItem(sup.id);
-        const preview = inbox ? (inbox.lastMessageText || inbox.lastOrderId || '') : '';
-        return `${sup.name || ''} ${sup.category || ''} ${sup.commune || ''} ${sup.address || ''} ${preview}`.toLowerCase().includes(q);
-      };
+        const msgText = inbox ? `${inbox.lastMessageText || ''} ${inbox.lastOrderId || ''}` : '';
+        return `${sup.name || ''} ${sup.category || ''} ${sup.commune || ''} ${sup.address || ''} ${msgText}`.toLowerCase().includes(q);
+      });
 
-      const filteredByArea = state.buyerSelectedArea === 'Todas'
-        ? ALL_SUPPLIERS.slice()
-        : ALL_SUPPLIERS.filter(sup => ((sup.category || 'General').trim() || 'General').toLowerCase() === state.buyerSelectedArea.toLowerCase());
-
-      const filteredAll = filteredByArea.filter(matchesSearch);
       document.getElementById('directory-total-badge').textContent =
-        `${filteredAll.length} ${filteredAll.length === 1 ? 'proveedor' : 'proveedores'}`;
+        `${matchingSuppliers.length} ${matchingSuppliers.length === 1 ? 'proveedor' : 'proveedores'}`;
 
       const listEl = document.getElementById('buyer-suppliers-grouped-list');
       if (ALL_SUPPLIERS.length === 0) {
-        listEl.innerHTML = `
-          <div class="bg-white rounded-3xl border border-slate-200 p-8 text-center text-xs sm:text-sm text-slate-500">
-            Aún no hay proveedores disponibles en la plataforma.
-          </div>
-        `;
+        listEl.innerHTML = `<div class="bg-white rounded-3xl border border-slate-200 p-8 text-center text-xs sm:text-sm text-slate-500">Aún no hay proveedores registrados en el sistema.</div>`;
         return;
       }
 
-      if (filteredAll.length === 0) {
-        listEl.innerHTML = `
-          <div class="bg-white rounded-3xl border border-slate-200 p-8 text-center text-xs sm:text-sm text-slate-500">
-            No se encontraron proveedores para esa búsqueda.
-          </div>
-        `;
-        return;
-      }
-
-      // 1) Lista exclusiva de proveedores con los que el cliente YA ha hablado
-      const talkedSuppliers = filteredAll
-        .filter(sup => hasInboxConversation(getEffectiveBuyerInboxItem(sup.id)))
+      // Lista 1: SOLO proveedores con los que el cliente ya ha hablado
+      const withConversation = matchingSuppliers
+        .map(sup => ({ sup, inbox: getEffectiveBuyerInboxItem(sup.id) }))
+        .filter(item => Boolean(item.inbox && item.inbox.lastMessageId))
         .sort((a, b) => {
-          const iA = getEffectiveBuyerInboxItem(a.id);
-          const iB = getEffectiveBuyerInboxItem(b.id);
-          const uDiff = (Number(iB && iB.unreadCount) || 0) - (Number(iA && iA.unreadCount) || 0);
-          if (uDiff !== 0) return uDiff;
-          return (Number(iB && iB.lastMessageCreatedAt) || 0) - (Number(iA && iA.lastMessageCreatedAt) || 0);
+          const unreadDiff = (Number(b.inbox.unreadCount) || 0) - (Number(a.inbox.unreadCount) || 0);
+          if (unreadDiff !== 0) return unreadDiff;
+          return (Number(b.inbox.lastMessageCreatedAt) || 0) - (Number(a.inbox.lastMessageCreatedAt) || 0);
         });
 
-      const talkedUnread = talkedSuppliers.reduce(
-        (sum, sup) => sum + (Number((getEffectiveBuyerInboxItem(sup.id) || {}).unreadCount) || 0),
-        0
+      // Lista 2: TODOS los proveedores disponibles (con los que se ha hablado y los que no)
+      const allSorted = [...matchingSuppliers].sort((a, b) =>
+        String(a.name || '').localeCompare(String(b.name || ''), 'es')
       );
 
-      // 2) Lista completa de TODOS los proveedores disponibles (con y sin conversación)
-      const allAvailableSuppliers = filteredAll
-        .slice()
-        .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es', { sensitivity: 'base' }));
-
-      const areaSuffix = state.buyerSelectedArea === 'Todas' ? '' : ` · ${state.buyerSelectedArea}`;
-
-      const talkedCardHtml = `
+      const section1Html = `
         <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
-          <div class="bg-bone px-4 sm:px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
-            <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-espresso">
-              💬 Proveedores con conversación${escapeHtml(areaSuffix)}
+          <div class="bg-slate-50 px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+            <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#132D46]">
+              💬 Proveedores con conversación
             </h2>
-            <div class="flex items-center gap-1.5 shrink-0">
-              ${talkedUnread > 0 ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-[#01C38E] text-espresso text-[11px] font-extrabold inline-flex items-center justify-center shadow-sm">${talkedUnread}</span>` : ''}
-              <span class="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-600">
-                ${talkedSuppliers.length}
-              </span>
-            </div>
-          </div>
-          ${talkedSuppliers.length > 0
-            ? `<div class="divide-y divide-slate-100">
-                 ${talkedSuppliers.map(renderSupplierDirectoryRowHtml).join('')}
-               </div>`
-            : `<div class="px-4 sm:px-5 py-6 text-center text-xs text-slate-500">
-                 ${q
-                   ? 'Ninguna conversación coincide con tu búsqueda.'
-                   : (state.buyerSelectedArea === 'Todas'
-                       ? 'Aún no has iniciado conversaciones. Elige un proveedor en la lista de abajo para escribirle.'
-                       : 'Aún no tienes conversaciones en esta área.')}
-               </div>`}
-        </div>
-      `;
-
-      const allAvailableCardHtml = `
-        <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
-          <div class="bg-bone px-4 sm:px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-espresso">
-                Todos los proveedores disponibles${escapeHtml(areaSuffix)}
-              </h2>
-              <p class="text-[11px] text-slate-500 mt-0.5">
-                Incluye proveedores con los que ya conversaste y nuevos proveedores.
-              </p>
-            </div>
-            <span class="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-600 shrink-0">
-              ${allAvailableSuppliers.length}
+            <span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-600">
+              ${withConversation.length}
             </span>
           </div>
-          <div class="divide-y divide-slate-100">
-            ${allAvailableSuppliers.map(renderSupplierAvailableRowHtml).join('')}
-          </div>
+          ${withConversation.length === 0
+            ? `<div class="p-5 text-center text-xs text-slate-500">
+                 ${q || state.buyerSelectedArea !== 'Todas'
+                   ? 'No hay conversaciones activas que coincidan con tu búsqueda.'
+                   : 'Aún no tienes conversaciones iniciadas. Elige cualquier proveedor de la lista de abajo para escribirle.'}
+               </div>`
+            : `<div class="divide-y divide-slate-100">
+                 ${withConversation.map(({ sup, inbox }) => renderSupplierDirectoryRow(sup, inbox, 'conversation')).join('')}
+               </div>`
+          }
         </div>
       `;
 
-      listEl.innerHTML = talkedCardHtml + allAvailableCardHtml;
+      const section2Html = `
+        <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
+          <div class="bg-slate-50 px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+            <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#132D46]">
+              Todos los proveedores disponibles
+            </h2>
+            <span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-600">
+              ${allSorted.length}
+            </span>
+          </div>
+          ${allSorted.length === 0
+            ? `<div class="p-5 text-center text-xs text-slate-500">No se encontraron proveedores que coincidan con tu búsqueda.</div>`
+            : `<div class="divide-y divide-slate-100">
+                 ${allSorted.map(sup => renderSupplierDirectoryRow(sup, getEffectiveBuyerInboxItem(sup.id), 'all')).join('')}
+               </div>`
+          }
+        </div>
+      `;
+
+      listEl.innerHTML = section1Html + section2Html;
     }
 
-    async function selectBuyerSupplier(supplierId) {
-      const client = getActiveClient();
-      if (!client) {
-        showToast('⚠️ Debes iniciar sesión en tu local para abrir este chat');
-        returnToRoleGate();
-        return;
-      }
+    async function showBuyerSuppliersDirectory() {
+      state.buyerViewMode = 'directory';
+      pendingUnreadDivider = { key: '', count: 0, firstMessageId: '' };
+      lastBuyerFallbackProbeAt = 0; // Permite refrescar detección de chats al volver
+      renderBuyerView();
+      await syncFromCloudflareD1(true, false);
+    }
+
+    async function openBuyerChatWithSupplier(supplierId) {
+      if (!ALL_SUPPLIERS.some(s => s.id === supplierId)) return;
       state.activeSupplierId = supplierId;
       state.buyerViewMode = 'chat';
       state.cart = {};
-      chatThreads = {};
-      orders = [];
-      PRODUCTS = [];
+      state.drawerCategory = 'Todos';
       pendingUnreadDivider = { key: '', count: 0, firstMessageId: '' };
       shouldScrollChatToBottom = true;
+      document.getElementById('buyer-chat-thread').innerHTML =
+        `<div class="py-10 text-center text-xs text-slate-500">Cargando conversación privada...</div>`;
       renderBuyerView();
-      await syncFromCloudflareD1(false);
+      await syncFromCloudflareD1(true, false);
     }
 
-    function copyCurrentBuyerLink() {
-      const client = getActiveClient();
-      const sup = getActiveSupplier();
-      const link = sup && client
-        ? `takeorder.cl/${sup.slug}/${client.id}`
-        : 'takeorder.cl';
-      copyTextSafe(`https://${link}`, `Link exclusivo copiado: ${link}`);
+    async function selectBuyerSupplier(supplierId) {
+      await openBuyerChatWithSupplier(supplierId);
     }
 
-    function renderBuyerChatThread() {
-      const client = getActiveClient();
+    function renderBuyerHeader() {
       const sup = getActiveSupplier();
-      const container = document.getElementById('buyer-chat-thread');
-      if (!client || !sup) {
-        if (container) container.innerHTML = '';
-        return;
-      }
+      const client = getActiveClient();
+      if (!sup || !client) return;
 
-      const wasAtBottom = shouldScrollChatToBottom || isNearBottom(container);
-      const thread = Array.isArray(chatThreads[client.id]) ? chatThreads[client.id] : [];
-      const threadKey = `buyer::${sup.id}::${client.id}`;
-
-      updateBuyerBackBadge();
-
-      const dynamicLink = `takeorder.cl/${sup.slug}/${client.id}`;
-      document.getElementById('exclusive-link-display').textContent = dynamicLink;
-      document.getElementById('buyer-supplier-name').textContent = sup.name;
-      document.getElementById('buyer-supplier-meta').textContent = `${sup.category || 'Canal directo'} · Corte ${sup.cutOffHour || '18:00'} hrs`;
+      document.getElementById('exclusive-link-display').textContent =
+        `takeorder.cl/${sup.slug || sup.id}/${client.id}`;
 
       const avatarBox = document.getElementById('buyer-supplier-avatar');
       const safeLogo = safeImageUrl(sup.logoUrl);
@@ -4306,24 +4389,48 @@
         ? `<img src="${escapeAttr(safeLogo)}" alt="${escapeAttr(sup.name)}" class="w-full h-full object-cover" />`
         : escapeHtml(getInitials(sup.name));
 
-      const supSelector = document.getElementById('buyer-supplier-selector');
-      supSelector.innerHTML = ALL_SUPPLIERS.map(s => {
-        const effInbox = getEffectiveBuyerInboxItem(s.id);
-        const uCount = (effInbox && Number(effInbox.unreadCount)) || 0;
-        return `<option value="${escapeAttr(s.id)}" ${s.id === sup.id ? 'selected' : ''}>${escapeHtml(s.name)}${uCount > 0 ? ` (${uCount})` : ''}</option>`;
-      }).join('');
+      document.getElementById('buyer-supplier-name').textContent = sup.name;
+      document.getElementById('buyer-supplier-meta').textContent =
+        `${sup.category || 'Proveedor Mayorista'} · Corte ${sup.cutOffHour || '18:00'} hrs`;
 
-      const headerBanner = `
-        <div class="bg-white/95 border border-slate-200/90 rounded-2xl p-3 text-center shadow-sm">
-          <span class="inline-flex items-center gap-1 text-[11px] font-bold text-[#132D46] bg-[#01C38E]/15 px-2.5 py-0.5 rounded-full border border-[#01C38E]/30">
-            🔒 Canal Exclusivo Privado · ${escapeHtml(sup.category || 'Proveedor')}
+      const selector = document.getElementById('buyer-supplier-selector');
+      selector.innerHTML = ALL_SUPPLIERS.map(s => {
+        const inbox = getEffectiveBuyerInboxItem(s.id);
+        const u = inbox ? (Number(inbox.unreadCount) || 0) : 0;
+        const suffix = u > 0 ? ` (${u})` : '';
+        return `<option value="${escapeAttr(s.id)}" ${s.id === sup.id ? 'selected' : ''}>${escapeHtml(s.name)}${suffix}</option>`;
+      }).join('');
+    }
+
+    function copyCurrentBuyerLink() {
+      const sup = getActiveSupplier();
+      const client = getActiveClient();
+      if (!sup || !client) return;
+      const url = `https://takeorder.cl/${sup.slug || sup.id}/${client.id}`;
+      copyTextSafe(url, '✓ Link exclusivo copiado al portapapeles');
+    }
+
+    function renderBuyerChatThread() {
+      const client = getActiveClient();
+      const sup = getActiveSupplier();
+      if (!client || !sup) return;
+      const container = document.getElementById('buyer-chat-thread');
+      const wasAtBottom = shouldScrollChatToBottom || isNearBottom(container);
+      const thread = chatThreads[client.id] || [];
+      const threadKey = `buyer::${sup.id}::${client.id}`;
+
+      const bannerHtml = `
+        <div class="bg-white/95 border border-slate-200 rounded-2xl p-3 text-center shadow-sm max-w-sm mx-auto">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#01C38E]/15 text-[#132D46] text-[11px] font-bold mb-1">
+            🔒 Canal Exclusivo Privado · ${escapeHtml(sup.category || 'Mayorista')}
           </span>
-          <p class="text-xs text-slate-600 mt-1.5">
-            Solo tú (<strong>${escapeHtml(client.name)}</strong>) y <strong>${escapeHtml(sup.name)}</strong> pueden ver esta conversación.
+          <p class="text-[11px] text-slate-600">
+            Solo tú (<strong class="text-espresso">${escapeHtml(client.name)}</strong>) y <strong class="text-espresso">${escapeHtml(sup.name)}</strong> pueden ver esta conversación.
           </p>
         </div>
       `;
 
+      let lastDateKey = '';
       const bubbles = thread.map(msg => {
         const showNewDivider =
           pendingUnreadDivider.key === threadKey &&
@@ -4340,42 +4447,57 @@
              </div>`
           : '';
 
+        const linkedOrder = msg.type === 'order'
+          ? orders.find(o => o.id === msg.orderId && o.clientId === client.id)
+          : null;
+
+        if (msg.type === 'order' && !linkedOrder) return dividerHtml;
+
+        const msgDate = parseMessageDate(msg) || (linkedOrder ? parseMessageDate(linkedOrder) : null);
+        if (!msgDate && !msg.pending) {
+          notifyMissingDateFieldOnce(msg);
+        }
+        const dayKey = msgDate ? getDateDayKey(msgDate) : '';
+        let dateDividerHtml = '';
+        if (dayKey && dayKey !== lastDateKey) {
+          lastDateKey = dayKey;
+          dateDividerHtml = renderChatDateDividerHtml(formatChatDateDivider(msgDate));
+        }
+        const fullDateTitle = formatFullDateTimeTooltip(msgDate, msg.time);
+        const bubbleDateTime = formatBubbleDateTimeLabel(msgDate, msg.time);
+
         if (msg.type === 'order') {
-          const order = orders.find(o => o.id === msg.orderId && o.clientId === client.id);
-          if (!order) return dividerHtml;
+          const order = linkedOrder;
           const net = order.items.reduce((s, i) => s + i.unitPriceNet * i.qty, 0);
           const iva = Math.round(net * 0.19);
           const gross = net + iva;
           const invoicedCount = order.items.filter(i => i.invoiced).length;
           const allInvoiced = invoicedCount === order.items.length;
 
-          return dividerHtml + `
+          return dateDividerHtml + dividerHtml + `
             <div class="flex justify-end">
               <div class="w-[88%] bg-white border-2 border-[#01C38E]/60 rounded-2xl rounded-tr-sm shadow-sm overflow-hidden">
-                <div class="bg-[#132D46] px-3.5 py-2 border-b border-slate-200 flex items-center justify-between">
-                  <div class="flex items-center gap-1.5">
+                <div class="bg-[#132D46] px-3.5 py-2 border-b border-slate-200 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
                     <span class="text-xs font-extrabold text-white">📦 Pedido ${escapeHtml(order.id)}</span>
                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${allInvoiced ? 'bg-[#01C38E] text-espresso' : 'bg-white/15 text-[#01C38E]'}">
                       ${allInvoiced ? '✓ Facturado SII' : `Factura SII: ${invoicedCount}/${order.items.length}`}
                     </span>
                   </div>
-                  <span class="text-[11px] text-slate-300">${escapeHtml(msg.time || '')}</span>
+                  <span title="${escapeAttr(fullDateTitle)}" class="text-[11px] text-slate-300 whitespace-nowrap shrink-0">${escapeHtml(bubbleDateTime || `${order.date || ''}${order.date && msg.time ? ' · ' : ''}${msg.time || ''}`)}</span>
                 </div>
                 <div class="p-3 space-y-1.5 text-xs">
                   ${order.items.map(item => `
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-slate-800">
-                        <strong class="text-espresso">${Number(item.qty) || 0}x</strong> ${escapeHtml(item.name)}
-                        <span class="text-slate-500">(${escapeHtml(item.variant)})</span>
-                      </span>
-                      <span class="font-bold text-espresso shrink-0">${formatCLP(item.unitPriceNet * item.qty)}</span>
+                    <div class="flex justify-between gap-2 border-b border-slate-100 pb-1 last:border-0 last:pb-0">
+                      <span class="text-slate-700 font-medium">${Number(item.qty) || 0}× ${escapeHtml(item.name)} <span class="text-slate-400">(${escapeHtml(item.variant)})</span></span>
+                      <span class="font-bold text-espresso whitespace-nowrap">${formatCLP(item.unitPriceNet * item.qty)}</span>
                     </div>
                   `).join('')}
-                  ${order.note ? `<p class="text-[11px] text-slate-500 bg-bone px-2.5 py-1.5 rounded-lg mt-1">Nota: ${escapeHtml(order.note)}</p>` : ''}
-                  <div class="pt-2 mt-2 border-t border-slate-100 flex items-center justify-between">
-                    <span class="text-[11px] text-slate-500">Neto ${formatCLP(net)} + IVA ${formatCLP(iva)}</span>
-                    <span class="text-sm font-extrabold text-[#132D46]">Total ${formatCLP(gross)}</span>
-                  </div>
+                  ${order.note ? `<p class="text-[11px] italic text-slate-600 bg-bone rounded-lg px-2.5 py-1.5 mt-1">Nota: "${escapeHtml(order.note)}"</p>` : ''}
+                </div>
+                <div class="bg-bone px-3.5 py-2 border-t border-slate-200 flex items-center justify-between text-xs">
+                  <span class="text-slate-600">Neto ${formatCLP(net)} · IVA ${formatCLP(iva)}</span>
+                  <span class="font-extrabold text-[#132D46] text-sm">Bruto ${formatCLP(gross)}</span>
                 </div>
               </div>
             </div>
@@ -4385,7 +4507,7 @@
         const isBuyer = msg.sender === 'buyer';
         const isRead = isBuyer && Boolean(msg.readAt || msg.isRead);
         const statusText = msg.pending ? 'Enviando...' : (isRead ? '✓✓ Leído' : '✓ Enviado');
-        return dividerHtml + `
+        return dateDividerHtml + dividerHtml + `
           <div class="flex ${isBuyer ? 'justify-end' : 'justify-start'}">
             <div class="max-w-[82%] px-3.5 py-2.5 rounded-2xl shadow-sm text-xs sm:text-sm leading-relaxed break-words ${
               isBuyer
@@ -4394,13 +4516,13 @@
             }">
               ${!isBuyer ? `<span class="block text-[10px] font-extrabold text-[#01966d] mb-0.5">${escapeHtml(sup.name)}</span>` : ''}
               <p>${formatMultilineHtml(msg.text)}</p>
-              <span class="block text-[10px] mt-1 text-right ${isBuyer ? 'text-slate-300' : 'text-slate-400'}">${escapeHtml(msg.time || '')}${isBuyer ? ` · <span class="${isRead ? 'text-[#01C38E] font-bold' : 'text-slate-300'}">${statusText}</span>` : ''}</span>
+              <span title="${escapeAttr(fullDateTitle)}" class="block text-[10px] mt-1 text-right whitespace-nowrap ${isBuyer ? 'text-slate-300' : 'text-slate-400'}">${escapeHtml(bubbleDateTime)}${isBuyer ? ` · <span class="${isRead ? 'text-[#01C38E] font-bold' : 'text-slate-300'}">${statusText}</span>` : ''}</span>
             </div>
           </div>
         `;
       }).join('');
 
-      container.innerHTML = headerBanner + bubbles;
+      container.innerHTML = bannerHtml + bubbles;
       if (wasAtBottom) {
         container.scrollTop = container.scrollHeight;
         shouldScrollChatToBottom = false;
@@ -4413,20 +4535,14 @@
       const text = input.value.trim();
       if (!text) return;
 
-      const client = getActiveClient();
       const sup = getActiveSupplier();
-      if (!client || !sup) {
-        showToast('⚠️ Debes iniciar sesión en tu local para enviar mensajes');
-        returnToRoleGate();
-        return;
-      }
+      const client = getActiveClient();
+      if (!sup || !client) return;
 
-      const msgId = generateClientMsgId();
       const timeNow = getCurrentTime();
-      input.value = '';
-      pendingUnreadDivider = { key: '', count: 0, firstMessageId: '' };
-      shouldScrollChatToBottom = true;
-
+      const dateNow = getCurrentDateCL();
+      const createdAtNow = Date.now();
+      const msgId = generateClientMsgId();
       if (!chatThreads[client.id]) chatThreads[client.id] = [];
       chatThreads[client.id].push({
         id: msgId,
@@ -4435,10 +4551,31 @@
         type: 'text',
         text,
         time: timeNow,
+        date: dateNow,
+        createdAt: createdAtNow,
         pending: true,
         readAt: null,
         isRead: false
       });
+
+      const optimisticSummary = {
+        supplierId: sup.id,
+        lastMessageId: msgId,
+        lastMessageSender: 'buyer',
+        lastMessageType: 'text',
+        lastMessageText: text,
+        lastOrderId: '',
+        lastMessageTime: timeNow,
+        lastMessageDate: dateNow,
+        lastMessageCreatedAt: createdAtNow,
+        lastMessageReadAt: null,
+        unreadCount: 0
+      };
+      buyerInboxBySupplier[sup.id] = optimisticSummary;
+      saveBuyerThreadSummaryCache(client.id, sup.id, optimisticSummary);
+
+      input.value = '';
+      shouldScrollChatToBottom = true;
       renderBuyerChatThread();
 
       try {
@@ -4448,97 +4585,90 @@
           clientId: client.id,
           sender: 'buyer',
           text,
-          time: timeNow
+          time: timeNow,
+          date: dateNow,
+          createdAt: createdAtNow
         });
-        chatThreads[client.id] = (chatThreads[client.id] || []).filter(m => m.id !== msgId);
-        await syncFromCloudflareD1(true);
+        const localMsg = (chatThreads[client.id] || []).find(m => m.id === msgId);
+        if (localMsg) localMsg.pending = false;
+        setDbBadge('D1 Seguro', true);
+        renderBuyerChatThread();
+        await syncFromCloudflareD1(true, false);
       } catch (err) {
         chatThreads[client.id] = (chatThreads[client.id] || []).filter(m => m.id !== msgId);
-        input.value = text;
         renderBuyerChatThread();
-        showToast(`⚠️ Error guardando mensaje: ${err.message}`);
+        showToast(`⚠️ No se pudo guardar en D1: ${err.message}`);
       }
+    }
+
+    // =====================================================================
+    // CAJÓN DE CATÁLOGO Y PEDIDO RÁPIDO
+    // =====================================================================
+    function getLastOrderForCurrentClient() {
+      const sup = getActiveSupplier();
+      const client = getActiveClient();
+      if (!sup || !client) return null;
+      return orders.find(o => o.clientId === client.id && o.supplierId === sup.id) || null;
     }
 
     function openOrderDrawer() {
       const client = getActiveClient();
       const sup = getActiveSupplier();
       if (!client || !sup) return;
-      document.getElementById('drawer-client-subtitle').textContent = `${client.name} → ${sup.name}`;
-      state.drawerCategory = 'Todos';
-      renderDrawerLastOrder();
-      renderDrawerCategories();
+      document.getElementById('drawer-client-subtitle').textContent = `${client.name} · Proveedor: ${sup.name}`;
+
+      const lastOrder = getLastOrderForCurrentClient();
+      const pillsBox = document.getElementById('drawer-last-order-pills');
+      const metaEl = document.getElementById('drawer-last-order-meta');
+
+      if (lastOrder) {
+        metaEl.textContent = `${lastOrder.id} · ${lastOrder.date} (${lastOrder.items.length} ítems)`;
+        pillsBox.innerHTML = lastOrder.items.map(i => `
+          <span class="px-2 py-0.5 rounded-md bg-bone border border-slate-200 text-slate-700 font-semibold">
+            ${Number(i.qty) || 0}× ${escapeHtml(i.name)} (${escapeHtml(i.variant)})
+          </span>
+        `).join('');
+      } else {
+        metaEl.textContent = 'Sin pedidos previos con este proveedor';
+        pillsBox.innerHTML = '<span class="text-slate-400">Tu próximo pedido quedará guardado aquí para repetir en 1 toque.</span>';
+      }
+
+      document.getElementById('order-drawer-backdrop').classList.remove('hidden');
       renderDrawerCatalog();
       updateDrawerTotals();
-      document.getElementById('order-drawer-backdrop').classList.remove('hidden');
     }
 
     function closeOrderDrawer() {
       document.getElementById('order-drawer-backdrop').classList.add('hidden');
     }
 
-    function renderDrawerLastOrder() {
-      const client = getActiveClient();
-      if (!client) return;
-      const pillsEl = document.getElementById('drawer-last-order-pills');
-      const validItems = (client.lastOrderItems || []).filter(item =>
-        PRODUCTS.some(p => p.id === item.productId)
-      );
-
-      if (validItems.length === 0) {
-        pillsEl.innerHTML = `<span class="text-slate-400">Aún no hay pedidos anteriores con este proveedor.</span>`;
-        return;
-      }
-
-      pillsEl.innerHTML = validItems.map(item => {
-        const prod = PRODUCTS.find(p => p.id === item.productId);
-        return `
-          <span class="px-2 py-0.5 rounded-md bg-bone border border-slate-200 text-slate-700 font-medium">
-            <strong class="text-espresso">${Number(item.qty) || 0}x</strong> ${escapeHtml(prod.name)} (${escapeHtml(item.variant)})
-          </span>
-        `;
-      }).join('');
+    function getCartKey(productId, variant) {
+      return `${productId}::${variant}`;
     }
 
     function loadLastOrderIntoCart() {
-      const client = getActiveClient();
-      if (!client) return;
-      let loaded = 0;
-      (client.lastOrderItems || []).forEach(item => {
+      const lastOrder = getLastOrderForCurrentClient();
+      if (!lastOrder) {
+        showToast('No hay un pedido previo para cargar');
+        return;
+      }
+      state.cart = {};
+      let omitted = 0;
+      lastOrder.items.forEach(item => {
         const prod = PRODUCTS.find(p => p.id === item.productId && p.inStock !== false);
-        if (!prod) return;
+        if (!prod) { omitted++; return; }
         state.selectedVariants[item.productId] = item.variant;
-        const key = `${item.productId}::${item.variant}`;
-        state.cart[key] = (state.cart[key] || 0) + (Number(item.qty) || 1);
-        loaded++;
+        state.cart[getCartKey(item.productId, item.variant)] = item.qty;
       });
       renderDrawerCatalog();
       updateDrawerTotals();
-      showToast(loaded > 0 ? '✓ Último pedido cargado en 1 toque' : 'No hay ítems previos disponibles con este proveedor');
-    }
-
-    function renderDrawerCategories() {
-      const dynamicCats = ['Todos', ...new Set(PRODUCTS.filter(p => p.inStock !== false).map(p => p.category || 'General'))];
-      const el = document.getElementById('drawer-category-tabs');
-      el.innerHTML = dynamicCats.map(c => {
-        const active = state.drawerCategory === c;
-        return `
-          <button
-            type="button"
-            data-category="${escapeAttr(c)}"
-            class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
-              active ? 'bg-[#132D46] text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
-            }"
-          >
-            ${escapeHtml(c)}
-          </button>
-        `;
-      }).join('');
+      showToast(omitted > 0
+        ? `✓ Cargado (${omitted} producto(s) omitido(s) por falta de stock)`
+        : '✓ Último pedido cargado en el carrito');
     }
 
     function setDrawerCategory(cat) {
       state.drawerCategory = cat;
-      renderDrawerCategories();
       renderDrawerCatalog();
     }
 
@@ -4547,9 +4677,9 @@
       renderDrawerCatalog();
     }
 
-    function changeCartQty(productId, delta) {
+    function adjustCartQty(productId, delta) {
       const variant = state.selectedVariants[productId];
-      const key = `${productId}::${variant}`;
+      const key = getCartKey(productId, variant);
       const next = Math.max(0, (state.cart[key] || 0) + delta);
       if (next === 0) delete state.cart[key];
       else state.cart[key] = next;
@@ -4558,143 +4688,159 @@
     }
 
     function renderDrawerCatalog() {
-      const client = getActiveClient();
-      if (!client) return;
-      const filtered = PRODUCTS.filter(p => (p.inStock !== false) && (state.drawerCategory === 'Todos' || (p.category || 'General') === state.drawerCategory));
-      const container = document.getElementById('drawer-catalog-list');
+      const sup = getActiveSupplier();
+      const cats = ['Todos', ...new Set(PRODUCTS.map(p => p.category || 'General'))];
+      if (!cats.includes(state.drawerCategory)) state.drawerCategory = 'Todos';
+
+      document.getElementById('drawer-category-tabs').innerHTML = cats.map(cat => {
+        const active = state.drawerCategory === cat;
+        return `
+          <button
+            type="button"
+            data-cat="${escapeAttr(cat)}"
+            class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
+              active
+                ? 'bg-[#132D46] text-white shadow-sm'
+                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+            }"
+          >
+            ${escapeHtml(cat)}
+          </button>
+        `;
+      }).join('');
+
+      const listEl = document.getElementById('drawer-catalog-list');
+      const filtered = state.drawerCategory === 'Todos'
+        ? PRODUCTS
+        : PRODUCTS.filter(p => (p.category || 'General') === state.drawerCategory);
 
       if (filtered.length === 0) {
-        container.innerHTML = `
-          <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">
-            Este proveedor aún no tiene productos publicados en esta categoría.
-          </div>
-        `;
+        listEl.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500"><strong>${escapeHtml(sup ? sup.name : 'Este proveedor')}</strong> aún no tiene productos publicados en su catálogo.</div>`;
         return;
       }
 
-      container.innerHTML = filtered.map(prod => {
-        const variants = Array.isArray(prod.variants) && prod.variants.length > 0 ? prod.variants : ['Estándar'];
-        const activeVar = variants.includes(state.selectedVariants[prod.id]) ? state.selectedVariants[prod.id] : variants[0];
-        state.selectedVariants[prod.id] = activeVar;
-        const qty = state.cart[`${prod.id}::${activeVar}`] || 0;
-        const unitNet = prod.prices.base ?? prod.prices.partner ?? 0;
+      listEl.innerHTML = filtered.map(prod => {
+        const inStock = prod.inStock !== false;
+        const unitPrice = Number(prod.priceBase) || 0;
+        const activeVariant = state.selectedVariants[prod.id] || (prod.variants && prod.variants[0]) || 'Estándar';
+        const qty = state.cart[getCartKey(prod.id, activeVariant)] || 0;
+        const totalAllVariantsForProd = Object.entries(state.cart)
+          .filter(([k]) => k.startsWith(prod.id + '::'))
+          .reduce((s, [, v]) => s + v, 0);
 
-        const thumbHtml = renderAvatarHtml(
-          prod.imageUrl,
-          prod.emoji || '📦',
-          'w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0',
-          'w-12 h-12 rounded-xl bg-bone border border-slate-200 flex items-center justify-center text-xl shrink-0'
-        );
-
-        const variantButtons = variants.length > 1
-          ? `<div class="flex flex-wrap gap-1.5 mt-2">
-              ${variants.map(v => {
-                const isSel = v === activeVar;
-                const vQty = state.cart[`${prod.id}::${v}`] || 0;
-                return `
-                  <button
-                    type="button"
-                    data-action="variant"
-                    data-product-id="${escapeAttr(prod.id)}"
-                    data-variant="${escapeAttr(v)}"
-                    class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all ${
-                      isSel
-                        ? 'bg-[#132D46] text-white border-[#132D46]'
-                        : 'bg-bone text-slate-700 border-slate-200 hover:border-slate-300'
-                    }"
-                  >
-                    ${escapeHtml(v)}${vQty > 0 ? ` (${vQty})` : ''}
-                  </button>
-                `;
-              }).join('')}
-            </div>`
-          : '';
+        const safePhoto = safeImageUrl(prod.imageUrl);
+        const mediaHtml = safePhoto
+          ? `<img src="${escapeAttr(safePhoto)}" alt="${escapeAttr(prod.name)}" onerror="this.style.display='none';" class="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0 shadow-sm" />`
+          : `<div class="w-16 h-16 rounded-xl bg-bone border border-slate-200 flex items-center justify-center text-2xl shrink-0">📦</div>`;
 
         return `
-          <div class="bg-white rounded-2xl border ${qty > 0 ? 'border-[#01C38E] ring-1 ring-[#01C38E]/50' : 'border-slate-200'} p-3 shadow-sm">
-            <div class="flex items-start justify-between gap-2.5">
-              <div class="flex items-start gap-2.5 min-w-0">
-                ${thumbHtml}
-                <div class="min-w-0">
-                  <h4 class="text-sm font-extrabold text-espresso leading-tight">${escapeHtml(prod.name)}</h4>
-                  <p class="text-[11px] text-slate-500 line-clamp-2 mt-0.5">${escapeHtml(prod.subtitle)}</p>
-                  <div class="mt-1 flex items-center gap-1.5">
-                    <span class="text-sm font-extrabold text-espresso">${formatCLP(unitNet)}</span>
-                    <span class="text-[10px] font-semibold text-slate-500">+ IVA / ${escapeHtml(prod.unitLabel)}</span>
+          <div class="bg-white rounded-2xl border ${qty > 0 ? 'border-[#01C38E] ring-1 ring-[#01C38E]/30' : 'border-slate-200'} ${!inStock ? 'opacity-65' : ''} p-3.5 shadow-sm transition-all">
+            <div class="flex items-start gap-3">
+              ${mediaHtml}
+              <div class="flex-1 min-w-0">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <h4 class="text-sm font-extrabold text-espresso truncate">${escapeHtml(prod.name)}</h4>
+                      ${!inStock ? `<span class="text-[10px] font-bold bg-red-100 text-red-700 px-1.5 py-0.5 rounded-full">Sin Stock</span>` : ''}
+                      ${totalAllVariantsForProd > 0 && qty === 0 ? `<span class="text-[10px] font-bold bg-[#01C38E]/20 text-[#132D46] px-1.5 py-0.5 rounded-full">${totalAllVariantsForProd} en otra variante</span>` : ''}
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-2">${escapeHtml(prod.desc)}</p>
+                    <p class="text-[11px] font-semibold text-slate-400 mt-0.5">${escapeHtml(prod.unit)}</p>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <span class="text-sm font-extrabold text-espresso block">${formatCLP(unitPrice)}</span>
+                    <span class="text-[10px] text-slate-400 font-semibold">Neto / un.</span>
                   </div>
                 </div>
               </div>
-
-              <div class="flex items-center gap-1 bg-bone border border-slate-200 rounded-xl p-1 shrink-0">
-                <button
-                  type="button"
-                  data-action="qty"
-                  data-product-id="${escapeAttr(prod.id)}"
-                  data-delta="-1"
-                  aria-label="Restar"
-                  class="w-9 h-9 rounded-lg bg-white border border-slate-200 text-espresso hover:bg-slate-100 active:scale-95 font-extrabold text-lg flex items-center justify-center"
-                >
-                  −
-                </button>
-                <span class="w-7 text-center text-sm font-extrabold text-espresso">${qty}</span>
-                <button
-                  type="button"
-                  data-action="qty"
-                  data-product-id="${escapeAttr(prod.id)}"
-                  data-delta="1"
-                  aria-label="Sumar"
-                  class="w-9 h-9 rounded-lg bg-[#132D46] text-white hover:bg-espresso active:scale-95 font-extrabold text-lg flex items-center justify-center"
-                >
-                  +
-                </button>
-              </div>
             </div>
-            ${variantButtons}
+
+            <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2.5 border-t border-slate-100">
+              <div class="flex flex-wrap gap-1.5">
+                ${(prod.variants || ['Estándar']).map(v => {
+                  const selected = v === activeVariant;
+                  const vQty = state.cart[getCartKey(prod.id, v)] || 0;
+                  return `
+                    <button
+                      type="button"
+                      data-prod-id="${escapeAttr(prod.id)}"
+                      data-variant="${escapeAttr(v)}"
+                      class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                        selected
+                          ? 'bg-[#132D46] text-white'
+                          : 'bg-bone text-slate-600 hover:bg-slate-200'
+                      }"
+                    >
+                      ${escapeHtml(v)}${vQty > 0 ? ` (${vQty})` : ''}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              ${inStock ? `
+                <div class="flex items-center gap-1.5 bg-bone border border-slate-200 rounded-xl p-1">
+                  <button
+                    type="button"
+                    data-qty-prod-id="${escapeAttr(prod.id)}"
+                    data-qty-delta="-1"
+                    class="w-7 h-7 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-espresso font-extrabold text-sm flex items-center justify-center active:scale-95"
+                  >−</button>
+                  <span class="w-7 text-center text-xs font-extrabold text-espresso">${qty}</span>
+                  <button
+                    type="button"
+                    data-qty-prod-id="${escapeAttr(prod.id)}"
+                    data-qty-delta="1"
+                    class="w-7 h-7 rounded-lg bg-[#01C38E] hover:bg-[#00ab7c] text-espresso font-extrabold text-sm flex items-center justify-center active:scale-95"
+                  >+</button>
+                </div>
+              ` : `
+                <span class="text-[11px] font-bold text-red-700 bg-red-50 border border-red-200 px-2.5 py-1 rounded-lg">Agotado</span>
+              `}
+            </div>
           </div>
         `;
       }).join('');
     }
 
-    function getCartTotals() {
-      const client = getActiveClient();
-      if (!client) return { lines: [], net: 0, iva: 0, gross: 0, units: 0 };
-      const lines = [];
-      let net = 0;
-      let units = 0;
-
+    function getCartItemsArray() {
+      const result = [];
       Object.entries(state.cart).forEach(([key, qty]) => {
         if (qty <= 0) return;
-        const sepIdx = key.indexOf('::');
-        const productId = sepIdx >= 0 ? key.slice(0, sepIdx) : key;
-        const variant = sepIdx >= 0 ? key.slice(sepIdx + 2) : 'Estándar';
+        const [productId, variant] = key.split('::');
         const prod = PRODUCTS.find(p => p.id === productId);
         if (!prod) return;
-        const unitPriceNet = prod.prices.base ?? prod.prices.partner ?? 0;
-        net += unitPriceNet * qty;
-        units += qty;
-        lines.push({
-          productId,
+        result.push({
+          productId: prod.id,
+          name: prod.name,
+          category: prod.category,
           variant,
-          qty
+          unit: prod.unit,
+          kgPerUnit: Number(prod.kgPerUnit) || 0,
+          qty,
+          unitPriceNet: Number(prod.priceBase) || 0,
+          invoiced: false
         });
       });
-
-      const iva = Math.round(net * 0.19);
-      const gross = net + iva;
-      return { lines, net, iva, gross, units };
+      return result;
     }
 
     function updateDrawerTotals() {
-      const { net, iva, gross, units } = getCartTotals();
+      const items = getCartItemsArray();
+      const net = items.reduce((s, i) => s + i.unitPriceNet * i.qty, 0);
+      const iva = Math.round(net * 0.19);
+      const gross = net + iva;
+      const totalUnits = items.reduce((s, i) => s + i.qty, 0);
+
       document.getElementById('drawer-net').textContent = formatCLP(net);
       document.getElementById('drawer-iva').textContent = formatCLP(iva);
       document.getElementById('drawer-gross').textContent = formatCLP(gross);
-      document.getElementById('drawer-total-units').textContent = units;
+      document.getElementById('drawer-total-units').textContent = totalUnits;
 
       const btn = document.getElementById('btn-submit-order');
-      if (units > 0) {
+      if (totalUnits > 0) {
         btn.disabled = false;
-        btn.className = 'w-full py-3.5 rounded-2xl font-extrabold text-sm transition-all flex items-center justify-center gap-2 bg-[#01C38E] hover:bg-[#00ab7c] active:scale-[0.99] text-espresso shadow-lg cursor-pointer';
+        btn.className = 'w-full py-3.5 rounded-2xl font-extrabold text-sm transition-all flex items-center justify-center gap-2 bg-[#01C38E] hover:bg-[#00ab7c] active:scale-[0.99] text-espresso shadow-md cursor-pointer';
       } else {
         btn.disabled = true;
         btn.className = 'w-full py-3.5 rounded-2xl font-extrabold text-sm transition-all flex items-center justify-center gap-2 bg-slate-200 text-slate-400 cursor-not-allowed';
@@ -4702,69 +4848,94 @@
     }
 
     async function submitOrderToChatAndSupplier() {
-      const client = getActiveClient();
-      const sup = getActiveSupplier();
-      if (!client || !sup) {
-        showToast('⚠️ Debes iniciar sesión en tu local para enviar pedidos');
-        returnToRoleGate();
-        return;
-      }
-      const { lines, units } = getCartTotals();
-      if (units === 0) return;
+      const items = getCartItemsArray();
+      if (items.length === 0) return;
 
-      const note = document.getElementById('drawer-order-note').value.trim();
       const btn = document.getElementById('btn-submit-order');
       btn.disabled = true;
 
+      const sup = getActiveSupplier();
+      const client = getActiveClient();
+      if (!sup || !client) { btn.disabled = false; return; }
+      const note = document.getElementById('drawer-order-note').value.trim();
+      const nowTime = getCurrentTime();
+      const nowDate = getCurrentDateCL();
+      const createdAtNow = Date.now();
+      const nextNum = Math.floor(100 + Math.random() * 899);
+      const newOrderId = `ORD-${String(createdAtNow).slice(-5)}${nextNum}`;
+      const chatMsgId = generateClientMsgId();
+
+      const newOrder = {
+        id: newOrderId,
+        supplierId: sup.id,
+        date: nowDate,
+        createdAt: createdAtNow,
+        time: nowTime,
+        clientId: client.id,
+        note,
+        items
+      };
+
+      orders.unshift(newOrder);
+      if (!chatThreads[client.id]) chatThreads[client.id] = [];
+      chatThreads[client.id].push({
+        id: chatMsgId,
+        supplierId: sup.id,
+        sender: 'buyer',
+        type: 'order',
+        orderId: newOrderId,
+        time: nowTime,
+        date: nowDate,
+        createdAt: createdAtNow,
+        pending: true,
+        readAt: null,
+        isRead: false
+      });
+
+      const orderSummary = {
+        supplierId: sup.id,
+        lastMessageId: chatMsgId,
+        lastMessageSender: 'buyer',
+        lastMessageType: 'order',
+        lastMessageText: '',
+        lastOrderId: newOrderId,
+        lastMessageTime: nowTime,
+        lastMessageDate: nowDate,
+        lastMessageCreatedAt: createdAtNow,
+        lastMessageReadAt: null,
+        unreadCount: 0
+      };
+      buyerInboxBySupplier[sup.id] = orderSummary;
+      saveBuyerThreadSummaryCache(client.id, sup.id, orderSummary);
+
+      state.cart = {};
+      document.getElementById('drawer-order-note').value = '';
+      closeOrderDrawer();
+      shouldScrollChatToBottom = true;
+      renderBuyerChatThread();
+
       try {
-        const res = await apiPost('/api/orders', {
-          supplierId: sup.id,
-          clientId: client.id,
-          date: getCurrentDateCL(),
-          time: getCurrentTime(),
-          note,
-          items: lines
-        });
-
-        state.cart = {};
-        document.getElementById('drawer-order-note').value = '';
-        pendingUnreadDivider = { key: '', count: 0, firstMessageId: '' };
-        shouldScrollChatToBottom = true;
-        closeOrderDrawer();
-        updateDrawerTotals();
-        await syncFromCloudflareD1(true);
-        showToast(`✓ Pedido ${res.orderId} enviado al proveedor`);
+        await apiPost('/api/orders', { order: newOrder, chatMsgId });
+        const localMsg = (chatThreads[client.id] || []).find(m => m.id === chatMsgId);
+        if (localMsg) localMsg.pending = false;
+        setDbBadge('D1 Seguro', true);
+        showToast(`✓ Pedido ${newOrderId} enviado a ${sup.name}`);
+        await syncFromCloudflareD1(true, false);
       } catch (err) {
-        btn.disabled = false;
-        showToast(`⚠️ Error enviando pedido: ${err.message}`);
-      }
-    }
-
-    function renderBuyerView() {
-      const dirEl = document.getElementById('buyer-suppliers-directory');
-      const chatEl = document.getElementById('buyer-chat-container');
-
-      if (state.buyerViewMode === 'directory') {
-        dirEl.classList.remove('hidden');
-        chatEl.classList.add('hidden');
-        renderBuyerSuppliersDirectory();
-      } else {
-        dirEl.classList.add('hidden');
-        chatEl.classList.remove('hidden');
+        orders = orders.filter(o => o.id !== newOrderId);
+        chatThreads[client.id] = (chatThreads[client.id] || []).filter(m => m.id !== chatMsgId);
         renderBuyerChatThread();
+        showToast(`⚠️ Error guardando pedido en D1: ${err.message}`);
+      } finally {
+        btn.disabled = false;
       }
     }
 
     // =====================================================================
-    // VISTA PROVEEDOR
+    // RENDERIZADO: VISTA PROVEEDOR
     // =====================================================================
-    function switchSupplierTab(tab) {
+    async function switchSupplierTab(tab) {
       state.supplierTab = tab;
-      pendingUnreadDivider = { key: '', count: 0, firstMessageId: '' };
-      if (tab !== 'chat') {
-        // Al salir de la pestaña chat, limpiamos la selección para no marcar leídos en segundo plano
-        state.supplierChatClientId = '';
-      }
       ['orders', 'spreadsheet', 'chat'].forEach(t => {
         const panel = document.getElementById(`sup-panel-${t}`);
         const btn = document.getElementById(`sup-tab-btn-${t}`);
@@ -4776,368 +4947,343 @@
           btn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100 flex items-center gap-2';
         }
       });
-      renderSupplierView();
+
+      if (tab === 'chat') {
+        shouldScrollChatToBottom = true;
+        renderSupplierChatTab();
+        if (state.supplierChatClientId) {
+          await syncFromCloudflareD1(true, false);
+        }
+      } else {
+        pendingUnreadDivider = { key: '', count: 0, firstMessageId: '' };
+        renderSupplierView();
+      }
     }
 
-    function updateSupplierKPIs() {
-      const sup = getActiveSupplier();
-      if (sup) {
-        document.getElementById('supplier-header-name').textContent = sup.name;
-        document.getElementById('supplier-base-slug').textContent = `takeorder.cl/${sup.slug}/...`;
-        document.getElementById('supplier-header-subtitle').textContent =
-          `${sup.category || 'Control operativo'} · Chequeo de facturas SII y planilla automática lista para Excel.`;
-      }
+    function setSupplierChatSearch(query) {
+      state.supplierChatSearchQuery = query;
+      renderSupplierChatTab();
+    }
 
+    function renderSupplierView() {
+      updateSupplierBrandingUI();
+      updateTopBadges();
+
+      let totalItems = 0;
+      let invoicedItems = 0;
       let totalKg = 0;
-      let totalUnits = 0;
-      let totalLines = 0;
-      let invoicedLines = 0;
-      let totalGross = 0;
+      let totalNet = 0;
 
       orders.forEach(o => {
-        o.items.forEach(i => {
-          totalKg += (i.kgWeight || 0) * i.qty;
-          totalUnits += i.qty;
-          totalLines += 1;
-          if (i.invoiced) invoicedLines += 1;
-          const net = i.unitPriceNet * i.qty;
-          totalGross += net + Math.round(net * 0.19);
+        (o.items || []).forEach(i => {
+          totalItems++;
+          if (i.invoiced) invoicedItems++;
+          totalKg += (Number(i.kgPerUnit) || 0) * (Number(i.qty) || 0);
+          totalNet += (Number(i.unitPriceNet) || 0) * (Number(i.qty) || 0);
         });
       });
 
+      const totalGross = totalNet + Math.round(totalNet * 0.19);
       document.getElementById('kpi-orders').textContent = orders.length;
-      document.getElementById('kpi-kg').textContent = totalKg > 0 ? `${Math.round(totalKg * 10) / 10} kg` : `${totalUnits} un.`;
-      document.getElementById('kpi-invoiced').textContent = `${invoicedLines}/${totalLines}`;
+      document.getElementById('kpi-kg').textContent = `${Math.round(totalKg * 10) / 10} kg`;
+      document.getElementById('kpi-invoiced').textContent = `${invoicedItems}/${totalItems}`;
       document.getElementById('kpi-gross').textContent = formatCLP(totalGross);
+
+      renderConsolidatedProduction();
+      renderSupplierOrdersList();
+      renderSpreadsheetTable();
+      renderSupplierChatTab();
     }
 
-    async function toggleItemInvoiced(orderId, lineId) {
-      const order = orders.find(o => o.id === orderId);
-      if (!order) return;
-      const item = order.items.find(i => i.lineId === lineId);
-      if (!item) return;
-
-      const prevState = item.invoiced;
-      const nextState = !prevState;
-      item.invoiced = nextState;
-      renderSupplierView();
-
-      try {
-        await apiPost('/api/orders/invoice', {
-          orderId,
-          lineId,
-          invoiced: nextState
-        });
-        showToast(nextState ? `✓ Factura SII guardada: ${item.name}` : `Factura desmarcada: ${item.name}`);
-      } catch (err) {
-        item.invoiced = prevState;
-        renderSupplierView();
-        showToast(`⚠️ Error actualizando factura: ${err.message}`);
-      }
-    }
-
-    async function toggleAllOrderItemsInvoiced(orderId) {
-      const order = orders.find(o => o.id === orderId);
-      if (!order) return;
-      const snapshot = order.items.map(i => i.invoiced);
-      const nextState = !order.items.every(i => i.invoiced);
-      order.items.forEach(i => { i.invoiced = nextState; });
-      renderSupplierView();
-
-      try {
-        await apiPost('/api/orders/invoice', {
-          orderId,
-          invoiced: nextState
-        });
-        showToast(nextState ? `✓ Todos los productos de ${orderId} facturados` : `Facturas de ${orderId} marcadas como pendientes`);
-      } catch (err) {
-        order.items.forEach((i, idx) => { i.invoiced = snapshot[idx]; });
-        renderSupplierView();
-        showToast(`⚠️ Error actualizando facturas: ${err.message}`);
-      }
-    }
-
-    function renderOrdersAndInvoicingTab() {
-      const map = new Map();
-      orders.forEach(o => {
-        o.items.forEach(i => {
-          const key = `${i.productId}::${i.variant}`;
-          if (!map.has(key)) {
-            map.set(key, {
-              name: i.name,
-              variant: i.variant,
-              unitLabel: i.unitLabel,
-              kgWeight: i.kgWeight,
-              totalQty: 0
-            });
-          }
-          map.get(key).totalQty += i.qty;
+    function renderConsolidatedProduction() {
+      const grouped = {};
+      orders.forEach(order => {
+        (order.items || []).forEach(item => {
+          const key = `${item.name} · ${item.variant}`;
+          if (!grouped[key]) grouped[key] = { name: item.name, variant: item.variant, unit: item.unit, totalQty: 0, totalKg: 0 };
+          grouped[key].totalQty += Number(item.qty) || 0;
+          grouped[key].totalKg += (Number(item.kgPerUnit) || 0) * (Number(item.qty) || 0);
         });
       });
 
-      const prodGrid = document.getElementById('consolidated-production-grid');
-      prodGrid.innerHTML = map.size === 0
-        ? `<div class="col-span-full bg-bone border border-slate-200 rounded-xl p-5 text-center text-xs text-slate-500">Aún no hay pedidos recibidos para esta empresa proveedora.</div>`
-        : Array.from(map.values()).map(row => `
+      const entries = Object.values(grouped).sort((a, b) => b.totalQty - a.totalQty);
+      const grid = document.getElementById('consolidated-production-grid');
+      grid.innerHTML = entries.length === 0
+        ? `<div class="col-span-full text-xs text-slate-500 py-4 text-center">No hay pedidos activos para este proveedor todavía.</div>`
+        : entries.map(entry => `
             <div class="bg-bone border border-slate-200/90 rounded-xl p-3 flex items-center justify-between gap-2">
               <div class="min-w-0">
-                <p class="text-xs sm:text-sm font-extrabold text-espresso truncate">${escapeHtml(row.name)}</p>
-                <span class="inline-block mt-1 px-2 py-0.5 rounded bg-[#132D46] text-white text-[10px] font-bold">
-                  ${escapeHtml(row.variant)}
-                </span>
+                <span class="text-xs font-extrabold text-espresso block truncate">${escapeHtml(entry.name)}</span>
+                <span class="text-[11px] text-slate-500">${escapeHtml(entry.variant)} · ${escapeHtml(entry.unit)}</span>
               </div>
               <div class="text-right shrink-0">
-                <span class="text-base sm:text-lg font-extrabold text-[#132D46] block leading-none">
-                  ${row.totalQty} <span class="text-xs font-bold text-slate-600">un.</span>
-                </span>
-                <span class="text-[11px] text-slate-500">
-                  ${row.kgWeight > 0 ? `${Math.round(row.totalQty * row.kgWeight * 10) / 10} kg total` : escapeHtml(row.unitLabel)}
-                </span>
+                <span class="text-base font-extrabold text-[#132D46] block">${entry.totalQty} un.</span>
+                ${entry.totalKg > 0 ? `<span class="text-[10px] font-bold text-[#01966d]">${Math.round(entry.totalKg * 10) / 10} kg</span>` : ''}
               </div>
             </div>
           `).join('');
-
-      const listEl = document.getElementById('supplier-orders-list');
-      listEl.innerHTML = orders.length === 0
-        ? `<div class="bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">Cuando un cliente envíe un pedido a tu empresa, aparecerá aquí con su control de facturas SII.</div>`
-        : orders.map(order => {
-            const invoicedCount = order.items.filter(i => i.invoiced).length;
-            const totalCount = order.items.length;
-            const allInvoiced = invoicedCount === totalCount;
-            const orderNet = order.items.reduce((s, i) => s + i.unitPriceNet * i.qty, 0);
-            const orderGross = orderNet + Math.round(orderNet * 0.19);
-
-            return `
-              <div class="bg-white rounded-2xl border ${allInvoiced ? 'border-[#01C38E]' : 'border-slate-200'} shadow-sm overflow-hidden">
-                <div class="bg-slate-50/90 px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <span class="px-2.5 py-0.5 rounded-md bg-[#132D46] text-white text-xs font-extrabold">${escapeHtml(order.id)}</span>
-                    <h3 class="text-sm sm:text-base font-extrabold text-espresso">${escapeHtml(order.clientName)}</h3>
-                    <span class="text-xs text-slate-500">· ${escapeHtml(order.commune)} · ${escapeHtml(order.time)} hrs</span>
-                  </div>
-
-                  <div class="flex items-center gap-2.5">
-                    <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${
-                      allInvoiced
-                        ? 'bg-[#01C38E]/20 text-[#132D46] border border-[#01C38E]'
-                        : 'bg-slate-200 text-slate-700 border border-slate-300'
-                    }">
-                      ${allInvoiced ? '✓' : '⏳'} ${invoicedCount}/${totalCount} productos facturados
-                    </span>
-
-                    <button
-                      type="button"
-                      data-toggle-all-order="${escapeAttr(order.id)}"
-                      class="px-3 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-bold text-[#132D46] transition-all"
-                    >
-                      ${allInvoiced ? 'Desmarcar todo' : 'Marcar todo facturado'}
-                    </button>
-                  </div>
-                </div>
-
-                <div class="divide-y divide-slate-100">
-                  ${order.items.map(item => {
-                    const subNet = item.unitPriceNet * item.qty;
-                    return `
-                      <div class="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${item.invoiced ? 'bg-[#01C38E]/10' : 'bg-white'} transition-colors">
-                        <div class="flex items-start sm:items-center gap-3">
-                          <span class="w-8 h-8 rounded-lg bg-bone border border-slate-200 flex items-center justify-center text-xs font-extrabold text-[#132D46] shrink-0">
-                            ${Number(item.qty) || 0}x
-                          </span>
-                          <div>
-                            <div class="flex flex-wrap items-center gap-1.5">
-                              <span class="text-sm font-extrabold text-espresso">${escapeHtml(item.name)}</span>
-                              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-semibold">${escapeHtml(item.variant)}</span>
-                            </div>
-                            <p class="text-xs text-slate-500 mt-0.5">
-                              ${escapeHtml(item.unitLabel)} · Unitario Neto: ${formatCLP(item.unitPriceNet)} · Subtotal Neto: <strong class="text-espresso">${formatCLP(subNet)}</strong>
-                            </p>
-                          </div>
-                        </div>
-
-                        <label
-                          class="flex items-center gap-2.5 px-3 py-2 rounded-xl border cursor-pointer select-none self-start sm:self-center transition-all ${
-                            item.invoiced
-                              ? 'bg-[#01C38E]/15 border-[#01C38E] text-[#132D46]'
-                              : 'bg-bone border-slate-300 hover:border-[#01C38E] text-slate-700'
-                          }"
-                        >
-                          <input
-                            type="checkbox"
-                            class="invoice-checkbox"
-                            data-order-id="${escapeAttr(order.id)}"
-                            data-line-id="${escapeAttr(item.lineId)}"
-                            ${item.invoiced ? 'checked' : ''}
-                          />
-                          <span class="text-xs font-extrabold">Factura emitida</span>
-                        </label>
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
-
-                <div class="bg-bone px-4 py-2.5 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span class="text-slate-600">${order.note ? `📝 <strong>Nota:</strong> ${escapeHtml(order.note)}` : 'Sin observaciones'}</span>
-                  <span class="font-extrabold text-[#132D46]">Total Pedido Bruto: ${formatCLP(orderGross)}</span>
-                </div>
-              </div>
-            `;
-          }).join('');
     }
 
-    // PESTAÑA 2: PLANILLA AUTOMÁTICA (EXCEL)
-    function getFlatSpreadsheetRows() {
+    function renderSupplierOrdersList() {
+      const container = document.getElementById('supplier-orders-list');
+      const sup = getActiveSupplier();
+      if (orders.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs sm:text-sm text-slate-500"><strong>${escapeHtml(sup ? sup.name : 'Este proveedor')}</strong> aún no ha recibido pedidos.</div>`;
+        return;
+      }
+
+      container.innerHTML = orders.map(order => {
+        const client = CLIENTS[order.clientId] || { name: order.clientId, rut: '', address: '', contact: '' };
+        const net = (order.items || []).reduce((s, i) => s + i.unitPriceNet * i.qty, 0);
+        const iva = Math.round(net * 0.19);
+        const gross = net + iva;
+        const invoicedCount = (order.items || []).filter(i => i.invoiced).length;
+        const allInvoiced = (order.items || []).length > 0 && invoicedCount === order.items.length;
+
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="bg-slate-50 px-4 py-3 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm font-extrabold text-espresso">${escapeHtml(client.name)}</span>
+                  <span class="text-[11px] font-mono bg-white border border-slate-200 px-2 py-0.5 rounded-md text-slate-600">${escapeHtml(order.id)}</span>
+                  <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${allInvoiced ? 'bg-[#01C38E]/20 text-[#132D46] border border-[#01C38E]/40' : 'bg-slate-200/80 text-slate-700'}">
+                    ${allInvoiced ? '✓ Pedido Facturado' : `Pendiente (${invoicedCount}/${order.items.length} ítems)`}
+                  </span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">
+                  RUT ${escapeHtml(client.rut || 'S/R')} · ${escapeHtml(client.address || '')}${client.commune ? `, ${escapeHtml(client.commune)}` : ''} · Recibido ${escapeHtml(order.date)} a las ${escapeHtml(order.time)}
+                </p>
+              </div>
+              <div class="flex items-center gap-2 self-start sm:self-center">
+                <button
+                  type="button"
+                  data-mark-order-id="${escapeAttr(order.id)}"
+                  class="px-3 py-1.5 rounded-lg bg-white hover:bg-[#01C38E]/15 border border-slate-300 text-xs font-bold text-[#132D46] transition-all"
+                >
+                  ${allInvoiced ? 'Desmarcar todo' : '✓ Marcar todo facturado'}
+                </button>
+              </div>
+            </div>
+
+            ${order.note ? `<div class="bg-bone px-4 py-2 border-b border-slate-200 text-xs text-slate-700"><strong>Nota cliente:</strong> ${escapeHtml(order.note)}</div>` : ''}
+
+            <div class="divide-y divide-slate-100">
+              ${(order.items || []).map((item, idx) => {
+                const lineNet = item.unitPriceNet * item.qty;
+                return `
+                  <div class="px-4 py-3 flex items-center justify-between gap-3 transition-colors ${item.invoiced ? 'bg-[#01C38E]/[0.07]' : 'hover:bg-slate-50'}">
+                    <label class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        class="invoice-checkbox"
+                        data-invoice-order-id="${escapeAttr(order.id)}"
+                        data-invoice-item-idx="${idx}"
+                        ${item.invoiced ? 'checked' : ''}
+                      />
+                      <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <span class="text-xs sm:text-sm font-bold text-espresso ${item.invoiced ? 'line-through decoration-[#01C38E]/70 text-slate-500' : ''}">
+                            ${Number(item.qty) || 0}× ${escapeHtml(item.name)}
+                          </span>
+                          <span class="text-[11px] bg-bone text-slate-700 px-2 py-0.5 rounded font-semibold">${escapeHtml(item.variant)}</span>
+                          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${item.invoiced ? 'bg-[#01C38E] text-espresso' : 'bg-slate-200 text-slate-600'}">
+                            ${item.invoiced ? 'Facturado ✓' : 'Pendiente SII'}
+                          </span>
+                        </div>
+                        <span class="text-[11px] text-slate-500 block mt-0.5">${escapeHtml(item.unit)} · ${formatCLP(item.unitPriceNet)} neto c/u</span>
+                      </div>
+                    </label>
+                    <div class="text-right shrink-0">
+                      <span class="text-xs sm:text-sm font-extrabold text-espresso block">${formatCLP(lineNet)}</span>
+                      <span class="text-[10px] text-slate-400">Neto</span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="bg-bone px-4 py-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="text-slate-600">Neto: <strong>${formatCLP(net)}</strong> · IVA (19%): <strong>${formatCLP(iva)}</strong></span>
+              <span class="text-sm font-extrabold text-[#132D46]">Total Bruto: ${formatCLP(gross)}</span>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function toggleOrderItemInvoiced(orderId, itemIndex, checked) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order || !order.items[itemIndex]) return;
+      const prev = order.items[itemIndex].invoiced;
+      order.items[itemIndex].invoiced = checked;
+      renderSupplierView();
+
+      try {
+        await apiPost('/api/orders/invoice-item', { orderId, itemIndex, invoiced: checked });
+        setDbBadge('D1 Seguro', true);
+      } catch (err) {
+        order.items[itemIndex].invoiced = prev;
+        renderSupplierView();
+        showToast(`⚠️ Error guardando estado SII: ${err.message}`);
+      }
+    }
+
+    async function markAllItemsInOrder(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+      const allCurrentlyChecked = order.items.every(i => i.invoiced);
+      const nextVal = !allCurrentlyChecked;
+      order.items.forEach(i => { i.invoiced = nextVal; });
+      renderSupplierView();
+
+      try {
+        await apiPost('/api/orders/invoice-all', { orderId, invoiced: nextVal });
+        setDbBadge('D1 Seguro', true);
+        showToast(nextVal ? `✓ Todo ${orderId} marcado como Facturado` : `Pedido ${orderId} marcado como Pendiente`);
+      } catch (err) {
+        order.items.forEach(i => { i.invoiced = allCurrentlyChecked; });
+        renderSupplierView();
+        showToast(`⚠️ Error actualizando pedido en D1: ${err.message}`);
+      }
+    }
+
+    function getSpreadsheetRows() {
       const rows = [];
       orders.forEach(order => {
-        order.items.forEach(item => {
+        const client = CLIENTS[order.clientId] || { name: order.clientId };
+        (order.items || []).forEach(item => {
           const subtotalNet = item.unitPriceNet * item.qty;
           const iva = Math.round(subtotalNet * 0.19);
+          const totalGross = subtotalNet + iva;
           rows.push({
             date: order.date,
-            orderId: order.id,
-            clientName: order.clientName,
+            clientName: client.name,
             productName: item.name,
             variant: item.variant,
             qty: item.qty,
             unitPriceNet: item.unitPriceNet,
             subtotalNet,
             iva,
-            totalGross: subtotalNet + iva,
-            invoiced: item.invoiced,
-            invoiceStatusText: item.invoiced ? 'Emitida' : 'Pendiente'
+            totalGross,
+            status: item.invoiced ? 'Facturado' : 'Pendiente'
           });
         });
       });
       return rows;
     }
 
-    function renderSpreadsheetTab() {
-      const rows = getFlatSpreadsheetRows();
+    function renderSpreadsheetTable() {
+      const rows = getSpreadsheetRows();
       const tbody = document.getElementById('spreadsheet-table-body');
       const tfoot = document.getElementById('spreadsheet-table-foot');
 
-      let sumNet = 0;
-      let sumIva = 0;
-      let sumGross = 0;
-
-      tbody.innerHTML = rows.map(r => {
-        sumNet += r.subtotalNet;
-        sumIva += r.iva;
-        sumGross += r.totalGross;
-
-        return `
-          <tr class="hover:bg-bone/80 transition-colors">
-            <td class="py-2.5 px-3 whitespace-nowrap text-slate-600">${escapeHtml(r.date)}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap font-bold text-espresso">${escapeHtml(r.clientName)}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap font-semibold text-espresso">${escapeHtml(r.productName)}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap text-slate-600">${escapeHtml(r.variant)}</td>
-            <td class="py-2.5 px-3 text-right font-bold text-espresso">${Number(r.qty) || 0}</td>
-            <td class="py-2.5 px-3 text-right text-slate-700">${formatCLP(r.unitPriceNet)}</td>
-            <td class="py-2.5 px-3 text-right font-semibold text-espresso">${formatCLP(r.subtotalNet)}</td>
-            <td class="py-2.5 px-3 text-right text-slate-600">${formatCLP(r.iva)}</td>
-            <td class="py-2.5 px-3 text-right font-extrabold text-[#132D46]">${formatCLP(r.totalGross)}</td>
-            <td class="py-2.5 px-3 text-center whitespace-nowrap">
-              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${
-                r.invoiced
-                  ? 'bg-[#01C38E]/20 text-[#132D46] border border-[#01C38E]'
-                  : 'bg-slate-100 text-slate-700 border border-slate-300'
-              }">
-                ${r.invoiced ? '✓ Emitida' : 'Pendiente'}
-              </span>
-            </td>
-          </tr>
-        `;
-      }).join('');
+      let sumNet = 0; let sumIva = 0; let sumGross = 0; let sumQty = 0;
+      tbody.innerHTML = rows.length === 0
+        ? `<tr><td colspan="10" class="py-8 text-center text-slate-500">Sin registros en la planilla para este proveedor aún.</td></tr>`
+        : rows.map(r => {
+            sumQty += r.qty; sumNet += r.subtotalNet; sumIva += r.iva; sumGross += r.totalGross;
+            return `
+              <tr class="hover:bg-slate-50 transition-colors">
+                <td class="py-2.5 px-3 whitespace-nowrap text-slate-600">${escapeHtml(r.date)}</td>
+                <td class="py-2.5 px-3 whitespace-nowrap font-bold text-espresso">${escapeHtml(r.clientName)}</td>
+                <td class="py-2.5 px-3 whitespace-nowrap font-medium text-slate-800">${escapeHtml(r.productName)}</td>
+                <td class="py-2.5 px-3 whitespace-nowrap text-slate-600">${escapeHtml(r.variant)}</td>
+                <td class="py-2.5 px-3 text-right font-bold text-espresso">${r.qty}</td>
+                <td class="py-2.5 px-3 text-right text-slate-600 whitespace-nowrap">${formatCLP(r.unitPriceNet)}</td>
+                <td class="py-2.5 px-3 text-right font-semibold text-espresso whitespace-nowrap">${formatCLP(r.subtotalNet)}</td>
+                <td class="py-2.5 px-3 text-right text-slate-600 whitespace-nowrap">${formatCLP(r.iva)}</td>
+                <td class="py-2.5 px-3 text-right font-extrabold text-[#132D46] whitespace-nowrap">${formatCLP(r.totalGross)}</td>
+                <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                    r.status === 'Facturado' ? 'bg-[#01C38E]/20 text-[#132D46]' : 'bg-slate-200 text-slate-700'
+                  }">${escapeHtml(r.status)}</span>
+                </td>
+              </tr>
+            `;
+          }).join('');
 
       tfoot.innerHTML = `
         <tr>
-          <td colspan="6" class="py-3 px-3 text-right uppercase text-[11px] tracking-wider text-slate-600">Totales Planilla (${rows.length} líneas):</td>
-          <td class="py-3 px-3 text-right">${formatCLP(sumNet)}</td>
-          <td class="py-3 px-3 text-right">${formatCLP(sumIva)}</td>
-          <td class="py-3 px-3 text-right text-[#132D46] text-sm">${formatCLP(sumGross)}</td>
-          <td class="py-3 px-3 text-center text-[11px] text-[#01966d]">
-            ${rows.filter(r => r.invoiced).length}/${rows.length} Emitidas
-          </td>
+          <td colspan="4" class="py-3 px-3 text-right uppercase text-[11px] tracking-wider text-slate-600">Totales Planilla</td>
+          <td class="py-3 px-3 text-right">${sumQty}</td>
+          <td class="py-3 px-3"></td>
+          <td class="py-3 px-3 text-right whitespace-nowrap">${formatCLP(sumNet)}</td>
+          <td class="py-3 px-3 text-right whitespace-nowrap">${formatCLP(sumIva)}</td>
+          <td class="py-3 px-3 text-right text-[#132D46] whitespace-nowrap">${formatCLP(sumGross)}</td>
+          <td class="py-3 px-3 text-center text-[11px] text-slate-600">${rows.filter(x => x.status === 'Facturado').length}/${rows.length} OK</td>
         </tr>
       `;
     }
 
     function downloadExcelCSV() {
       const sup = getActiveSupplier();
-      const rows = getFlatSpreadsheetRows();
-      const headers = [
-        'Fecha',
-        'Pedido',
-        'Cliente',
-        'Producto',
-        'Variante',
-        'Cantidad',
-        'Precio Unitario Neto (CLP)',
-        'Subtotal Neto (CLP)',
-        'IVA 19% (CLP)',
-        'Total Bruto (CLP)',
-        'Estado Factura SII'
+      if (!sup) return;
+      const rows = getSpreadsheetRows();
+      const headers = ['Fecha','Cliente','Producto','Variante','Cantidad','Precio Unitario Neto','Subtotal Neto','IVA (19%)','Total Bruto','Estado Factura'];
+      const csvLines = [
+        headers.map(csvSafeCell).join(';'),
+        ...rows.map(r => [
+          r.date, r.clientName, r.productName, r.variant,
+          r.qty, r.unitPriceNet, r.subtotalNet, r.iva, r.totalGross, r.status
+        ].map(csvSafeCell).join(';'))
       ];
-
-      const csvLines = [headers.join(';')];
-      rows.forEach(r => {
-        csvLines.push([
-          csvSafeCell(r.date),
-          csvSafeCell(r.orderId),
-          csvSafeCell(r.clientName),
-          csvSafeCell(r.productName),
-          csvSafeCell(r.variant),
-          Number(r.qty) || 0,
-          Number(r.unitPriceNet) || 0,
-          Number(r.subtotalNet) || 0,
-          Number(r.iva) || 0,
-          Number(r.totalGross) || 0,
-          csvSafeCell(r.invoiceStatusText)
-        ].join(';'));
-      });
-
       const csvContent = '\uFEFF' + csvLines.join('\r\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      const safeName = (sup ? sup.slug : 'takeorder').replace(/[^a-z0-9-_]/gi, '_');
       a.href = url;
-      a.download = `Planilla_Pedidos_${safeName}_${getCurrentDateCL()}.csv`;
+      a.download = `planilla_${(sup.slug || 'proveedor')}_${getCurrentDateCL()}.csv`;
       document.body.appendChild(a);
       a.click();
-      a.remove();
+      document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('✓ Planilla CSV descargada (lista para abrir en Excel)');
+      showToast(`✓ Planilla CSV descargada para ${sup.name}`);
+    }
+
+    function buildAutoDispatchText() {
+      const sup = getActiveSupplier();
+      if (!sup) return '';
+      const rows = getSpreadsheetRows();
+      const grouped = {};
+      let totalNet = 0;
+      rows.forEach(r => {
+        totalNet += r.subtotalNet;
+        const key = `${r.productName} (${r.variant})`;
+        grouped[key] = (grouped[key] || 0) + r.qty;
+      });
+      const totalIva = Math.round(totalNet * 0.19);
+      const totalGross = totalNet + totalIva;
+      const invoicedCount = rows.filter(r => r.status === 'Facturado').length;
+      const lines = Object.entries(grouped).map(([k, v]) => `• ${k}: ${v} un.`).join('\n');
+
+      return [
+        `Asunto: Cierre Diario de Pedidos – ${sup.name} (${getCurrentDateCL()})`,
+        ``,
+        `Hola equipo de ${sup.name},`,
+        `Adjunto la planilla Excel automática (.CSV) con el detalle completo para facturación en el SII y despacho:`,
+        ``,
+        `📦 RESUMEN CONSOLIDADO`,
+        lines || '• Sin pedidos aún',
+        ``,
+        `💰 TOTALES`,
+        `• Pedidos recibidos: ${orders.length}`,
+        `• Subtotal Neto: ${formatCLP(totalNet)}`,
+        `• IVA (19%): ${formatCLP(totalIva)}`,
+        `• Total Bruto: ${formatCLP(totalGross)}`,
+        `• Estado Facturación SII: ${invoicedCount} de ${rows.length} ítems facturados`,
+        ``,
+        `— Enviado automáticamente por TakeOrder B2B`
+      ].join('\n');
     }
 
     function openAutoDispatchPreview() {
       const sup = getActiveSupplier();
       if (!sup) return;
-      const rows = getFlatSpreadsheetRows();
-      const totalGross = rows.reduce((s, r) => s + r.totalGross, 0);
-      const pendingCount = rows.filter(r => !r.invoiced).length;
-
-      document.getElementById('auto-dispatch-cutoff-badge').textContent = `Automatización Cierre ${sup.cutOffHour || '18:00'} hrs`;
+      document.getElementById('auto-dispatch-cutoff-badge').textContent = `Automatización ${sup.cutOffHour || '18:00'} hrs`;
       document.getElementById('auto-dispatch-supplier-name').textContent = sup.name;
-      document.getElementById('auto-dispatch-recipient').innerHTML =
-        `<strong>Para:</strong> ${escapeHtml(sup.email || '')} · WhatsApp ${escapeHtml(sup.whatsappPhone || 'Sin definir')}`;
-
-      const summaryLines = rows.map(r =>
-        `• [${r.invoiceStatusText.toUpperCase()}] ${r.clientName}: ${r.qty}x ${r.productName} (${r.variant}) -> ${formatCLP(r.totalGross)}`
-      ).join('\n');
-
-      const previewText =
-`REPORTE AUTOMÁTICO DIARIO · ${sup.name.toUpperCase()}
-Fecha: ${getCurrentDateCL()} | Pedidos activos: ${orders.length} | Líneas: ${rows.length}
-Total Bruto del día: ${formatCLP(totalGross)} (IVA incluido)
-Ítems pendientes de factura SII: ${pendingCount}
-
-DETALLE LISTO PARA FACTURACIÓN Y DESPACHO:
-${summaryLines || '(Sin pedidos registrados aún)'}
-
-📎 Se adjunta archivo CSV compatible con Excel para importación directa.`;
-
-      document.getElementById('auto-dispatch-preview-text').textContent = previewText;
+      document.getElementById('auto-dispatch-recipient').innerHTML = `<strong>Para:</strong> ${escapeHtml(sup.email || '')} · ${escapeHtml(sup.whatsappPhone || '')}`;
+      document.getElementById('auto-dispatch-preview-text').textContent = buildAutoDispatchText();
       document.getElementById('auto-dispatch-modal').classList.remove('hidden');
     }
 
@@ -5146,134 +5292,122 @@ ${summaryLines || '(Sin pedidos registrados aún)'}
     }
 
     function copyAutoDispatchSummary() {
-      copyTextSafe(document.getElementById('auto-dispatch-preview-text').textContent, 'Resumen automático copiado');
+      copyTextSafe(buildAutoDispatchText(), '✓ Resumen copiado para enviar por WhatsApp o correo');
     }
 
-    // PESTAÑA 3: CHAT CON CLIENTES (ORDENADO ESTILO WHATSAPP)
-    function setSupplierChatSearch(query) {
-      state.supplierChatSearchQuery = query;
-      renderSupplierChatTab();
-    }
-
-    function getSortedSupplierChatClients() {
-      const q = String(state.supplierChatSearchQuery || '').trim().toLowerCase();
-      return Object.values(CLIENTS)
-        .filter(c => {
-          if (!q) return true;
-          const inbox = getEffectiveSupplierInboxItem(c.id);
-          const preview = inbox ? (inbox.lastMessageText || inbox.lastOrderId || '') : '';
-          return `${c.name || ''} ${c.commune || ''} ${preview}`.toLowerCase().includes(q);
-        })
-        .sort((a, b) => {
-          const iA = getEffectiveSupplierInboxItem(a.id);
-          const iB = getEffectiveSupplierInboxItem(b.id);
-          const tA = (iA && iA.lastMessageCreatedAt) || 0;
-          const tB = (iB && iB.lastMessageCreatedAt) || 0;
-          if (tA !== tB) return tB - tA;
-          return (a.name || '').localeCompare(b.name || '', 'es', { sensitivity: 'base' });
-        });
-    }
-
-    function selectSupplierChatClient(clientId) {
-      state.supplierChatClientId = clientId;
-      pendingUnreadDivider = { key: '', count: 0, firstMessageId: '' };
-      shouldScrollChatToBottom = true;
-      const sup = getActiveSupplier();
-      if (sup && chatThreads[clientId]) {
-        captureUnreadDividerIfNeeded(`supplier::${sup.id}::${clientId}`, chatThreads[clientId], 'buyer');
-        markThreadReadOnServer(sup.id, clientId, 'supplier', chatThreads[clientId]);
-      }
-      renderSupplierChatTab();
-    }
-
+    // =====================================================================
+    // CHAT DEL PROVEEDOR (BANDEJA ORDENADA POR RECIENTE + FECHAS + LEÍDO)
+    // =====================================================================
     function renderSupplierChatTab() {
-      const sup = getActiveSupplier();
-      const sortedClients = getSortedSupplierChatClients();
       const clientListEl = document.getElementById('supplier-chat-client-list');
       const headerEl = document.getElementById('supplier-chat-header');
       const msgsEl = document.getElementById('supplier-chat-messages');
       const formEl = document.getElementById('supplier-chat-form');
 
-      if (sortedClients.length === 0) {
-        clientListEl.innerHTML = `<div class="p-4 text-xs text-slate-500 text-center">${Object.keys(CLIENTS).length === 0 ? 'Cuando un cliente te escriba o haga un pedido, aparecerá aquí en su hilo privado.' : 'Sin clientes que coincidan.'}</div>`;
-        if (Object.keys(CLIENTS).length === 0) {
-          headerEl.innerHTML = `<span class="text-xs text-slate-500">Sin conversación seleccionada</span>`;
-          msgsEl.innerHTML = '';
-          if (formEl) formEl.classList.add('hidden');
-        }
-        return;
-      }
+      const allClientIds = [...new Set([...Object.keys(CLIENTS), ...Object.keys(supplierInboxByClient), ...Object.keys(chatThreads)])]
+        .filter(id => CLIENTS[id]);
 
-      const activeId = state.supplierChatClientId && CLIENTS[state.supplierChatClientId]
-        ? state.supplierChatClientId
-        : '';
+      const q = String(state.supplierChatSearchQuery || '').trim().toLowerCase();
 
-      clientListEl.innerHTML = sortedClients.map(c => {
-        const inbox = getEffectiveSupplierInboxItem(c.id);
-        const hasMessages = Boolean(inbox && inbox.lastMessageId);
-        const lastPreview = hasMessages ? formatPreviewText(inbox, 'supplier') : 'Sin mensajes aún';
-        const isOwnLast = hasMessages && inbox.lastMessageSender === 'supplier';
-        const isOwnLastRead = isOwnLast && Boolean(inbox.lastMessageReadAt);
-        const isSelected = c.id === activeId;
-        const unreadCount = inbox ? (Number(inbox.unreadCount) || 0) : 0;
+      const sortedIds = allClientIds
+        .filter(cid => {
+          if (!q) return true;
+          const cli = CLIENTS[cid];
+          const inbox = getEffectiveSupplierInboxItem(cid);
+          return `${cli.name || ''} ${cli.commune || ''} ${cli.contact || ''} ${inbox ? inbox.lastMessageText : ''}`.toLowerCase().includes(q);
+        })
+        .sort((a, b) => {
+          const ia = getEffectiveSupplierInboxItem(a);
+          const ib = getEffectiveSupplierInboxItem(b);
+          const ua = ia ? (Number(ia.unreadCount) || 0) : 0;
+          const ub = ib ? (Number(ib.unreadCount) || 0) : 0;
+          if (ua > 0 && ub === 0) return -1;
+          if (ub > 0 && ua === 0) return 1;
+          const ta = ia ? (Number(ia.lastMessageCreatedAt) || 0) : 0;
+          const tb = ib ? (Number(ib.lastMessageCreatedAt) || 0) : 0;
+          if (tb !== ta) return tb - ta;
+          return String(CLIENTS[a].name || '').localeCompare(String(CLIENTS[b].name || ''), 'es');
+        });
 
-        return `
-          <button
-            type="button"
-            data-client-id="${escapeAttr(c.id)}"
-            class="w-full text-left p-3.5 transition-colors flex items-start justify-between gap-2 ${
-              isSelected ? 'bg-[#01C38E]/10 border-l-4 border-[#01C38E]' : 'hover:bg-white'
-            }"
-          >
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5">
-                <span class="text-xs sm:text-sm font-extrabold text-espresso truncate">${escapeHtml(c.name)}</span>
-              </div>
-              <p class="text-xs ${unreadCount > 0 ? 'font-bold text-[#132D46]' : 'text-slate-500'} truncate mt-1 flex items-center gap-1">
-                ${isOwnLast ? `<span class="text-[11px] shrink-0 ${isOwnLastRead ? 'text-[#01C38E] font-extrabold' : 'text-slate-400'}">${isOwnLastRead ? '✓✓' : '✓'}</span>` : ''}
-                <span class="truncate">${escapeHtml(lastPreview)}</span>
-              </p>
-            </div>
-            <div class="flex flex-col items-end justify-center gap-1.5 shrink-0">
-              <span class="text-[11px] leading-none ${unreadCount > 0 ? 'font-extrabold text-[#01966d]' : 'text-slate-400'}">${hasMessages ? escapeHtml(inbox.lastMessageTime || '') : ''}</span>
-              ${unreadCount > 0
-                ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-[#01C38E] text-espresso text-[11px] font-extrabold inline-flex items-center justify-center shadow-sm leading-none" title="${unreadCount} sin leer">${unreadCount}</span>`
-                : ''}
-            </div>
-          </button>
-        `;
-      }).join('');
+      const activeId = state.supplierChatClientId && CLIENTS[state.supplierChatClientId] ? state.supplierChatClientId : '';
+
+      clientListEl.innerHTML = sortedIds.length === 0
+        ? `<div class="p-5 text-center text-xs text-slate-500">Sin clientes con conversaciones que coincidan.</div>`
+        : sortedIds.map(id => {
+            const client = CLIENTS[id];
+            const inbox = getEffectiveSupplierInboxItem(id);
+            const hasMessages = Boolean(inbox && inbox.lastMessageId);
+            const unreadCount = hasMessages ? (Number(inbox.unreadCount) || 0) : 0;
+            const isLastMine = hasMessages && inbox.lastMessageSender === 'supplier';
+            const isLastRead = isLastMine && Boolean(inbox.lastMessageReadAt);
+            const preview = hasMessages ? formatPreviewText(inbox, 'supplier') : 'Sin mensajes aún';
+            const isActive = id === activeId;
+
+            return `
+              <button
+                type="button"
+                data-chat-client-id="${escapeAttr(id)}"
+                class="w-full text-left px-3.5 py-3 transition-colors flex items-center justify-between gap-2.5 ${
+                  isActive
+                    ? 'bg-[#01C38E]/15 border-l-4 border-[#01C38E]'
+                    : (unreadCount > 0 ? 'bg-[#01C38E]/[0.06] hover:bg-[#01C38E]/[0.12]' : 'hover:bg-slate-100')
+                }"
+              >
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                  ${renderAvatarHtml(
+                    client.logoUrl,
+                    getInitials(client.name),
+                    'w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0',
+                    'w-10 h-10 rounded-full bg-[#132D46] text-[#01C38E] flex items-center justify-center font-extrabold text-xs shrink-0'
+                  )}
+                  <div class="min-w-0 flex-1">
+                    <span class="text-xs font-extrabold text-espresso block truncate">${escapeHtml(client.name)}</span>
+                    <span class="text-[11px] block truncate mt-0.5 ${unreadCount > 0 ? 'font-bold text-espresso' : 'text-slate-500'}">
+                      ${isLastMine ? `<span class="${isLastRead ? 'text-[#01C38E] font-extrabold' : 'text-slate-400 font-bold'} mr-1">${isLastRead ? '✓✓' : '✓'}</span>` : ''}${escapeHtml(preview)}
+                    </span>
+                  </div>
+                </div>
+                <div class="flex flex-col items-end justify-center gap-1.5 shrink-0">
+                  <span title="${hasMessages ? escapeAttr(formatFullDateTimeTooltip(parseMessageDate(inbox), inbox.lastMessageTime)) : ''}" class="text-[11px] leading-none whitespace-nowrap ${unreadCount > 0 ? 'font-extrabold text-[#01966d]' : 'text-slate-400'}">${hasMessages ? escapeHtml(formatInboxTimestamp(inbox)) : ''}</span>
+                  ${unreadCount > 0
+                    ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-[#01C38E] text-espresso text-[11px] font-extrabold inline-flex items-center justify-center shadow-sm leading-none" title="${unreadCount} sin leer">${unreadCount}</span>`
+                    : ''}
+                </div>
+              </button>
+            `;
+          }).join('');
 
       if (!activeId) {
-        headerEl.innerHTML = `<span class="text-xs font-semibold text-slate-500">Selecciona un cliente de la izquierda para abrir su conversación</span>`;
-        msgsEl.innerHTML = `<div class="h-full min-h-[260px] flex items-center justify-center text-center text-xs text-slate-500 px-6">
-          <div>
-            <p class="font-bold text-[#132D46] mb-1">Tus conversaciones privadas</p>
-            <p>Haz clic en un cliente a la izquierda para leer sus mensajes y responder.</p>
+        headerEl.innerHTML = `<div class="text-xs font-bold text-slate-500">Selecciona un cliente para ver o responder mensajes privados</div>`;
+        msgsEl.innerHTML = `
+          <div class="h-full min-h-[300px] flex flex-col items-center justify-center text-center px-6">
+            <div class="w-12 h-12 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-xl shadow-sm mb-3">💬</div>
+            <p class="text-sm font-extrabold text-espresso">Bandeja de clientes privados</p>
+            <p class="text-xs text-slate-500 mt-1 max-w-xs">Haz clic en un cliente a la izquierda para abrir su conversación. Los mensajes solo se marcan como leídos cuando los abres.</p>
           </div>
-        </div>`;
-        if (formEl) formEl.classList.add('hidden');
+        `;
+        formEl.classList.add('hidden');
         return;
       }
 
-      if (formEl) formEl.classList.remove('hidden');
       const activeClient = CLIENTS[activeId];
-      const threadKey = sup ? `supplier::${sup.id}::${activeId}` : '';
+      const sup = getActiveSupplier();
+      const threadKey = `supplier::${sup ? sup.id : ''}::${activeId}`;
 
       headerEl.innerHTML = `
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <h3 class="text-sm font-extrabold text-espresso truncate">${escapeHtml(activeClient.name)}</h3>
-          </div>
-          <p class="text-[11px] text-slate-500 truncate">${escapeHtml(activeClient.address || '')}${sup ? ` · Link: <span class="font-mono">takeorder.cl/${escapeHtml(sup.slug)}/${escapeHtml(activeClient.id)}</span>` : ''}</p>
+        <div>
+          <span class="text-sm font-extrabold text-espresso block">${escapeHtml(activeClient.name)}</span>
+          <span class="text-[11px] text-slate-500">
+            ${escapeHtml(activeClient.contact || '')} ${activeClient.phone ? `· ${escapeHtml(activeClient.phone)}` : ''} ${activeClient.rut ? `· RUT ${escapeHtml(activeClient.rut)}` : ''}
+          </span>
         </div>
-        <span class="px-2.5 py-1 rounded-full bg-[#01C38E]/15 text-[#132D46] border border-[#01C38E]/30 text-[11px] font-bold shrink-0">
-          🔒 Chat privado
-        </span>
+        <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#01C38E]/15 text-[#132D46] border border-[#01C38E]/30 shrink-0">🔒 Canal Privado</span>
       `;
+      formEl.classList.remove('hidden');
 
       const wasAtBottom = shouldScrollChatToBottom || isNearBottom(msgsEl);
       const thread = chatThreads[activeId] || [];
+      let lastDateKey = '';
       msgsEl.innerHTML = thread.map(msg => {
         const showNewDivider =
           pendingUnreadDivider.key === threadKey &&
@@ -5290,15 +5424,33 @@ ${summaryLines || '(Sin pedidos registrados aún)'}
              </div>`
           : '';
 
+        const linkedOrder = msg.type === 'order'
+          ? orders.find(o => o.id === msg.orderId && o.clientId === activeId)
+          : null;
+
+        if (msg.type === 'order' && !linkedOrder) return dividerHtml;
+
+        const msgDate = parseMessageDate(msg) || (linkedOrder ? parseMessageDate(linkedOrder) : null);
+        if (!msgDate && !msg.pending) {
+          notifyMissingDateFieldOnce(msg);
+        }
+        const dayKey = msgDate ? getDateDayKey(msgDate) : '';
+        let dateDividerHtml = '';
+        if (dayKey && dayKey !== lastDateKey) {
+          lastDateKey = dayKey;
+          dateDividerHtml = renderChatDateDividerHtml(formatChatDateDivider(msgDate));
+        }
+        const fullDateTitle = formatFullDateTimeTooltip(msgDate, msg.time);
+        const bubbleDateTime = formatBubbleDateTimeLabel(msgDate, msg.time);
+
         if (msg.type === 'order') {
-          const order = orders.find(o => o.id === msg.orderId);
-          if (!order) return dividerHtml;
+          const order = linkedOrder;
           const net = order.items.reduce((s, i) => s + i.unitPriceNet * i.qty, 0);
           const gross = net + Math.round(net * 0.19);
-          return dividerHtml + `
+          return dateDividerHtml + dividerHtml + `
             <div class="flex justify-start">
               <div class="bg-white border-2 border-[#01C38E]/60 rounded-2xl p-3 shadow-sm max-w-[80%] text-xs">
-                <div class="font-extrabold text-[#132D46] mb-1">📦 Pedido Recibido: ${escapeHtml(order.id)} (${escapeHtml(msg.time || '')})</div>
+                <div class="font-extrabold text-[#132D46] mb-1">📦 Pedido Recibido: ${escapeHtml(order.id)} (${escapeHtml(bubbleDateTime || `${order.date || ''}${order.date && msg.time ? ' · ' : ''}${msg.time || ''}`)})</div>
                 <p class="text-slate-700">${order.items.map(i => `${Number(i.qty) || 0}x ${escapeHtml(i.name)} (${escapeHtml(i.variant)})`).join(', ')}</p>
                 <p class="font-extrabold text-espresso mt-1.5">Total Bruto: ${formatCLP(gross)}</p>
               </div>
@@ -5309,7 +5461,7 @@ ${summaryLines || '(Sin pedidos registrados aún)'}
         const isSupplier = msg.sender === 'supplier';
         const isRead = isSupplier && Boolean(msg.readAt || msg.isRead);
         const statusText = msg.pending ? 'Enviando...' : (isRead ? '✓✓ Leído' : '✓ Enviado');
-        return dividerHtml + `
+        return dateDividerHtml + dividerHtml + `
           <div class="flex ${isSupplier ? 'justify-end' : 'justify-start'}">
             <div class="max-w-[80%] px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm shadow-sm break-words ${
               isSupplier
@@ -5317,7 +5469,7 @@ ${summaryLines || '(Sin pedidos registrados aún)'}
                 : 'bg-white text-espresso border border-slate-200 rounded-tl-sm'
             }">
               <p>${formatMultilineHtml(msg.text)}</p>
-              <span class="block text-[10px] ${isSupplier ? 'text-slate-300' : 'text-slate-400'} text-right mt-1">${escapeHtml(msg.time || '')}${isSupplier ? ` · <span class="${isRead ? 'text-[#01C38E] font-bold' : 'text-slate-300'}">${statusText}</span>` : ''}</span>
+              <span title="${escapeAttr(fullDateTitle)}" class="block text-[10px] ${isSupplier ? 'text-slate-300' : 'text-slate-400'} text-right mt-1 whitespace-nowrap">${escapeHtml(bubbleDateTime)}${isSupplier ? ` · <span class="${isRead ? 'text-[#01C38E] font-bold' : 'text-slate-300'}">${statusText}</span>` : ''}</span>
             </div>
           </div>
         `;
@@ -5329,22 +5481,27 @@ ${summaryLines || '(Sin pedidos registrados aún)'}
       }
     }
 
-    async function sendSupplierChatMessage(e) {
-      e.preventDefault();
-      const sup = getActiveSupplier();
-      const clientId = state.supplierChatClientId;
-      if (!sup || !clientId) return;
-
-      const input = document.getElementById('supplier-chat-input');
-      const text = input.value.trim();
-      if (!text) return;
-
-      const msgId = generateClientMsgId();
-      const timeNow = getCurrentTime();
-      input.value = '';
+    async function selectSupplierChatClient(clientId) {
+      if (!CLIENTS[clientId]) return;
+      state.supplierChatClientId = clientId;
       pendingUnreadDivider = { key: '', count: 0, firstMessageId: '' };
       shouldScrollChatToBottom = true;
+      renderSupplierChatTab();
+      await syncFromCloudflareD1(true, false);
+    }
 
+    async function sendSupplierChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('supplier-chat-input');
+      const text = input.value.trim();
+      const sup = getActiveSupplier();
+      const clientId = state.supplierChatClientId;
+      if (!text || !sup || !clientId) return;
+
+      const timeNow = getCurrentTime();
+      const dateNow = getCurrentDateCL();
+      const createdAtNow = Date.now();
+      const msgId = generateClientMsgId();
       if (!chatThreads[clientId]) chatThreads[clientId] = [];
       chatThreads[clientId].push({
         id: msgId,
@@ -5352,10 +5509,29 @@ ${summaryLines || '(Sin pedidos registrados aún)'}
         type: 'text',
         text,
         time: timeNow,
+        date: dateNow,
+        createdAt: createdAtNow,
         pending: true,
         readAt: null,
         isRead: false
       });
+
+      supplierInboxByClient[clientId] = {
+        clientId,
+        lastMessageId: msgId,
+        lastMessageSender: 'supplier',
+        lastMessageType: 'text',
+        lastMessageText: text,
+        lastOrderId: '',
+        lastMessageTime: timeNow,
+        lastMessageDate: dateNow,
+        lastMessageCreatedAt: createdAtNow,
+        lastMessageReadAt: null,
+        unreadCount: 0
+      };
+
+      input.value = '';
+      shouldScrollChatToBottom = true;
       renderSupplierChatTab();
 
       try {
@@ -5365,49 +5541,49 @@ ${summaryLines || '(Sin pedidos registrados aún)'}
           clientId,
           sender: 'supplier',
           text,
-          time: timeNow
+          time: timeNow,
+          date: dateNow,
+          createdAt: createdAtNow
         });
-        chatThreads[clientId] = (chatThreads[clientId] || []).filter(m => m.id !== msgId);
-        await syncFromCloudflareD1(true);
+        const localMsg = (chatThreads[clientId] || []).find(m => m.id === msgId);
+        if (localMsg) localMsg.pending = false;
+        setDbBadge('D1 Seguro', true);
+        renderSupplierChatTab();
+        await syncFromCloudflareD1(true, false);
       } catch (err) {
         chatThreads[clientId] = (chatThreads[clientId] || []).filter(m => m.id !== msgId);
-        input.value = text;
         renderSupplierChatTab();
-        showToast(`⚠️ Error guardando respuesta: ${err.message}`);
+        showToast(`⚠️ No se pudo guardar respuesta en D1: ${err.message}`);
       }
     }
 
-    function renderSupplierView() {
-      updateSupplierKPIs();
-      renderOrdersAndInvoicingTab();
-      renderSpreadsheetTab();
-      renderSupplierChatTab();
-    }
-
     // =====================================================================
-    // SESIÓN DEL PROVEEDOR: GESTIÓN DE STOCK Y CATÁLOGO
+    // SESIÓN DEL PROVEEDOR · GESTIÓN DE STOCK, FOTOS Y PRECIOS
     // =====================================================================
     let currentFormImageData = '';
 
     function openProviderSessionModal() {
-      updateProviderAvatars(getActiveSupplier());
-      resetProductForm();
-      renderProviderStockList();
+      updateSupplierBrandingUI();
       document.getElementById('provider-session-modal').classList.remove('hidden');
+      renderProviderStockList();
+      updateFormIvaPreview();
     }
 
     function closeProviderSessionModal() {
       document.getElementById('provider-session-modal').classList.add('hidden');
     }
 
-    function renderFormPhotoPreview(src, fallbackEmoji = '📦') {
+    function updateFormIvaPreview() {
+      const base = Number(document.getElementById('prod-form-price-base').value) || 0;
+      document.getElementById('preview-base-gross').textContent = `Con IVA: ${formatCLP(base * 1.19)}`;
+    }
+
+    function setPhotoPreview(imageUrl) {
       const box = document.getElementById('prod-photo-preview');
-      const safeUrl = safeImageUrl(src);
-      if (safeUrl) {
-        box.innerHTML = `<img src="${escapeAttr(safeUrl)}" alt="Vista previa" onerror="this.remove();" class="w-full h-full object-cover" />`;
-      } else {
-        box.textContent = fallbackEmoji;
-      }
+      const clean = safeImageUrl(imageUrl);
+      box.innerHTML = clean
+        ? `<img src="${escapeAttr(clean)}" onerror="this.remove();" class="w-full h-full object-cover" />`
+        : '📦';
     }
 
     function handleProductImageUpload(event) {
@@ -5417,15 +5593,17 @@ ${summaryLines || '(Sin pedidos registrados aún)'}
       reader.onload = function (e) {
         const img = new Image();
         img.onload = function () {
-          const maxDim = 420;
+          const maxDim = 280;
           const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
           const canvas = document.createElement('canvas');
           canvas.width = Math.round(img.width * scale);
           canvas.height = Math.round(img.height * scale);
           canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          currentFormImageData = canvas.toDataURL('image/jpeg', 0.78);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          currentFormImageData = dataUrl;
           document.getElementById('prod-form-image-url').value = '';
-          renderFormPhotoPreview(currentFormImageData);
+          setPhotoPreview(dataUrl);
+          showToast('✓ Foto optimizada y lista');
         };
         img.src = e.target.result;
       };
@@ -5434,228 +5612,172 @@ ${summaryLines || '(Sin pedidos registrados aún)'}
 
     function handleProductImageUrlInput(url) {
       currentFormImageData = safeImageUrl(url);
-      renderFormPhotoPreview(currentFormImageData);
-    }
-
-    function updateFormIvaPreview() {
-      const baseNet = parseInt(document.getElementById('prod-form-price-base').value || '0', 10);
-      const baseGross = baseNet + Math.round(baseNet * 0.19);
-      document.getElementById('preview-base-gross').textContent = `Con IVA: ${formatCLP(baseGross)}`;
+      setPhotoPreview(currentFormImageData);
     }
 
     function resetProductForm() {
-      const sup = getActiveSupplier();
-      document.getElementById('prod-form-id').value = '';
       document.getElementById('provider-product-form').reset();
-      document.getElementById('prod-form-category').value = (sup && sup.category) ? sup.category : 'General';
+      document.getElementById('prod-form-id').value = '';
+      document.getElementById('prod-form-category').value = 'General';
       document.getElementById('prod-form-variants').value = 'Estándar';
       document.getElementById('prod-form-kg').value = '1';
       document.getElementById('prod-form-instock').checked = true;
       currentFormImageData = '';
-      renderFormPhotoPreview('');
-      updateFormIvaPreview();
+      setPhotoPreview('');
       document.getElementById('stock-form-title').textContent = '➕ Agregar Producto al Stock';
       document.getElementById('btn-submit-product-form').textContent = 'Guardar y Publicar en Stock';
       document.getElementById('btn-cancel-edit-product').classList.add('hidden');
+      updateFormIvaPreview();
     }
 
     function editProviderProduct(productId) {
       const prod = PRODUCTS.find(p => p.id === productId);
       if (!prod) return;
-
       document.getElementById('prod-form-id').value = prod.id;
       document.getElementById('prod-form-name').value = prod.name;
-      document.getElementById('prod-form-unit').value = prod.unitLabel;
-      document.getElementById('prod-form-category').value = prod.category;
-      document.getElementById('prod-form-kg').value = prod.kgWeight ?? 0;
-      document.getElementById('prod-form-desc').value = prod.subtitle;
+      document.getElementById('prod-form-unit').value = prod.unit;
+      document.getElementById('prod-form-category').value = prod.category || 'General';
+      document.getElementById('prod-form-kg').value = prod.kgPerUnit ?? 0;
+      document.getElementById('prod-form-desc').value = prod.desc;
       document.getElementById('prod-form-variants').value = (prod.variants || ['Estándar']).join(', ');
-      document.getElementById('prod-form-price-base').value = prod.prices.base ?? prod.prices.partner ?? 0;
+      document.getElementById('prod-form-price-base').value = prod.priceBase;
       document.getElementById('prod-form-instock').checked = prod.inStock !== false;
-
       currentFormImageData = safeImageUrl(prod.imageUrl);
-      document.getElementById('prod-form-image-url').value =
-        currentFormImageData && !currentFormImageData.startsWith('data:') ? currentFormImageData : '';
-      renderFormPhotoPreview(currentFormImageData, prod.emoji || '📦');
-      updateFormIvaPreview();
-
+      document.getElementById('prod-form-image-url').value = currentFormImageData.startsWith('data:') ? '' : currentFormImageData;
+      setPhotoPreview(currentFormImageData);
       document.getElementById('stock-form-title').textContent = `✏️ Editando: ${prod.name}`;
-      document.getElementById('btn-submit-product-form').textContent = 'Guardar Cambios';
+      document.getElementById('btn-submit-product-form').textContent = 'Actualizar Producto en D1';
       document.getElementById('btn-cancel-edit-product').classList.remove('hidden');
+      updateFormIvaPreview();
     }
 
     async function saveProviderProduct(e) {
       e.preventDefault();
-      const editId = document.getElementById('prod-form-id').value;
+      const sup = getActiveSupplier();
+      if (!sup) return;
+      const btn = document.getElementById('btn-submit-product-form');
+      btn.disabled = true;
+
+      const editingId = document.getElementById('prod-form-id').value;
       const name = document.getElementById('prod-form-name').value.trim();
-      const unitLabel = document.getElementById('prod-form-unit').value.trim();
+      const unit = document.getElementById('prod-form-unit').value.trim();
       const category = document.getElementById('prod-form-category').value.trim() || 'General';
-      const kgWeight = parseFloat(document.getElementById('prod-form-kg').value || '0') || 0;
-      const subtitle = document.getElementById('prod-form-desc').value.trim();
-      const rawVariants = document.getElementById('prod-form-variants').value
-        .split(',')
-        .map(v => v.trim())
-        .filter(Boolean);
-      const variants = rawVariants.length > 0 ? rawVariants : ['Estándar'];
-      const basePrice = Math.max(1, parseInt(document.getElementById('prod-form-price-base').value, 10));
+      const kgPerUnit = parseFloat(document.getElementById('prod-form-kg').value) || 0;
+      const desc = document.getElementById('prod-form-desc').value.trim();
+      const variants = document.getElementById('prod-form-variants').value.split(',').map(v => v.trim()).filter(Boolean);
+      const priceBase = Math.max(1, parseInt(document.getElementById('prod-form-price-base').value, 10) || 0);
       const inStock = document.getElementById('prod-form-instock').checked;
+      const safePhoto = safeImageUrl(currentFormImageData);
 
-      if (!name || !unitLabel || !subtitle) return;
-
-      const emojiByCat = category.toLowerCase().includes('café') ? '☕'
-        : category.toLowerCase().includes('leche') || category.toLowerCase().includes('lácteo') ? '🥛'
-        : category.toLowerCase().includes('pan') ? '🥐'
-        : '📦';
-
-      const productPayload = {
-        id: editId || ('prod-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
-        supplierId: state.activeSupplierId,
-        name,
-        subtitle,
-        category,
-        unitLabel,
-        kgWeight,
-        emoji: emojiByCat,
-        imageUrl: safeImageUrl(currentFormImageData),
-        inStock,
-        variants,
-        prices: { partner: basePrice, base: basePrice }
+      const prodData = {
+        id: editingId || `p-${Date.now()}`,
+        supplierId: sup.id,
+        category, name, desc, unit, kgPerUnit,
+        variants: variants.length > 0 ? variants : ['Estándar'],
+        priceBase,
+        imageUrl: safePhoto,
+        inStock
       };
 
-      const btn = document.getElementById('btn-submit-product-form');
-      const prevLabel = btn.textContent;
-      btn.disabled = true;
-      btn.textContent = 'Guardando...';
-
       try {
-        await apiPost('/api/products', productPayload);
+        await apiPost('/api/products', prodData);
+        if (editingId) {
+          const idx = PRODUCTS.findIndex(p => p.id === editingId);
+          if (idx !== -1) PRODUCTS[idx] = prodData;
+        } else {
+          PRODUCTS.unshift(prodData);
+        }
+        state.selectedVariants[prodData.id] = prodData.variants[0];
+        setDbBadge('D1 Seguro', true);
         resetProductForm();
-        await syncFromCloudflareD1(true);
         renderProviderStockList();
-        showToast(editId ? `✓ Producto actualizado: ${name}` : `✓ Agregado al stock: ${name}`);
+        showToast(`✓ Producto "${name}" guardado`);
       } catch (err) {
-        btn.textContent = prevLabel;
-        showToast(`⚠️ Error guardando producto: ${err.message}`);
+        showToast(`⚠️ Error guardando producto en D1: ${err.message}`);
       } finally {
         btn.disabled = false;
       }
     }
 
-    async function toggleProviderProductStock(productId) {
+    async function toggleProductInStock(productId) {
+      const sup = getActiveSupplier();
       const prod = PRODUCTS.find(p => p.id === productId);
-      if (!prod) return;
-      const prevStock = prod.inStock !== false;
-      const nextStock = !prevStock;
-      prod.inStock = nextStock;
+      if (!sup || !prod) return;
+      const nextVal = prod.inStock === false;
+      prod.inStock = nextVal;
       renderProviderStockList();
 
       try {
-        await apiPost('/api/products/toggle', { id: productId, inStock: nextStock });
-        await syncFromCloudflareD1(true);
-        showToast(nextStock ? `✓ En stock: ${prod.name}` : `⏸ Agotado: ${prod.name}`);
+        await apiPost('/api/products/stock', { id: productId, supplierId: sup.id, inStock: nextVal });
+        setDbBadge('D1 Seguro', true);
+        showToast(nextVal ? `✓ "${prod.name}" activo en stock` : `⏸ "${prod.name}" marcado Sin Stock`);
       } catch (err) {
-        prod.inStock = prevStock;
+        prod.inStock = !nextVal;
         renderProviderStockList();
         showToast(`⚠️ Error actualizando stock: ${err.message}`);
       }
     }
 
     async function deleteProviderProduct(productId) {
+      const sup = getActiveSupplier();
       const prod = PRODUCTS.find(p => p.id === productId);
-      if (!prod) return;
+      if (!sup || !prod) return;
+      PRODUCTS = PRODUCTS.filter(p => p.id !== productId);
+      renderProviderStockList();
 
       try {
-        await apiPost('/api/products/delete', { id: productId });
-        if (document.getElementById('prod-form-id').value === productId) {
-          resetProductForm();
-        }
-        await syncFromCloudflareD1(true);
-        renderProviderStockList();
-        showToast(`🗑️ Eliminado: ${prod.name}`);
+        await apiPost('/api/products/delete', { id: productId, supplierId: sup.id });
+        setDbBadge('D1 Seguro', true);
+        showToast(`🗑 Producto "${prod.name}" eliminado`);
       } catch (err) {
-        showToast(`⚠️ Error eliminando producto: ${err.message}`);
+        PRODUCTS.unshift(prod);
+        renderProviderStockList();
+        showToast(`⚠️ Error eliminando en D1: ${err.message}`);
       }
     }
 
     function renderProviderStockList() {
       const listEl = document.getElementById('provider-stock-list');
-      const countBadge = document.getElementById('provider-stock-count-badge');
-      const inStockCount = PRODUCTS.filter(p => p.inStock !== false).length;
-      countBadge.textContent = `${inStockCount} activos / ${PRODUCTS.length} total`;
+      document.getElementById('provider-stock-count-badge').textContent = `${PRODUCTS.length} productos`;
 
       if (PRODUCTS.length === 0) {
-        listEl.innerHTML = `
-          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">
-            No tienes productos cargados en tu stock. Agrega el primero en el formulario de la izquierda.
-          </div>
-        `;
+        listEl.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">Tu catálogo está vacío. Agrega tu primer producto en el formulario de la izquierda.</div>`;
         return;
       }
 
       listEl.innerHTML = PRODUCTS.map(prod => {
-        const available = prod.inStock !== false;
-        const thumb = renderAvatarHtml(
-          prod.imageUrl,
-          prod.emoji || '📦',
-          'w-14 h-14 rounded-xl object-cover border border-slate-200 shrink-0',
-          'w-14 h-14 rounded-xl bg-bone border border-slate-200 flex items-center justify-center text-2xl shrink-0'
-        );
+        const inStock = prod.inStock !== false;
+        const safePhoto = safeImageUrl(prod.imageUrl);
+        const media = safePhoto
+          ? `<img src="${escapeAttr(safePhoto)}" alt="${escapeAttr(prod.name)}" onerror="this.style.display='none';" class="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0" />`
+          : `<div class="w-16 h-16 rounded-xl bg-bone border border-slate-200 flex items-center justify-center text-2xl shrink-0">📦</div>`;
 
         return `
-          <div class="bg-white rounded-2xl border ${available ? 'border-slate-200' : 'border-slate-200 opacity-65 bg-slate-50'} p-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-start gap-3 min-w-0">
-              ${thumb}
-              <div class="min-w-0">
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${!inStock ? 'opacity-70 bg-slate-50' : ''}">
+            <div class="flex items-start gap-3 min-w-0 flex-1">
+              ${media}
+              <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-1.5">
                   <h4 class="text-sm font-extrabold text-espresso truncate">${escapeHtml(prod.name)}</h4>
-                  <span class="px-2 py-0.5 rounded bg-bone border border-slate-200 text-[10px] font-bold text-slate-700">${escapeHtml(prod.unitLabel)}</span>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-                    available ? 'bg-[#01C38E]/20 text-[#132D46]' : 'bg-slate-200 text-slate-600'
-                  }">
-                    ${available ? 'En stock' : 'Agotado'}
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-bone text-[#132D46]">${escapeHtml(prod.category)}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${inStock ? 'bg-[#01C38E]/20 text-[#132D46]' : 'bg-red-100 text-red-700'}">
+                    ${inStock ? 'En Stock' : 'Sin Stock'}
                   </span>
                 </div>
-                <p class="text-xs text-slate-500 line-clamp-2 mt-0.5">${escapeHtml(prod.subtitle)}</p>
-                <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[11px]">
-                  <span class="font-extrabold text-[#132D46] bg-[#01C38E]/15 px-2 py-0.5 rounded border border-[#01C38E]/30">
-                    Neto: ${formatCLP(prod.prices.base ?? prod.prices.partner ?? 0)} + IVA
-                  </span>
+                <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-1">${escapeHtml(prod.desc)}</p>
+                <div class="flex flex-wrap gap-2 mt-1.5 text-[11px]">
+                  <span class="font-semibold text-slate-600">${escapeHtml(prod.unit)}</span>
+                  <span class="text-[#01966d] font-bold">Neto: ${formatCLP(prod.priceBase)}</span>
                 </div>
               </div>
             </div>
 
-            <div class="flex items-center gap-1.5 self-end sm:self-center shrink-0">
-              <button
-                type="button"
-                data-stock-action="toggle"
-                data-product-id="${escapeAttr(prod.id)}"
-                class="px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all ${
-                  available
-                    ? 'bg-[#01C38E]/15 border-[#01C38E] text-[#132D46] hover:bg-[#01C38E]/25'
-                    : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
-                }"
-              >
-                ${available ? 'Pausar' : 'Activar'}
+            <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+              <button type="button" data-stock-action="toggle" data-stock-prod-id="${escapeAttr(prod.id)}" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition-all ${inStock ? 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-700' : 'bg-[#01C38E]/20 hover:bg-[#01C38E]/30 border-[#01C38E]/40 text-[#132D46]'}">
+                ${inStock ? 'Pausar' : 'Activar'}
               </button>
-
-              <button
-                type="button"
-                data-stock-action="edit"
-                data-product-id="${escapeAttr(prod.id)}"
-                class="px-2.5 py-1.5 rounded-xl bg-bone hover:bg-slate-200 border border-slate-300 text-[#132D46] text-[11px] font-bold transition-all"
-              >
-                Editar
-              </button>
-
-              <button
-                type="button"
-                data-stock-action="delete"
-                data-product-id="${escapeAttr(prod.id)}"
-                title="Quitar producto del stock"
-                class="px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-[11px] font-bold transition-all"
-              >
-                Quitar
-              </button>
+              <button type="button" data-stock-action="edit" data-stock-prod-id="${escapeAttr(prod.id)}" class="px-2.5 py-1.5 rounded-lg bg-[#132D46] hover:bg-espresso text-white text-[11px] font-bold transition-all">Editar</button>
+              <button type="button" data-stock-action="delete" data-stock-prod-id="${escapeAttr(prod.id)}" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-[11px] font-bold transition-all">Borrar</button>
             </div>
           </div>
         `;
@@ -5663,14 +5785,16 @@ ${summaryLines || '(Sin pedidos registrados aún)'}
     }
 
     // =====================================================================
-    // DELEGACIÓN DE EVENTOS SEGURA (EVITA INYECCIÓN EN ATRIBUTOS ONCLICK)
+    // EVENT DELEGATION SEGURO (SIN INLINE JS CON STRINGS DINÁMICOS)
     // =====================================================================
     function attachSafeDelegatedListeners() {
       document.getElementById('picker-accounts-list').addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-account-id]');
         if (!btn) return;
-        if (btn.dataset.accountRole === 'supplier') selectSupplierAccount(btn.dataset.accountId);
-        else selectClientAccount(btn.dataset.accountId);
+        const role = btn.dataset.accountRole;
+        const id = btn.dataset.accountId;
+        if (role === 'supplier') selectSupplierAccount(id);
+        else selectClientAccount(id, false);
       });
 
       document.getElementById('buyer-area-filter-tabs').addEventListener('click', (e) => {
@@ -5679,76 +5803,89 @@ ${summaryLines || '(Sin pedidos registrados aún)'}
       });
 
       document.getElementById('buyer-suppliers-grouped-list').addEventListener('click', (e) => {
-        const btn = e.target.closest('button[data-supplier-id]');
-        if (btn) selectBuyerSupplier(btn.dataset.supplierId);
+        const btn = e.target.closest('button[data-open-supplier-id]');
+        if (btn) openBuyerChatWithSupplier(btn.dataset.openSupplierId);
       });
 
       document.getElementById('drawer-category-tabs').addEventListener('click', (e) => {
-        const btn = e.target.closest('button[data-category]');
-        if (btn) setDrawerCategory(btn.dataset.category);
+        const btn = e.target.closest('button[data-cat]');
+        if (btn) setDrawerCategory(btn.dataset.cat);
       });
 
       document.getElementById('drawer-catalog-list').addEventListener('click', (e) => {
-        const btn = e.target.closest('button[data-action]');
-        if (!btn) return;
-        if (btn.dataset.action === 'variant') {
-          selectProductVariant(btn.dataset.productId, btn.dataset.variant);
-        } else if (btn.dataset.action === 'qty') {
-          changeCartQty(btn.dataset.productId, parseInt(btn.dataset.delta, 10) || 0);
+        const variantBtn = e.target.closest('button[data-variant]');
+        if (variantBtn) {
+          selectProductVariant(variantBtn.dataset.prodId, variantBtn.dataset.variant);
+          return;
+        }
+        const qtyBtn = e.target.closest('button[data-qty-prod-id]');
+        if (qtyBtn) {
+          adjustCartQty(qtyBtn.dataset.qtyProdId, Number(qtyBtn.dataset.qtyDelta));
         }
       });
 
       document.getElementById('supplier-orders-list').addEventListener('click', (e) => {
-        const btn = e.target.closest('button[data-toggle-all-order]');
-        if (btn) toggleAllOrderItemsInvoiced(btn.dataset.toggleAllOrder);
+        const markBtn = e.target.closest('button[data-mark-order-id]');
+        if (markBtn) markAllItemsInOrder(markBtn.dataset.markOrderId);
       });
 
       document.getElementById('supplier-orders-list').addEventListener('change', (e) => {
-        const cb = e.target.closest('input.invoice-checkbox[data-order-id][data-line-id]');
-        if (cb) toggleItemInvoiced(cb.dataset.orderId, cb.dataset.lineId);
+        const cb = e.target.closest('input[data-invoice-order-id]');
+        if (cb) {
+          toggleOrderItemInvoiced(cb.dataset.invoiceOrderId, Number(cb.dataset.invoiceItemIdx), cb.checked);
+        }
       });
 
       document.getElementById('supplier-chat-client-list').addEventListener('click', (e) => {
-        const btn = e.target.closest('button[data-client-id]');
-        if (btn) selectSupplierChatClient(btn.dataset.clientId);
+        const btn = e.target.closest('button[data-chat-client-id]');
+        if (btn) selectSupplierChatClient(btn.dataset.chatClientId);
       });
 
       document.getElementById('provider-stock-list').addEventListener('click', (e) => {
-        const btn = e.target.closest('button[data-stock-action][data-product-id]');
+        const btn = e.target.closest('button[data-stock-action]');
         if (!btn) return;
-        const pid = btn.dataset.productId;
-        if (btn.dataset.stockAction === 'toggle') toggleProviderProductStock(pid);
-        else if (btn.dataset.stockAction === 'edit') editProviderProduct(pid);
-        else if (btn.dataset.stockAction === 'delete') deleteProviderProduct(pid);
+        const action = btn.dataset.stockAction;
+        const id = btn.dataset.stockProdId;
+        if (action === 'toggle') toggleProductInStock(id);
+        else if (action === 'edit') editProviderProduct(id);
+        else if (action === 'delete') deleteProviderProduct(id);
       });
 
-      const handleAdminDeleteClick = (e) => {
-        const btn = e.target.closest('button[data-delete-type][data-delete-id]');
+      document.getElementById('admin-suppliers-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-delete-id]');
         if (btn) openAdminDeleteModal(btn.dataset.deleteType, btn.dataset.deleteId);
-      };
-      document.getElementById('admin-suppliers-list').addEventListener('click', handleAdminDeleteClick);
-      document.getElementById('admin-clients-list').addEventListener('click', handleAdminDeleteClick);
+      });
+
+      document.getElementById('admin-clients-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-delete-id]');
+        if (btn) openAdminDeleteModal(btn.dataset.deleteType, btn.dataset.deleteId);
+      });
     }
 
-    // Al volver a la pestaña del navegador, sincronizar y marcar leídos inmediatamente
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && state.role && currentFirebaseUser) {
-        syncFromCloudflareD1(true, false);
-      }
-    });
-
-    // INICIALIZACIÓN
-    window.addEventListener('DOMContentLoaded', async () => {
+    // =====================================================================
+    // INICIALIZACIÓN Y POLLING EN TIEMPO REAL
+    // =====================================================================
+    document.addEventListener('DOMContentLoaded', () => {
       attachSafeDelegatedListeners();
+      document.getElementById('role-gate-screen').classList.remove('hidden');
 
-      waitForFirebaseAuth(6000).then((ready) => {
-        if (ready) attachFirebaseAuthObserver();
+      window.addEventListener('takeorder:firebase-ready', () => {
+        attachFirebaseAuthObserver();
+      }, { once: true });
+      if (window.firebaseAuthService) attachFirebaseAuthObserver();
+
+      handleFirebaseRedirectResult();
+
+      // Al volver a la pestaña del navegador, sincroniza inmediatamente y actualiza leído
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && currentFirebaseUser && state.role) {
+          syncFromCloudflareD1(true, false);
+        }
       });
-      await handleFirebaseRedirectResult();
 
-      // Polling cada 5 segundos mientras la pestaña está visible
+      // Consulta en tiempo real cada 5 segundos mientras haya sesión y rol activo
       setInterval(() => {
-        if (!document.hidden && state.role && currentFirebaseUser && state.role !== 'admin') {
+        if (currentFirebaseUser && state.role && !document.hidden) {
           syncFromCloudflareD1(true, false);
         }
       }, 5000);
