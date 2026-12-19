@@ -141,10 +141,177 @@
     })();
   </script>
 
+  <!-- Google Consent Mode v2 + Gestor Opt-In (se ejecuta antes de cargar Firebase Analytics) -->
+  <script>
+    (function () {
+      const CONSENT_STORAGE_KEY = 'takeorder_cookie_consent_v1';
+      const CONSENT_VERSION = 1;
+      const CONSENT_MAX_AGE_MS = 180 * 24 * 60 * 60 * 1000; // 180 días
+
+      // 1. Inicializar cola dataLayer/gtag antes de cualquier tag o SDK de Google
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = window.gtag || function () {
+        window.dataLayer.push(arguments);
+      };
+
+      // 2. Estado por defecto (Consent Mode v2): analítica y publicidad denegadas
+      window.gtag('consent', 'default', {
+        analytics_storage: 'denied',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        functionality_storage: 'granted',
+        security_storage: 'granted',
+        wait_for_update: 500
+      });
+
+      function readSavedConsent() {
+        try {
+          const raw = localStorage.getItem(CONSENT_STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || parsed.version !== CONSENT_VERSION) return null;
+          if (typeof parsed.analytics !== 'boolean') return null;
+          const age = Date.now() - Number(parsed.updatedAt || 0);
+          if (!Number.isFinite(age) || age < 0 || age > CONSENT_MAX_AGE_MS) {
+            localStorage.removeItem(CONSENT_STORAGE_KEY);
+            return null;
+          }
+          return parsed;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function saveConsent(analyticsAllowed) {
+        const record = {
+          version: CONSENT_VERSION,
+          analytics: Boolean(analyticsAllowed),
+          updatedAt: Date.now()
+        };
+        try {
+          localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(record));
+        } catch (_) {}
+        return record;
+      }
+
+      function deleteAnalyticsCookies() {
+        try {
+          const cookies = document.cookie ? document.cookie.split(';') : [];
+          const gaNames = new Set(['_ga', '_ga_LDCRR2EPTT', '_gid', '_gat']);
+          cookies.forEach((entry) => {
+            const name = entry.split('=')[0].trim();
+            if (name && (name === '_ga' || name.startsWith('_ga_') || name === '_gid' || name.startsWith('_gat'))) {
+              gaNames.add(name);
+            }
+          });
+
+          const host = window.location.hostname || '';
+          const domainSet = new Set(['']);
+          if (host) {
+            domainSet.add(host);
+            const parts = host.split('.');
+            if (parts.length >= 2) domainSet.add('.' + parts.slice(-2).join('.'));
+            if (parts.length >= 3) domainSet.add('.' + parts.slice(-3).join('.'));
+          }
+
+          gaNames.forEach((name) => {
+            domainSet.forEach((domain) => {
+              const domainAttr = domain ? `; domain=${domain}` : '';
+              document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0; path=/${domainAttr}; SameSite=Lax`;
+            });
+          });
+        } catch (_) {}
+      }
+
+      function pushGtagConsentUpdate(analyticsAllowed) {
+        window.gtag('consent', 'update', {
+          analytics_storage: analyticsAllowed ? 'granted' : 'denied',
+          ad_storage: 'denied',
+          ad_user_data: 'denied',
+          ad_personalization: 'denied'
+        });
+      }
+
+      const initialRecord = readSavedConsent();
+      let currentStatus = initialRecord ? (initialRecord.analytics ? 'granted' : 'denied') : 'unset';
+
+      // Restaurar actualización de Consent Mode v2 solo si hubo aceptación explícita vigente
+      if (currentStatus === 'granted') {
+        pushGtagConsentUpdate(true);
+      } else {
+        deleteAnalyticsCookies();
+      }
+
+      let firebaseAnalyticsController = null;
+      const listeners = new Set();
+
+      function notifyListeners() {
+        listeners.forEach((cb) => {
+          try { cb(currentStatus); } catch (_) {}
+        });
+      }
+
+      window.takeOrderConsent = {
+        storageKey: CONSENT_STORAGE_KEY,
+        getStatus: () => currentStatus,
+        hasAnalyticsConsent: () => currentStatus === 'granted',
+        getRecord: () => readSavedConsent(),
+        registerFirebaseAnalyticsController: (controller) => {
+          firebaseAnalyticsController = controller;
+          if (currentStatus === 'granted' && controller && typeof controller.applyConsent === 'function') {
+            controller.applyConsent(true);
+          }
+        },
+        setAnalyticsConsent: (allowed) => {
+          const isGranted = Boolean(allowed);
+          saveConsent(isGranted);
+          currentStatus = isGranted ? 'granted' : 'denied';
+          pushGtagConsentUpdate(isGranted);
+
+          if (!isGranted) {
+            deleteAnalyticsCookies();
+          }
+
+          if (firebaseAnalyticsController && typeof firebaseAnalyticsController.applyConsent === 'function') {
+            firebaseAnalyticsController.applyConsent(isGranted);
+          }
+
+          notifyListeners();
+          window.dispatchEvent(new CustomEvent('takeorder:consent-changed', {
+            detail: { status: currentStatus, analytics: isGranted }
+          }));
+        },
+        syncFromStorageEvent: () => {
+          const updated = readSavedConsent();
+          const nextStatus = updated ? (updated.analytics ? 'granted' : 'denied') : 'unset';
+          if (nextStatus === currentStatus) return;
+          currentStatus = nextStatus;
+          const isGranted = currentStatus === 'granted';
+          pushGtagConsentUpdate(isGranted);
+          if (!isGranted) deleteAnalyticsCookies();
+          if (firebaseAnalyticsController && typeof firebaseAnalyticsController.applyConsent === 'function') {
+            firebaseAnalyticsController.applyConsent(isGranted);
+          }
+          notifyListeners();
+        },
+        onChange: (cb) => {
+          if (typeof cb === 'function') listeners.add(cb);
+          return () => listeners.delete(cb);
+        }
+      };
+    })();
+  </script>
+
   <!-- Firebase App, Analytics y Authentication (Google Popup + Correo/Contraseña) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAnalytics, isSupported as isAnalyticsSupported } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
+    import {
+      getAnalytics,
+      isSupported as isAnalyticsSupported,
+      setConsent,
+      setAnalyticsCollectionEnabled
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
     import {
       getAuth,
       GoogleAuthProvider,
@@ -176,11 +343,57 @@
       const googleProvider = new GoogleAuthProvider();
       googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-      isAnalyticsSupported()
-        .then((supported) => {
-          if (supported) getAnalytics(firebaseApp);
-        })
-        .catch(() => {});
+      // Inicialización diferida de Firebase Analytics (Basic Consent Mode v2):
+      // No se ejecuta getAnalytics ni se escribe _ga hasta que el usuario acepte explícitamente.
+      let analyticsInstance = null;
+      let analyticsSupportPromise = null;
+
+      function ensureAnalyticsSupport() {
+        if (!analyticsSupportPromise) {
+          analyticsSupportPromise = isAnalyticsSupported().catch(() => false);
+        }
+        return analyticsSupportPromise;
+      }
+
+      const firebaseAnalyticsController = {
+        applyConsent: (analyticsAllowed) => {
+          const consentPayload = {
+            analytics_storage: analyticsAllowed ? 'granted' : 'denied',
+            ad_storage: 'denied',
+            ad_user_data: 'denied',
+            ad_personalization: 'denied'
+          };
+
+          if (!analyticsAllowed) {
+            if (analyticsInstance) {
+              try {
+                setConsent(consentPayload);
+                setAnalyticsCollectionEnabled(analyticsInstance, false);
+              } catch (_) {}
+            }
+            return;
+          }
+
+          ensureAnalyticsSupport().then((supported) => {
+            if (!supported) return;
+            // Verificar el estado vigente en caso de que el usuario haya cambiado de opinión durante el chequeo
+            if (!window.takeOrderConsent || !window.takeOrderConsent.hasAnalyticsConsent()) return;
+            try {
+              if (!analyticsInstance) {
+                analyticsInstance = getAnalytics(firebaseApp);
+              }
+              setConsent(consentPayload);
+              setAnalyticsCollectionEnabled(analyticsInstance, true);
+            } catch (err) {
+              console.warn('No se pudo activar Firebase Analytics:', err);
+            }
+          });
+        }
+      };
+
+      if (window.takeOrderConsent && typeof window.takeOrderConsent.registerFirebaseAnalyticsController === 'function') {
+        window.takeOrderConsent.registerFirebaseAnalyticsController(firebaseAnalyticsController);
+      }
 
       window.firebaseAuthService = {
         auth: firebaseAuth,
@@ -1076,6 +1289,183 @@
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- MODAL: EDITAR PERFIL DEL CLIENTE                                      -->
+  <!-- ===================================================================== -->
+  <div
+    id="edit-client-profile-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="edit-client-profile-title"
+    onclick="if (event.target === this) closeEditClientProfileModal()"
+    class="hidden fixed inset-0 z-[75] bg-espresso/75 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5"
+  >
+    <div class="bg-bone w-full max-w-xl rounded-3xl shadow-2xl border border-slate-300 max-h-[92vh] flex flex-col overflow-hidden animate-slide-up">
+      <div class="bg-[#132D46] text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <span class="px-2 py-0.5 rounded bg-[#01C38E]/20 text-[#01C38E] border border-[#01C38E]/40 text-[10px] font-bold uppercase tracking-wider">
+            Perfil de Cliente
+          </span>
+          <h2 id="edit-client-profile-title" class="text-base sm:text-lg font-extrabold mt-0.5">Editar Perfil de Cliente</h2>
+        </div>
+        <button
+          type="button"
+          onclick="closeEditClientProfileModal()"
+          aria-label="Cerrar edición de perfil"
+          class="w-9 h-9 rounded-full bg-espresso/60 hover:bg-espresso text-white flex items-center justify-center font-bold"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form onsubmit="submitEditClientProfile(event)" class="flex-1 overflow-y-auto p-5 space-y-3.5">
+        <div id="edit-client-feedback" class="hidden rounded-xl border px-3 py-2 text-xs font-semibold leading-relaxed"></div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5">
+          <label class="block text-xs font-extrabold text-espresso mb-2">Foto o logo del local</label>
+          <div class="flex items-center gap-3">
+            <div id="edit-cli-logo-preview" class="w-16 h-16 rounded-2xl bg-[#132D46] text-[#01C38E] border border-slate-300 flex items-center justify-center overflow-hidden shrink-0 font-extrabold text-lg shadow-sm">
+              CL
+            </div>
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#132D46] hover:bg-espresso text-white text-[11px] font-bold cursor-pointer transition-all">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  <span>Cambiar foto</span>
+                  <input type="file" accept="image/*" onchange="handleEditClientLogoUpload(event)" class="hidden" />
+                </label>
+                <button
+                  type="button"
+                  onclick="removeEditClientLogo()"
+                  class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-600 text-[11px] font-bold transition-all"
+                >
+                  Quitar foto
+                </button>
+              </div>
+              <input
+                id="edit-cli-logo-url"
+                type="text"
+                oninput="handleEditClientLogoUrl(this.value)"
+                placeholder="O pega URL del logo (https://...)"
+                class="w-full bg-bone border border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px] text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="edit-cli-name" class="block text-[11px] font-bold text-slate-700 mb-1">Nombre empresa / local *</label>
+            <input
+              id="edit-cli-name"
+              type="text"
+              required
+              oninput="updateEditClientInitialsPreview(this.value)"
+              placeholder="Ej: Café Altura Vitacura"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+          <div>
+            <label for="edit-cli-rut" class="block text-[11px] font-bold text-slate-700 mb-1">RUT empresa (para facturación SII)</label>
+            <input
+              id="edit-cli-rut"
+              type="text"
+              placeholder="Ej: 76.543.210-9"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="edit-cli-category" class="block text-[11px] font-bold text-slate-700 mb-1">Rubro / ¿Qué vende o área? *</label>
+            <input
+              id="edit-cli-category"
+              type="text"
+              required
+              placeholder="Ej: Cafetería / Restaurante / Minimarket"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+          <div>
+            <label for="edit-cli-contact" class="block text-[11px] font-bold text-slate-700 mb-1">Persona encargada / contacto *</label>
+            <input
+              id="edit-cli-contact"
+              type="text"
+              required
+              placeholder="Ej: Sofía Méndez"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="edit-cli-email" class="block text-[11px] font-bold text-slate-700 mb-1">Correo electrónico</label>
+            <input
+              id="edit-cli-email"
+              type="email"
+              readonly
+              class="w-full bg-slate-100 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-600 cursor-not-allowed"
+            />
+          </div>
+          <div>
+            <label for="edit-cli-phone" class="block text-[11px] font-bold text-slate-700 mb-1">Número de teléfono / WhatsApp *</label>
+            <input
+              id="edit-cli-phone"
+              type="tel"
+              required
+              placeholder="+56 9 9123 4567"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label for="edit-cli-address" class="block text-[11px] font-bold text-slate-700 mb-1">Dirección de despacho *</label>
+            <input
+              id="edit-cli-address"
+              type="text"
+              required
+              placeholder="Ej: Av. Vitacura 4320, Local 2"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+          <div>
+            <label for="edit-cli-commune" class="block text-[11px] font-bold text-slate-700 mb-1">Comuna *</label>
+            <input
+              id="edit-cli-commune"
+              type="text"
+              required
+              placeholder="Ej: Vitacura"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onclick="closeEditClientProfileModal()"
+            class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            id="btn-save-edit-client"
+            class="px-5 py-2.5 rounded-xl bg-[#01C38E] hover:bg-[#00ab7c] text-espresso text-xs font-extrabold shadow-sm"
+          >
+            Guardar cambios
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- BARRA SUPERIOR FLOTANTE -->
   <div id="top-nav-bar" class="hidden sticky top-0 z-50 bg-espresso text-white border-b border-[#132D46] shadow-lg">
     <div class="max-w-6xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
@@ -1140,7 +1530,7 @@
               <button
                 type="button"
                 role="menuitem"
-                onclick="closeProviderProfileMenu(); openEditSupplierProfileModal();"
+                onclick="closeProviderProfileMenu(); openActiveEditProfileModal();"
                 class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-bone text-xs font-bold text-espresso flex items-center gap-2.5 transition-colors"
               >
                 <svg class="w-4 h-4 text-[#132D46] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1149,6 +1539,7 @@
                 <span>Editar perfil</span>
               </button>
               <button
+                id="dropdown-stock-btn"
                 type="button"
                 role="menuitem"
                 onclick="closeProviderProfileMenu(); openProviderSessionModal();"
@@ -2087,6 +2478,94 @@
   </div>
 
   <!-- ===================================================================== -->
+  <!-- BANNER DE COOKIES OPT-IN (GOOGLE CONSENT MODE V2)                     -->
+  <!-- ===================================================================== -->
+  <div
+    id="cookie-consent-banner"
+    role="region"
+    aria-label="Preferencias de cookies y privacidad"
+    aria-live="polite"
+    class="hidden fixed bottom-3 left-3 right-3 z-[95] flex justify-center pointer-events-none"
+  >
+    <div class="pointer-events-auto w-full max-w-3xl bg-white/95 backdrop-blur-md border border-slate-300 rounded-3xl shadow-2xl p-4 sm:p-5 space-y-3 animate-slide-up">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-start gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-[#132D46] text-[#01C38E] flex items-center justify-center shrink-0 shadow-sm mt-0.5" aria-hidden="true">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 109 9 4 4 0 01-4-4 4 4 0 01-4-4 9 9 0 00-1-1zm-2 8h.01M10 15h.01M14.5 14.5h.01" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-sm font-extrabold text-espresso">Preferencias de cookies</h2>
+              <span id="cookie-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200">
+                Analítica desactivada por defecto
+              </span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed mt-1">
+              Usamos almacenamiento técnico necesario para tu sesión y para recordar esta elección. Opcionalmente, puedes autorizar <strong>Firebase Analytics (GA4)</strong> (cookies <code class="font-mono text-[11px] bg-bone px-1 rounded">_ga</code>) para medir visitas y uso general del sitio. <code class="font-mono text-[11px] bg-bone px-1 rounded">analytics_storage</code> permanece <strong>denegado</strong> hasta que presiones «Aceptar».
+            </p>
+          </div>
+        </div>
+        <button
+          id="btn-cookie-close"
+          type="button"
+          aria-label="Cerrar preferencias de cookies"
+          class="hidden w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-xs shrink-0 transition-colors"
+        >
+          ✕
+        </button>
+      </div>
+
+      <details class="bg-bone border border-slate-200 rounded-2xl px-3.5 py-2 text-[11px] text-slate-600">
+        <summary class="font-bold text-[#132D46] cursor-pointer select-none">
+          Ver detalle técnico (Consent Mode v2)
+        </summary>
+        <div class="mt-2 pt-2 border-t border-slate-200/80 space-y-1.5 leading-relaxed">
+          <p>
+            <strong class="text-espresso">Técnicas / necesarias (siempre activas):</strong> sesión de Firebase Auth (<code class="font-mono">firebaseLocalStorageDb</code>), estado temporal de acceso (<code class="font-mono">takeorder_firebase_auth_state_v1</code>) y tu elección de cookies (<code class="font-mono">takeorder_cookie_consent_v1</code>).
+          </p>
+          <p>
+            <strong class="text-espresso">Analítica (opcional):</strong> cookies <code class="font-mono">_ga</code> y <code class="font-mono">_ga_LDCRR2EPTT</code> (<code class="font-mono">analytics_storage</code>). No se activan ni se escriben si rechazas o aún no eliges.
+          </p>
+          <p>
+            <strong class="text-espresso">Publicidad:</strong> <code class="font-mono">ad_storage</code>, <code class="font-mono">ad_user_data</code> y <code class="font-mono">ad_personalization</code> permanecen siempre denegados.
+          </p>
+        </div>
+      </details>
+
+      <!-- Botones con idéntico peso visual (sin patrones oscuros) -->
+      <div class="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5">
+        <button
+          id="btn-cookie-reject"
+          type="button"
+          class="sm:min-w-[132px] px-5 py-2.5 rounded-xl border-2 border-[#132D46] bg-white hover:bg-slate-100 active:scale-[0.99] text-[#132D46] text-xs font-extrabold transition-all"
+        >
+          Rechazar
+        </button>
+        <button
+          id="btn-cookie-accept"
+          type="button"
+          class="sm:min-w-[132px] px-5 py-2.5 rounded-xl border-2 border-[#132D46] bg-white hover:bg-[#01C38E]/15 active:scale-[0.99] text-[#132D46] text-xs font-extrabold transition-all"
+        >
+          Aceptar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Botón discreto para cambiar o revocar la decisión en cualquier momento -->
+  <button
+    id="cookie-prefs-trigger"
+    type="button"
+    aria-label="Cambiar preferencias de cookies"
+    class="hidden fixed bottom-3 left-3 z-[65] items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 hover:bg-white border border-slate-300 shadow-md text-[11px] font-bold text-[#132D46] transition-all active:scale-95"
+  >
+    <span id="cookie-prefs-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+    <span>Cookies</span>
+  </button>
+
+  <!-- ===================================================================== -->
   <!-- LÓGICA MULTI-PROVEEDOR, PRIVACIDAD D1, INBOX, FECHAS Y FIREBASE AUTH  -->
   <!-- ===================================================================== -->
   <script>
@@ -2395,7 +2874,7 @@
       }
 
       if (topLogoutBtn) {
-        topLogoutBtn.classList.toggle('hidden', state.role === 'supplier');
+        topLogoutBtn.classList.toggle('hidden', state.role === 'supplier' || state.role === 'buyer');
       }
     }
 
@@ -4056,6 +4535,7 @@
       closeProviderSessionModal();
       closeProviderProfileMenu();
       closeEditSupplierProfileModal();
+      closeEditClientProfileModal();
       closeCreateAccountModals();
       closeAdminDeleteModal();
       const topSwitchRoleBtn = document.getElementById('btn-top-switch-role');
@@ -4069,6 +4549,7 @@
       document.getElementById('account-picker-screen').classList.add('hidden');
       document.getElementById('role-gate-screen').classList.remove('hidden');
       updateFirebaseSessionUI(currentFirebaseUser);
+      if (window.takeOrderConsentUI) window.takeOrderConsentUI.syncVisibility();
     }
 
     // =====================================================================
@@ -4428,21 +4909,25 @@
       const topSwitchRoleBtn = document.getElementById('btn-top-switch-role');
       const topLogoutBtn = document.getElementById('btn-top-logout');
       const roleLabel = document.getElementById('top-role-label');
+      const usesProfileMenu = role === 'supplier' || role === 'buyer';
 
       buyerView.classList.add('hidden');
       supView.classList.add('hidden');
       adminView.classList.add('hidden');
       if (providerMenuWrapper) providerMenuWrapper.classList.add('hidden');
-      if (topSwitchRoleBtn) topSwitchRoleBtn.classList.toggle('hidden', role === 'supplier');
-      if (topLogoutBtn && role === 'supplier') topLogoutBtn.classList.add('hidden');
+      if (topSwitchRoleBtn) topSwitchRoleBtn.classList.toggle('hidden', usesProfileMenu);
+      if (topLogoutBtn && usesProfileMenu) topLogoutBtn.classList.add('hidden');
       closeProviderProfileMenu();
       closeEditSupplierProfileModal();
+      closeEditClientProfileModal();
 
       if (role === 'buyer') {
         buyerView.classList.remove('hidden');
+        if (providerMenuWrapper) providerMenuWrapper.classList.remove('hidden');
         const cli = getActiveClient();
         roleLabel.textContent = cli ? `Cliente: ${cli.name}` : 'Vista Cliente';
         closeProviderSessionModal();
+        updateClientBrandingUI();
         renderBuyerView();
       } else if (role === 'supplier') {
         supView.classList.remove('hidden');
@@ -4459,6 +4944,7 @@
       }
       updateFirebaseSessionUI(currentFirebaseUser);
       updateDocumentUnreadTitle();
+      if (window.takeOrderConsentUI) window.takeOrderConsentUI.syncVisibility();
     }
 
     function updateSupplierBrandingUI() {
@@ -4466,9 +4952,12 @@
       if (!sup) return;
       const avatarBox = document.getElementById('top-provider-avatar-content');
       const safeLogo = safeImageUrl(sup.logoUrl);
-      avatarBox.innerHTML = safeLogo
-        ? `<img src="${escapeAttr(safeLogo)}" alt="${escapeAttr(sup.name)}" class="w-full h-full object-cover" />`
-        : escapeHtml(getInitials(sup.name));
+      avatarBox.innerHTML = renderAvatarHtml(
+        safeLogo,
+        getInitials(sup.name),
+        'w-full h-full object-cover',
+        'w-full h-full flex items-center justify-center'
+      );
 
       const modalAvatar = document.getElementById('modal-provider-avatar');
       modalAvatar.innerHTML = safeLogo
@@ -4479,6 +4968,18 @@
       if (dropdownName) dropdownName.textContent = sup.name;
       const dropdownEmail = document.getElementById('dropdown-provider-email');
       if (dropdownEmail) dropdownEmail.textContent = sup.email || sup.category || '';
+      const stockBtn = document.getElementById('dropdown-stock-btn');
+      if (stockBtn) {
+        stockBtn.classList.remove('hidden');
+        stockBtn.classList.add('flex');
+      }
+      const dropdown = document.getElementById('provider-profile-dropdown');
+      if (dropdown) dropdown.setAttribute('aria-label', 'Opciones de cuenta proveedor');
+      const circleBtn = document.getElementById('btn-provider-session-circle');
+      if (circleBtn) {
+        circleBtn.setAttribute('aria-label', 'Abrir menú de cuenta del proveedor');
+        circleBtn.title = `Menú Proveedor: ${sup.name} (${sup.email || ''})`;
+      }
       const roleLabel = document.getElementById('top-role-label');
       if (roleLabel && state.role === 'supplier') roleLabel.textContent = `Proveedor: ${sup.name}`;
 
@@ -4487,54 +4988,49 @@
       document.getElementById('supplier-header-name').textContent = sup.name;
       document.getElementById('supplier-base-slug').textContent = `takeorder.cl/${sup.slug || sup.id}`;
       document.getElementById('supplier-dispatch-badge').textContent = `Corte pedidos: ${sup.cutOffHour || '18:00'} hrs`;
-      document.getElementById('btn-provider-session-circle').title = `Menú Proveedor: ${sup.name} (${sup.email || ''})`;
     }
 
-    function updateTopBadges() {
-      const unread = getTotalUnreadForSupplier();
-      state.unreadForSupplier = unread;
-      const badge = document.getElementById('badge-supplier-chat');
-      if (!badge) return;
-      if (unread > 0) {
-        badge.textContent = unread;
-        badge.classList.remove('hidden');
-        badge.classList.add('inline-flex');
-      } else {
-        badge.classList.add('hidden');
-        badge.classList.remove('inline-flex');
+    function updateClientBrandingUI() {
+      const cli = getActiveClient();
+      const stockBtn = document.getElementById('dropdown-stock-btn');
+      if (stockBtn) {
+        stockBtn.classList.add('hidden');
+        stockBtn.classList.remove('flex');
       }
-      updateDocumentUnreadTitle();
-    }
+      const dropdown = document.getElementById('provider-profile-dropdown');
+      if (dropdown) dropdown.setAttribute('aria-label', 'Opciones de cuenta cliente');
+      const circleBtn = document.getElementById('btn-provider-session-circle');
+      if (circleBtn) {
+        circleBtn.setAttribute('aria-label', 'Abrir menú de cuenta del cliente');
+      }
+      if (!cli) return;
 
-    function updateBuyerBackBadge() {
-      const otherUnread = getTotalUnreadOtherSuppliersForBuyer();
-      const totalUnread = getTotalUnreadAllSuppliersForBuyer();
-      const backBadge = document.getElementById('badge-buyer-back-unread');
-      if (backBadge) {
-        if (otherUnread > 0) {
-          backBadge.textContent = otherUnread;
-          backBadge.classList.remove('hidden');
-          backBadge.classList.add('inline-flex');
-        } else {
-          backBadge.classList.add('hidden');
-          backBadge.classList.remove('inline-flex');
-        }
+      const avatarBox = document.getElementById('top-provider-avatar-content');
+      if (avatarBox) {
+        avatarBox.innerHTML = renderAvatarHtml(
+          cli.logoUrl,
+          getInitials(cli.name),
+          'w-full h-full object-cover',
+          'w-full h-full flex items-center justify-center'
+        );
       }
-      const dirBadge = document.getElementById('directory-unread-badge');
-      if (dirBadge) {
-        if (totalUnread > 0) {
-          dirBadge.textContent = `${totalUnread} sin leer`;
-          dirBadge.classList.remove('hidden');
-        } else {
-          dirBadge.classList.add('hidden');
-        }
+
+      const dropdownName = document.getElementById('dropdown-provider-name');
+      if (dropdownName) dropdownName.textContent = cli.name;
+      const dropdownEmail = document.getElementById('dropdown-provider-email');
+      if (dropdownEmail) dropdownEmail.textContent = cli.email || cli.category || '';
+      const roleLabel = document.getElementById('top-role-label');
+      if (roleLabel && state.role === 'buyer') roleLabel.textContent = `Cliente: ${cli.name}`;
+      if (circleBtn) {
+        circleBtn.title = `Menú Cliente: ${cli.name} (${cli.email || ''})`;
       }
     }
 
     // =====================================================================
-    // MENÚ DESPLEGABLE Y EDICIÓN DE PERFIL DEL PROVEEDOR
+    // MENÚ DESPLEGABLE Y EDICIÓN DE PERFIL (PROVEEDOR / CLIENTE)
     // =====================================================================
     let editSupplierLogoData = '';
+    let editClientLogoData = '';
 
     function toggleProviderProfileMenu(event) {
       if (event) event.stopPropagation();
@@ -4542,12 +5038,18 @@
       const btn = document.getElementById('btn-provider-session-circle');
       if (!dropdown) return;
       if (dropdown.classList.contains('hidden')) {
-        updateSupplierBrandingUI();
+        if (state.role === 'buyer') updateClientBrandingUI();
+        else updateSupplierBrandingUI();
         dropdown.classList.remove('hidden');
         if (btn) btn.setAttribute('aria-expanded', 'true');
       } else {
         closeProviderProfileMenu();
       }
+    }
+
+    function openActiveEditProfileModal() {
+      if (state.role === 'buyer') openEditClientProfileModal();
+      else openEditSupplierProfileModal();
     }
 
     function closeProviderProfileMenu() {
@@ -4709,6 +5211,168 @@
           showToast('⚠️ Falta ruta /api/suppliers/update en el Worker');
         } else {
           showEditSupplierFeedback(err.message || 'No se pudo actualizar el perfil en D1.');
+          showToast(`⚠️ Error al actualizar perfil: ${err.message}`);
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prevLabel;
+      }
+    }
+
+    function showEditClientFeedback(msg, type = 'error') {
+      const box = document.getElementById('edit-client-feedback');
+      if (!box) return;
+      if (!msg) {
+        box.classList.add('hidden');
+        box.textContent = '';
+        return;
+      }
+      box.textContent = msg;
+      box.className = type === 'success'
+        ? 'rounded-xl border border-[#01C38E]/50 bg-[#01C38E]/15 px-3 py-2 text-xs font-semibold text-[#132D46] leading-relaxed'
+        : 'rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800 leading-relaxed';
+    }
+
+    function openEditClientProfileModal() {
+      const cli = getActiveClient();
+      if (!cli) return;
+      closeProviderProfileMenu();
+      showEditClientFeedback('');
+
+      document.getElementById('edit-cli-name').value = cli.name || '';
+      document.getElementById('edit-cli-rut').value = cli.rut || '';
+      document.getElementById('edit-cli-category').value = cli.category || '';
+      document.getElementById('edit-cli-contact').value = cli.contact || '';
+      document.getElementById('edit-cli-email').value = cli.email || '';
+      document.getElementById('edit-cli-phone').value = cli.phone || '';
+      document.getElementById('edit-cli-address').value = cli.address || '';
+      document.getElementById('edit-cli-commune').value = cli.commune || '';
+
+      editClientLogoData = safeImageUrl(cli.logoUrl);
+      document.getElementById('edit-cli-logo-url').value = editClientLogoData.startsWith('data:') ? '' : editClientLogoData;
+      document.getElementById('edit-cli-logo-preview').innerHTML = renderAvatarHtml(
+        editClientLogoData,
+        getInitials(cli.name || 'CL'),
+        'w-full h-full object-cover',
+        'w-full h-full flex items-center justify-center'
+      );
+
+      document.getElementById('edit-client-profile-modal').classList.remove('hidden');
+    }
+
+    function closeEditClientProfileModal() {
+      const modal = document.getElementById('edit-client-profile-modal');
+      if (modal) modal.classList.add('hidden');
+      showEditClientFeedback('');
+    }
+
+    function updateEditClientInitialsPreview(name) {
+      if (editClientLogoData) return;
+      const box = document.getElementById('edit-cli-logo-preview');
+      if (box) box.textContent = getInitials(name || 'CL');
+    }
+
+    function handleEditClientLogoUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const maxDim = 220;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          editClientLogoData = dataUrl;
+          document.getElementById('edit-cli-logo-url').value = '';
+          document.getElementById('edit-cli-logo-preview').innerHTML = `<img src="${escapeAttr(dataUrl)}" class="w-full h-full object-cover" />`;
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function handleEditClientLogoUrl(url) {
+      const clean = safeImageUrl(url);
+      editClientLogoData = clean;
+      const nameVal = document.getElementById('edit-cli-name').value || 'CL';
+      document.getElementById('edit-cli-logo-preview').innerHTML = renderAvatarHtml(
+        clean,
+        getInitials(nameVal),
+        'w-full h-full object-cover',
+        'w-full h-full flex items-center justify-center'
+      );
+    }
+
+    function removeEditClientLogo() {
+      editClientLogoData = '';
+      document.getElementById('edit-cli-logo-url').value = '';
+      const nameVal = document.getElementById('edit-cli-name').value || 'CL';
+      document.getElementById('edit-cli-logo-preview').textContent = getInitials(nameVal);
+    }
+
+    async function submitEditClientProfile(e) {
+      e.preventDefault();
+      const cli = getActiveClient();
+      if (!cli) return;
+
+      const name = document.getElementById('edit-cli-name').value.trim();
+      const rut = document.getElementById('edit-cli-rut').value.trim();
+      const category = document.getElementById('edit-cli-category').value.trim();
+      const contact = document.getElementById('edit-cli-contact').value.trim();
+      const phone = document.getElementById('edit-cli-phone').value.trim();
+      const address = document.getElementById('edit-cli-address').value.trim();
+      const commune = document.getElementById('edit-cli-commune').value.trim();
+
+      if (!name || !category || !contact || !phone || !address || !commune) {
+        showEditClientFeedback('Completa todos los campos obligatorios marcados con *.');
+        return;
+      }
+
+      const btn = document.getElementById('btn-save-edit-client');
+      const prevLabel = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+      showEditClientFeedback('');
+
+      const payload = {
+        id: cli.id,
+        name,
+        rut,
+        category,
+        contact,
+        phone,
+        address,
+        commune,
+        logoUrl: safeImageUrl(editClientLogoData)
+      };
+
+      try {
+        const res = await apiPost('/api/clients/update', payload);
+        const updatedClient = (res && res.client)
+          ? Object.assign({}, cli, res.client)
+          : Object.assign({}, cli, payload);
+
+        CLIENTS[cli.id] = updatedClient;
+        const idx = ALL_CLIENTS_LIST.findIndex(c => c.id === cli.id);
+        if (idx !== -1) ALL_CLIENTS_LIST[idx] = updatedClient;
+
+        updateClientBrandingUI();
+        renderBuyerView();
+        closeEditClientProfileModal();
+        showToast(`✓ Perfil de "${updatedClient.name}" actualizado`);
+      } catch (err) {
+        if (err.status === 404 || err.status === 405) {
+          showEditClientFeedback(
+            'El servidor Cloudflare aún no tiene habilitada la ruta POST /api/clients/update. Agrégala en tu Worker para guardar los cambios de perfil en D1.'
+          );
+          showToast('⚠️ Falta ruta /api/clients/update en el Worker');
+        } else {
+          showEditClientFeedback(err.message || 'No se pudo actualizar el perfil en D1.');
           showToast(`⚠️ Error al actualizar perfil: ${err.message}`);
         }
       } finally {
@@ -5119,6 +5783,8 @@
       const chatEl = document.getElementById('buyer-chat-container');
       if (!dirEl || !chatEl) return;
 
+      updateClientBrandingUI();
+
       if (state.buyerViewMode === 'chat' && state.activeSupplierId) {
         dirEl.classList.add('hidden');
         chatEl.classList.remove('hidden');
@@ -5130,6 +5796,7 @@
         dirEl.classList.remove('hidden');
         renderBuyerSuppliersDirectory();
       }
+      if (window.takeOrderConsentUI) window.takeOrderConsentUI.syncVisibility();
     }
 
     function showBuyerSuppliersDirectory() {
@@ -6460,6 +7127,8 @@
           if (dropdown && !dropdown.classList.contains('hidden')) closeProviderProfileMenu();
           const editModal = document.getElementById('edit-supplier-profile-modal');
           if (editModal && !editModal.classList.contains('hidden')) closeEditSupplierProfileModal();
+          const editClientModal = document.getElementById('edit-client-profile-modal');
+          if (editClientModal && !editClientModal.classList.contains('hidden')) closeEditClientProfileModal();
         }
       });
 
@@ -6546,6 +7215,112 @@
           syncFromCloudflareD1(true, false);
         }
       }, 5000);
+
+      // Controlador de interfaz para el banner de cookies opt-in (Consent Mode v2)
+      (function initCookieConsentUI() {
+        const banner = document.getElementById('cookie-consent-banner');
+        const trigger = document.getElementById('cookie-prefs-trigger');
+        const dot = document.getElementById('cookie-prefs-dot');
+        const statusPill = document.getElementById('cookie-status-pill');
+        const btnAccept = document.getElementById('btn-cookie-accept');
+        const btnReject = document.getElementById('btn-cookie-reject');
+        const btnClose = document.getElementById('btn-cookie-close');
+        if (!banner || !trigger || !window.takeOrderConsent) return;
+
+        let isManuallyOpen = false;
+
+        function renderStatusPill(status) {
+          if (!statusPill) return;
+          if (status === 'granted') {
+            statusPill.textContent = 'Analítica permitida';
+            statusPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#01C38E]/20 text-[#132D46] border border-[#01C38E]/40';
+            if (dot) dot.className = 'w-2 h-2 rounded-full bg-[#01C38E] shrink-0';
+          } else if (status === 'denied') {
+            statusPill.textContent = 'Analítica rechazada';
+            statusPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200';
+            if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-400 shrink-0';
+          } else {
+            statusPill.textContent = 'Analítica desactivada por defecto';
+            statusPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200';
+            if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-400 shrink-0';
+          }
+        }
+
+        function syncVisibility() {
+          const status = window.takeOrderConsent.getStatus();
+          renderStatusPill(status);
+
+          const shouldShowBanner = status === 'unset' || isManuallyOpen;
+          banner.classList.toggle('hidden', !shouldShowBanner);
+
+          // Solo permitir cerrar con "✕" si el usuario ya tomó una decisión previa
+          if (btnClose) {
+            btnClose.classList.toggle('hidden', status === 'unset');
+          }
+
+          if (shouldShowBanner || status === 'unset') {
+            trigger.className = 'hidden';
+          } else if (typeof state !== 'undefined' && state.role === 'buyer' && state.buyerViewMode === 'chat') {
+            // En chat móvil se oculta para no tapar el campo de mensaje; sigue visible en escritorio
+            trigger.className = 'hidden lg:inline-flex fixed bottom-3 left-3 z-[65] items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 hover:bg-white border border-slate-300 shadow-md text-[11px] font-bold text-[#132D46] transition-all active:scale-95';
+          } else {
+            trigger.className = 'inline-flex fixed bottom-3 left-3 z-[65] items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 hover:bg-white border border-slate-300 shadow-md text-[11px] font-bold text-[#132D46] transition-all active:scale-95';
+          }
+        }
+
+        btnAccept.addEventListener('click', () => {
+          isManuallyOpen = false;
+          window.takeOrderConsent.setAnalyticsConsent(true);
+          syncVisibility();
+          if (typeof showToast === 'function') {
+            showToast('✓ Preferencias guardadas · Analítica activada');
+          }
+        });
+
+        btnReject.addEventListener('click', () => {
+          isManuallyOpen = false;
+          window.takeOrderConsent.setAnalyticsConsent(false);
+          syncVisibility();
+          if (typeof showToast === 'function') {
+            showToast('✓ Solo cookies técnicas · Analítica desactivada');
+          }
+        });
+
+        btnClose.addEventListener('click', () => {
+          if (window.takeOrderConsent.getStatus() === 'unset') return;
+          isManuallyOpen = false;
+          syncVisibility();
+        });
+
+        trigger.addEventListener('click', () => {
+          isManuallyOpen = true;
+          syncVisibility();
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && isManuallyOpen && window.takeOrderConsent.getStatus() !== 'unset') {
+            isManuallyOpen = false;
+            syncVisibility();
+          }
+        });
+
+        window.addEventListener('storage', (e) => {
+          if (e.key === window.takeOrderConsent.storageKey) {
+            window.takeOrderConsent.syncFromStorageEvent();
+          }
+        });
+
+        window.takeOrderConsent.onChange(() => syncVisibility());
+        window.takeOrderConsentUI = {
+          syncVisibility,
+          open: () => {
+            isManuallyOpen = true;
+            syncVisibility();
+          }
+        };
+
+        syncVisibility();
+      })();
     });
   </script>
 </body>
