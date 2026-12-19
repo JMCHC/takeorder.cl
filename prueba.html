@@ -902,6 +902,180 @@
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- MODAL: EDITAR PERFIL DEL PROVEEDOR                                    -->
+  <!-- ===================================================================== -->
+  <div
+    id="edit-supplier-profile-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="edit-supplier-profile-title"
+    onclick="if (event.target === this) closeEditSupplierProfileModal()"
+    class="hidden fixed inset-0 z-[75] bg-espresso/75 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5"
+  >
+    <div class="bg-bone w-full max-w-xl rounded-3xl shadow-2xl border border-slate-300 max-h-[92vh] flex flex-col overflow-hidden animate-slide-up">
+      <div class="bg-[#132D46] text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <span class="px-2 py-0.5 rounded bg-[#01C38E]/20 text-[#01C38E] border border-[#01C38E]/40 text-[10px] font-bold uppercase tracking-wider">
+            Perfil de Empresa
+          </span>
+          <h2 id="edit-supplier-profile-title" class="text-base sm:text-lg font-extrabold mt-0.5">Editar Perfil de Proveedor</h2>
+        </div>
+        <button
+          type="button"
+          onclick="closeEditSupplierProfileModal()"
+          aria-label="Cerrar edición de perfil"
+          class="w-9 h-9 rounded-full bg-espresso/60 hover:bg-espresso text-white flex items-center justify-center font-bold"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form onsubmit="submitEditSupplierProfile(event)" class="flex-1 overflow-y-auto p-5 space-y-3.5">
+        <div id="edit-supplier-feedback" class="hidden rounded-xl border px-3 py-2 text-xs font-semibold leading-relaxed"></div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5">
+          <label class="block text-xs font-extrabold text-espresso mb-2">Foto o logo de la empresa</label>
+          <div class="flex items-center gap-3">
+            <div id="edit-sup-logo-preview" class="w-16 h-16 rounded-2xl bg-[#132D46] text-[#01C38E] border border-slate-300 flex items-center justify-center overflow-hidden shrink-0 font-extrabold text-lg shadow-sm">
+              PR
+            </div>
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#132D46] hover:bg-espresso text-white text-[11px] font-bold cursor-pointer transition-all">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  <span>Cambiar foto</span>
+                  <input type="file" accept="image/*" onchange="handleEditSupplierLogoUpload(event)" class="hidden" />
+                </label>
+                <button
+                  type="button"
+                  onclick="removeEditSupplierLogo()"
+                  class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-600 text-[11px] font-bold transition-all"
+                >
+                  Quitar foto
+                </button>
+              </div>
+              <input
+                id="edit-sup-logo-url"
+                type="text"
+                oninput="handleEditSupplierLogoUrl(this.value)"
+                placeholder="O pega URL del logo (https://...)"
+                class="w-full bg-bone border border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px] text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="edit-sup-name" class="block text-[11px] font-bold text-slate-700 mb-1">Nombre de la empresa *</label>
+            <input
+              id="edit-sup-name"
+              type="text"
+              required
+              oninput="updateEditSupplierInitialsPreview(this.value)"
+              placeholder="Ej: Panadería Artesanal Sur"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+          <div>
+            <label for="edit-sup-rut" class="block text-[11px] font-bold text-slate-700 mb-1">RUT empresa (para facturas SII)</label>
+            <input
+              id="edit-sup-rut"
+              type="text"
+              placeholder="Ej: 77.123.456-7"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="edit-sup-category" class="block text-[11px] font-bold text-slate-700 mb-1">¿Qué vende o a qué área pertenece? *</label>
+          <input
+            id="edit-sup-category"
+            type="text"
+            required
+            placeholder="Ej: Panadería y Bollería Mayorista / Tostaduría / Lácteos / Abarrotes"
+            class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label for="edit-sup-address" class="block text-[11px] font-bold text-slate-700 mb-1">Dirección comercial / planta *</label>
+            <input
+              id="edit-sup-address"
+              type="text"
+              required
+              placeholder="Ej: Av. Santa Rosa 2450, Bodega 3"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+          <div>
+            <label for="edit-sup-commune" class="block text-[11px] font-bold text-slate-700 mb-1">Comuna *</label>
+            <input
+              id="edit-sup-commune"
+              type="text"
+              required
+              placeholder="Ej: Santiago"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="edit-sup-email" class="block text-[11px] font-bold text-slate-700 mb-1">Correo de la cuenta</label>
+            <input
+              id="edit-sup-email"
+              type="email"
+              readonly
+              class="w-full bg-slate-100 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-600 cursor-not-allowed"
+            />
+          </div>
+          <div>
+            <label for="edit-sup-phone" class="block text-[11px] font-bold text-slate-700 mb-1">Teléfono / WhatsApp *</label>
+            <input
+              id="edit-sup-phone"
+              type="tel"
+              required
+              placeholder="+56 9 8765 4321"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+          <div>
+            <label for="edit-sup-cutoff" class="block text-[11px] font-bold text-slate-700 mb-1">Hora corte despacho</label>
+            <input
+              id="edit-sup-cutoff"
+              type="time"
+              value="18:00"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onclick="closeEditSupplierProfileModal()"
+            class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            id="btn-save-edit-supplier"
+            class="px-5 py-2.5 rounded-xl bg-[#01C38E] hover:bg-[#00ab7c] text-espresso text-xs font-extrabold shadow-sm"
+          >
+            Guardar cambios
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- BARRA SUPERIOR FLOTANTE -->
   <div id="top-nav-bar" class="hidden sticky top-0 z-50 bg-espresso text-white border-b border-[#132D46] shadow-lg">
     <div class="max-w-6xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
@@ -919,6 +1093,7 @@
 
       <div class="flex items-center gap-2 shrink-0">
         <button
+          id="btn-top-switch-role"
           type="button"
           onclick="returnToRoleGate()"
           class="px-3 py-1.5 rounded-lg bg-[#132D46] hover:bg-[#1a3c5e] border border-slate-700 text-xs font-bold text-white transition-all"
@@ -935,16 +1110,70 @@
           Cerrar sesión
         </button>
 
-        <button
-          id="btn-provider-session-circle"
-          onclick="openProviderSessionModal()"
-          title="Sesión Proveedor · Catálogo y Stock"
-          aria-label="Sesión Proveedor · Catálogo y Stock"
-          class="hidden relative w-10 h-10 rounded-full bg-[#132D46] hover:bg-[#1a3c5e] active:scale-95 text-[#01C38E] ring-2 ring-[#01C38E]/50 hover:ring-[#01C38E] text-xs font-extrabold transition-all flex items-center justify-center shrink-0 shadow-md overflow-hidden"
-        >
-          <span id="top-provider-avatar-content">PR</span>
-          <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#01C38E] ring-2 ring-espresso" title="Sesión activa"></span>
-        </button>
+        <div id="provider-profile-menu-wrapper" class="hidden relative shrink-0">
+          <button
+            id="btn-provider-session-circle"
+            type="button"
+            onclick="toggleProviderProfileMenu(event)"
+            title="Menú de cuenta del proveedor"
+            aria-label="Abrir menú de cuenta del proveedor"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="provider-profile-dropdown"
+            class="relative w-10 h-10 rounded-full bg-[#132D46] hover:bg-[#1a3c5e] active:scale-95 text-[#01C38E] ring-2 ring-[#01C38E]/50 hover:ring-[#01C38E] text-xs font-extrabold transition-all flex items-center justify-center shadow-md overflow-hidden"
+          >
+            <span id="top-provider-avatar-content" class="w-full h-full flex items-center justify-center">PR</span>
+          </button>
+          <span class="pointer-events-none absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#01C38E] ring-2 ring-espresso" title="Sesión activa"></span>
+
+          <div
+            id="provider-profile-dropdown"
+            role="menu"
+            aria-label="Opciones de cuenta proveedor"
+            class="hidden absolute right-0 top-12 w-60 bg-white text-espresso rounded-2xl border border-slate-200 shadow-2xl overflow-hidden z-[70]"
+          >
+            <div class="px-4 py-3 bg-bone border-b border-slate-200">
+              <p id="dropdown-provider-name" class="text-xs font-extrabold text-espresso truncate">Proveedor</p>
+              <p id="dropdown-provider-email" class="text-[11px] text-slate-500 truncate mt-0.5"></p>
+            </div>
+            <div class="p-1.5 space-y-0.5">
+              <button
+                type="button"
+                role="menuitem"
+                onclick="closeProviderProfileMenu(); openEditSupplierProfileModal();"
+                class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-bone text-xs font-bold text-espresso flex items-center gap-2.5 transition-colors"
+              >
+                <svg class="w-4 h-4 text-[#132D46] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+                <span>Editar perfil</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onclick="closeProviderProfileMenu(); openProviderSessionModal();"
+                class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-bone text-xs font-bold text-espresso flex items-center gap-2.5 transition-colors"
+              >
+                <svg class="w-4 h-4 text-[#01966d] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                </svg>
+                <span>Stock</span>
+              </button>
+              <div class="my-1 h-px bg-slate-100"></div>
+              <button
+                type="button"
+                role="menuitem"
+                onclick="closeProviderProfileMenu(); logoutFromFirebase();"
+                class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-red-50 text-xs font-bold text-red-700 flex items-center gap-2.5 transition-colors"
+              >
+                <svg class="w-4 h-4 text-red-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+                <span>Cerrar sesión</span>
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -2166,7 +2395,7 @@
       }
 
       if (topLogoutBtn) {
-        topLogoutBtn.classList.remove('hidden');
+        topLogoutBtn.classList.toggle('hidden', state.role === 'supplier');
       }
     }
 
@@ -3756,8 +3985,14 @@
       closeBuyerNewChatModal();
       closeAutoDispatchPreview();
       closeProviderSessionModal();
+      closeProviderProfileMenu();
+      closeEditSupplierProfileModal();
       closeCreateAccountModals();
       closeAdminDeleteModal();
+      const topSwitchRoleBtn = document.getElementById('btn-top-switch-role');
+      if (topSwitchRoleBtn) topSwitchRoleBtn.classList.remove('hidden');
+      const providerMenuWrapper = document.getElementById('provider-profile-menu-wrapper');
+      if (providerMenuWrapper) providerMenuWrapper.classList.add('hidden');
       document.getElementById('top-nav-bar').classList.add('hidden');
       document.getElementById('view-buyer').classList.add('hidden');
       document.getElementById('view-supplier').classList.add('hidden');
@@ -4120,13 +4355,19 @@
       const buyerView = document.getElementById('view-buyer');
       const supView = document.getElementById('view-supplier');
       const adminView = document.getElementById('view-admin');
-      const providerCircleBtn = document.getElementById('btn-provider-session-circle');
+      const providerMenuWrapper = document.getElementById('provider-profile-menu-wrapper');
+      const topSwitchRoleBtn = document.getElementById('btn-top-switch-role');
+      const topLogoutBtn = document.getElementById('btn-top-logout');
       const roleLabel = document.getElementById('top-role-label');
 
       buyerView.classList.add('hidden');
       supView.classList.add('hidden');
       adminView.classList.add('hidden');
-      providerCircleBtn.classList.add('hidden');
+      if (providerMenuWrapper) providerMenuWrapper.classList.add('hidden');
+      if (topSwitchRoleBtn) topSwitchRoleBtn.classList.toggle('hidden', role === 'supplier');
+      if (topLogoutBtn && role === 'supplier') topLogoutBtn.classList.add('hidden');
+      closeProviderProfileMenu();
+      closeEditSupplierProfileModal();
 
       if (role === 'buyer') {
         buyerView.classList.remove('hidden');
@@ -4136,7 +4377,7 @@
         renderBuyerView();
       } else if (role === 'supplier') {
         supView.classList.remove('hidden');
-        providerCircleBtn.classList.remove('hidden');
+        if (providerMenuWrapper) providerMenuWrapper.classList.remove('hidden');
         const sup = getActiveSupplier();
         roleLabel.textContent = sup ? `Proveedor: ${sup.name}` : 'Vista Proveedor';
         updateSupplierBrandingUI();
@@ -4165,12 +4406,19 @@
         ? `<img src="${escapeAttr(safeLogo)}" alt="${escapeAttr(sup.name)}" class="w-full h-full object-cover" />`
         : escapeHtml(getInitials(sup.name));
 
+      const dropdownName = document.getElementById('dropdown-provider-name');
+      if (dropdownName) dropdownName.textContent = sup.name;
+      const dropdownEmail = document.getElementById('dropdown-provider-email');
+      if (dropdownEmail) dropdownEmail.textContent = sup.email || sup.category || '';
+      const roleLabel = document.getElementById('top-role-label');
+      if (roleLabel && state.role === 'supplier') roleLabel.textContent = `Proveedor: ${sup.name}`;
+
       document.getElementById('modal-provider-title').textContent = `Stock · ${sup.name}`;
       document.getElementById('modal-provider-email').textContent = sup.email || '';
       document.getElementById('supplier-header-name').textContent = sup.name;
       document.getElementById('supplier-base-slug').textContent = `takeorder.cl/${sup.slug || sup.id}`;
       document.getElementById('supplier-dispatch-badge').textContent = `Corte pedidos: ${sup.cutOffHour || '18:00'} hrs`;
-      document.getElementById('btn-provider-session-circle').title = `Sesión Proveedor: ${sup.name} (${sup.email || ''})`;
+      document.getElementById('btn-provider-session-circle').title = `Menú Proveedor: ${sup.name} (${sup.email || ''})`;
     }
 
     function updateTopBadges() {
@@ -4215,1516 +4463,188 @@
     }
 
     // =====================================================================
-    // RENDERIZADO: VISTA CLIENTE (CONVERSACIONES + TODOS LOS PROVEEDORES)
+    // MENÚ DESPLEGABLE Y EDICIÓN DE PERFIL DEL PROVEEDOR
     // =====================================================================
-    function setBuyerSupplierSearch(query) {
-      state.buyerSearchQuery = query;
-      renderBuyerSuppliersDirectory();
-    }
+    let editSupplierLogoData = '';
 
-    function setBuyerAreaFilter(area) {
-      state.buyerSelectedArea = area;
-      renderBuyerSuppliersDirectory();
-    }
-
-    function setBuyerNewChatSearch(query) {
-      state.buyerNewChatSearchQuery = query;
-      renderBuyerNewChatList();
-    }
-
-    function setBuyerNewChatAreaFilter(area) {
-      state.buyerNewChatSelectedArea = area;
-      renderBuyerNewChatList();
-    }
-
-    // Abre el modal independiente con todos los proveedores disponibles
-    async function openBuyerNewChatModal() {
-      const modal = document.getElementById('buyer-new-chat-modal');
-      if (!modal) return;
-      state.buyerNewChatSelectedArea = 'Todas';
-      state.buyerNewChatSearchQuery = '';
-      const searchEl = document.getElementById('buyer-new-chat-search');
-      if (searchEl) searchEl.value = '';
-
-      modal.classList.remove('hidden');
-      document.body.classList.add('overflow-hidden');
-      renderBuyerNewChatList();
-
-      if (window.matchMedia && window.matchMedia('(min-width: 640px)').matches && searchEl) {
-        setTimeout(() => searchEl.focus(), 80);
-      }
-
-      const loaded = await loadAccountsFromD1(true);
-      if (loaded && !modal.classList.contains('hidden')) {
-        renderBuyerNewChatList();
-      }
-    }
-
-    function closeBuyerNewChatModal() {
-      const modal = document.getElementById('buyer-new-chat-modal');
-      if (modal) modal.classList.add('hidden');
-      document.body.classList.remove('overflow-hidden');
-    }
-
-    function renderBuyerView() {
-      const dirEl = document.getElementById('buyer-suppliers-directory');
-      const chatEl = document.getElementById('buyer-chat-container');
-
-      if (state.buyerViewMode === 'directory' || !state.activeSupplierId) {
-        dirEl.classList.remove('hidden');
-        chatEl.classList.add('hidden');
-        renderBuyerSuppliersDirectory();
-        const newChatModal = document.getElementById('buyer-new-chat-modal');
-        if (newChatModal && !newChatModal.classList.contains('hidden')) {
-          renderBuyerNewChatList();
-        }
+    function toggleProviderProfileMenu(event) {
+      if (event) event.stopPropagation();
+      const dropdown = document.getElementById('provider-profile-dropdown');
+      const btn = document.getElementById('btn-provider-session-circle');
+      if (!dropdown) return;
+      if (dropdown.classList.contains('hidden')) {
+        updateSupplierBrandingUI();
+        dropdown.classList.remove('hidden');
+        if (btn) btn.setAttribute('aria-expanded', 'true');
       } else {
-        dirEl.classList.add('hidden');
-        chatEl.classList.remove('hidden');
-        renderBuyerHeader();
-        renderBuyerChatThread();
+        closeProviderProfileMenu();
       }
     }
 
-    function renderSupplierDirectoryRow(sup, inbox, mode = 'conversation') {
-      const hasMessages = Boolean(inbox && inbox.lastMessageId);
-      const unreadCount = hasMessages ? (Number(inbox.unreadCount) || 0) : 0;
-      const isLastMine = hasMessages && inbox.lastMessageSender === 'buyer';
-      const isLastRead = isLastMine && Boolean(inbox.lastMessageReadAt);
-      const preview = hasMessages ? formatPreviewText(inbox, 'buyer') : '';
+    function closeProviderProfileMenu() {
+      const dropdown = document.getElementById('provider-profile-dropdown');
+      const btn = document.getElementById('btn-provider-session-circle');
+      if (dropdown) dropdown.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
 
-      const avatar = renderAvatarHtml(
-        sup.logoUrl,
-        getInitials(sup.name),
-        'w-12 h-12 rounded-2xl object-cover border border-slate-200 shrink-0',
-        'w-12 h-12 rounded-2xl bg-[#132D46] text-[#01C38E] flex items-center justify-center font-extrabold text-sm shrink-0 shadow-sm'
+    function showEditSupplierFeedback(msg, type = 'error') {
+      const box = document.getElementById('edit-supplier-feedback');
+      if (!box) return;
+      if (!msg) {
+        box.classList.add('hidden');
+        box.textContent = '';
+        return;
+      }
+      box.textContent = msg;
+      box.className = type === 'success'
+        ? 'rounded-xl border border-[#01C38E]/50 bg-[#01C38E]/15 px-3 py-2 text-xs font-semibold text-[#132D46] leading-relaxed'
+        : 'rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800 leading-relaxed';
+    }
+
+    function openEditSupplierProfileModal() {
+      const sup = getActiveSupplier();
+      if (!sup) return;
+      closeProviderProfileMenu();
+      showEditSupplierFeedback('');
+
+      document.getElementById('edit-sup-name').value = sup.name || '';
+      document.getElementById('edit-sup-rut').value = sup.rut || '';
+      document.getElementById('edit-sup-category').value = sup.category || '';
+      document.getElementById('edit-sup-address').value = sup.address || '';
+      document.getElementById('edit-sup-commune').value = sup.commune || '';
+      document.getElementById('edit-sup-email').value = sup.email || '';
+      document.getElementById('edit-sup-phone').value = sup.whatsappPhone || sup.phone || '';
+      document.getElementById('edit-sup-cutoff').value = sup.cutOffHour || '18:00';
+
+      editSupplierLogoData = safeImageUrl(sup.logoUrl);
+      document.getElementById('edit-sup-logo-url').value = editSupplierLogoData.startsWith('data:') ? '' : editSupplierLogoData;
+      document.getElementById('edit-sup-logo-preview').innerHTML = renderAvatarHtml(
+        editSupplierLogoData,
+        getInitials(sup.name || 'PR'),
+        'w-full h-full object-cover',
+        'w-full h-full flex items-center justify-center'
       );
 
-      const subtitleLine = hasMessages && mode === 'conversation'
-        ? `<p class="text-xs mt-0.5 truncate ${unreadCount > 0 ? 'font-bold text-espresso' : 'text-slate-500'}">
-             ${isLastMine ? `<span class="${isLastRead ? 'text-[#01C38E] font-extrabold' : 'text-slate-400 font-bold'} mr-1">${isLastRead ? '✓✓' : '✓'}</span>` : ''}${escapeHtml(preview)}
-           </p>`
-        : `<p class="text-[11px] text-slate-500 truncate mt-0.5">
-             ${escapeHtml(sup.address ? `${sup.address}${sup.commune ? `, ${sup.commune}` : ''}` : (sup.category || 'Proveedor mayorista'))} · Corte ${escapeHtml(sup.cutOffHour || '18:00')} hrs
-           </p>`;
-
-      const statusChip = (mode === 'all' && hasMessages)
-        ? `<span class="px-2 py-0.5 rounded-full bg-[#01C38E]/15 text-[#132D46] border border-[#01C38E]/30 text-[10px] font-bold shrink-0">Con chat</span>`
-        : (mode === 'all' && sup.category
-          ? `<span class="px-2 py-0.5 rounded-full bg-bone border border-slate-200 text-slate-600 text-[10px] font-bold shrink-0">${escapeHtml(sup.category)}</span>`
-          : '');
-
-      return `
-        <button
-          type="button"
-          data-open-supplier-id="${escapeAttr(sup.id)}"
-          class="w-full text-left px-4 py-3.5 transition-colors flex items-center justify-between gap-3 ${unreadCount > 0 ? 'bg-[#01C38E]/[0.07] hover:bg-[#01C38E]/[0.12]' : 'hover:bg-bone'}"
-        >
-          <div class="flex items-center gap-3 min-w-0 flex-1">
-            ${avatar}
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2 min-w-0">
-                <h3 class="text-sm font-extrabold text-espresso truncate">${escapeHtml(sup.name)}</h3>
-                <span class="w-2 h-2 rounded-full bg-[#01C38E] shrink-0" title="En línea"></span>
-                ${statusChip}
-              </div>
-              ${subtitleLine}
-            </div>
-          </div>
-
-          <div class="flex items-center gap-2.5 shrink-0">
-            ${hasMessages && mode === 'conversation' ? `
-              <div class="flex flex-col items-end justify-center gap-1 min-w-[40px]">
-                <span title="${escapeAttr(formatFullDateTimeTooltip(parseMessageDate(inbox), inbox.lastMessageTime))}" class="text-[11px] leading-none whitespace-nowrap ${unreadCount > 0 ? 'font-extrabold text-[#01966d]' : 'text-slate-400'}">${escapeHtml(formatInboxTimestamp(inbox))}</span>
-                ${unreadCount > 0
-                  ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-[#01C38E] text-espresso text-[11px] font-extrabold inline-flex items-center justify-center shadow-sm leading-none" title="${unreadCount} sin leer">${unreadCount}</span>`
-                  : ''}
-              </div>
-            ` : (mode === 'all' && hasMessages ? `
-              ${unreadCount > 0
-                ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-[#01C38E] text-espresso text-[11px] font-extrabold inline-flex items-center justify-center shadow-sm leading-none" title="${unreadCount} sin leer">${unreadCount}</span>`
-                : ''}
-              <span class="px-2.5 py-1 rounded-lg bg-[#132D46] text-white text-[11px] font-bold shrink-0">
-                Abrir chat →
-              </span>
-            ` : `
-              <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[#132D46] text-[11px] font-bold shrink-0">
-                Escribir →
-              </span>
-            `)}
-          </div>
-        </button>
-      `;
+      document.getElementById('edit-supplier-profile-modal').classList.remove('hidden');
     }
 
-    function renderBuyerSuppliersDirectory() {
-      const cli = getActiveClient();
-      document.getElementById('directory-client-subtitle').textContent = cli
-        ? `Conectado como ${cli.name} · Solo tus conversaciones activas. Pulsa "Nuevo chat" para ver todos los proveedores.`
-        : 'Solo tus conversaciones activas. Pulsa "Nuevo chat" para ver todos los proveedores.';
-
-      updateBuyerBackBadge();
-
-      // Solo proveedores con los que el cliente ya ha hablado
-      const allWithConversation = ALL_SUPPLIERS
-        .map(sup => ({ sup, inbox: getEffectiveBuyerInboxItem(sup.id) }))
-        .filter(item => Boolean(item.inbox && item.inbox.lastMessageId));
-
-      const areas = ['Todas', ...new Set(allWithConversation.map(({ sup }) => sup.category || 'General'))];
-      if (!areas.includes(state.buyerSelectedArea)) {
-        state.buyerSelectedArea = 'Todas';
-      }
-
-      const tabsEl = document.getElementById('buyer-area-filter-tabs');
-      if (areas.length <= 1) {
-        tabsEl.classList.add('hidden');
-        tabsEl.innerHTML = '';
-      } else {
-        tabsEl.classList.remove('hidden');
-        tabsEl.innerHTML = areas.map(area => {
-          const active = state.buyerSelectedArea === area;
-          return `
-            <button
-              type="button"
-              data-area="${escapeAttr(area)}"
-              class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
-                active
-                  ? 'bg-[#132D46] text-white shadow-sm'
-                  : 'bg-bone border border-slate-200 text-slate-600 hover:bg-slate-200/70'
-              }"
-            >
-              ${escapeHtml(area)}
-            </button>
-          `;
-        }).join('');
-      }
-
-      const q = String(state.buyerSearchQuery || '').trim().toLowerCase();
-
-      const withConversation = allWithConversation
-        .filter(({ sup, inbox }) => {
-          const areaOk = state.buyerSelectedArea === 'Todas' || (sup.category || 'General') === state.buyerSelectedArea;
-          if (!areaOk) return false;
-          if (!q) return true;
-          const msgText = inbox ? `${inbox.lastMessageText || ''} ${inbox.lastOrderId || ''}` : '';
-          return `${sup.name || ''} ${sup.category || ''} ${sup.commune || ''} ${sup.address || ''} ${msgText}`.toLowerCase().includes(q);
-        })
-        .sort((a, b) => {
-          const unreadDiff = (Number(b.inbox.unreadCount) || 0) - (Number(a.inbox.unreadCount) || 0);
-          if (unreadDiff !== 0) return unreadDiff;
-          return (Number(b.inbox.lastMessageCreatedAt) || 0) - (Number(a.inbox.lastMessageCreatedAt) || 0);
-        });
-
-      document.getElementById('directory-total-badge').textContent =
-        `${withConversation.length} ${withConversation.length === 1 ? 'chat' : 'chats'}`;
-
-      const listEl = document.getElementById('buyer-suppliers-grouped-list');
-      listEl.innerHTML = `
-        <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
-          <div class="bg-slate-50 px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-            <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#132D46]">
-              💬 Proveedores con conversación
-            </h2>
-            <span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-600">
-              ${withConversation.length}
-            </span>
-          </div>
-          ${withConversation.length === 0
-            ? `<div class="p-8 text-center space-y-3">
-                 <div class="w-12 h-12 rounded-2xl bg-bone border border-slate-200 flex items-center justify-center text-xl mx-auto">💬</div>
-                 <div class="space-y-1">
-                   <p class="text-sm font-extrabold text-espresso">
-                     ${q || state.buyerSelectedArea !== 'Todas'
-                       ? 'No hay conversaciones que coincidan'
-                       : 'Aún no tienes conversaciones iniciadas'}
-                   </p>
-                   <p class="text-xs text-slate-500 max-w-sm mx-auto">
-                     ${q || state.buyerSelectedArea !== 'Todas'
-                       ? 'Prueba con otro término de búsqueda o inicia un nuevo chat con un proveedor.'
-                       : 'Presiona "Nuevo chat" para explorar todos los proveedores disponibles y escribirles en privado.'}
-                   </p>
-                 </div>
-                 <button
-                   type="button"
-                   onclick="openBuyerNewChatModal()"
-                   class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#01C38E] hover:bg-[#00ab7c] active:scale-95 text-espresso text-xs font-extrabold shadow-sm transition-all cursor-pointer"
-                 >
-                   <span>+ Nuevo chat</span>
-                 </button>
-               </div>`
-            : `<div class="divide-y divide-slate-100">
-                 ${withConversation.map(({ sup, inbox }) => renderSupplierDirectoryRow(sup, inbox, 'conversation')).join('')}
-               </div>`
-          }
-        </div>
-      `;
+    function closeEditSupplierProfileModal() {
+      const modal = document.getElementById('edit-supplier-profile-modal');
+      if (modal) modal.classList.add('hidden');
+      showEditSupplierFeedback('');
     }
 
-    // Renderiza la lista completa de todos los proveedores dentro del modal "Nuevo chat"
-    function renderBuyerNewChatList() {
-      const listEl = document.getElementById('buyer-new-chat-list');
-      const tabsEl = document.getElementById('buyer-new-chat-area-tabs');
-      const countBadge = document.getElementById('buyer-new-chat-count-badge');
-      if (!listEl || !tabsEl || !countBadge) return;
-
-      const areas = ['Todas', ...new Set(ALL_SUPPLIERS.map(s => s.category || 'General'))];
-      if (!areas.includes(state.buyerNewChatSelectedArea)) {
-        state.buyerNewChatSelectedArea = 'Todas';
-      }
-
-      if (areas.length <= 1) {
-        tabsEl.classList.add('hidden');
-        tabsEl.innerHTML = '';
-      } else {
-        tabsEl.classList.remove('hidden');
-        tabsEl.innerHTML = areas.map(area => {
-          const active = state.buyerNewChatSelectedArea === area;
-          return `
-            <button
-              type="button"
-              data-newchat-area="${escapeAttr(area)}"
-              class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
-                active
-                  ? 'bg-[#132D46] text-white shadow-sm'
-                  : 'bg-bone border border-slate-200 text-slate-600 hover:bg-slate-200/70'
-              }"
-            >
-              ${escapeHtml(area)}
-            </button>
-          `;
-        }).join('');
-      }
-
-      const q = String(state.buyerNewChatSearchQuery || '').trim().toLowerCase();
-      const filtered = ALL_SUPPLIERS
-        .filter(sup => {
-          const areaOk = state.buyerNewChatSelectedArea === 'Todas' || (sup.category || 'General') === state.buyerNewChatSelectedArea;
-          if (!areaOk) return false;
-          if (!q) return true;
-          return `${sup.name || ''} ${sup.category || ''} ${sup.commune || ''} ${sup.address || ''}`.toLowerCase().includes(q);
-        })
-        .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'es'));
-
-      countBadge.textContent = q || state.buyerNewChatSelectedArea !== 'Todas'
-        ? `${filtered.length} de ${ALL_SUPPLIERS.length}`
-        : `${ALL_SUPPLIERS.length} ${ALL_SUPPLIERS.length === 1 ? 'proveedor' : 'proveedores'}`;
-
-      if (ALL_SUPPLIERS.length === 0) {
-        listEl.innerHTML = `<div class="p-8 text-center text-xs sm:text-sm text-slate-500">Aún no hay proveedores registrados en el sistema.</div>`;
-        return;
-      }
-
-      listEl.innerHTML = filtered.length === 0
-        ? `<div class="p-8 text-center text-xs text-slate-500">No se encontraron proveedores que coincidan con tu búsqueda.</div>`
-        : filtered.map(sup => renderSupplierDirectoryRow(sup, getEffectiveBuyerInboxItem(sup.id), 'all')).join('');
+    function updateEditSupplierInitialsPreview(name) {
+      if (editSupplierLogoData) return;
+      const box = document.getElementById('edit-sup-logo-preview');
+      if (box) box.textContent = getInitials(name || 'PR');
     }
 
-    async function showBuyerSuppliersDirectory() {
-      state.buyerViewMode = 'directory';
-      pendingUnreadDivider = { key: '', count: 0, firstMessageId: '' };
-      lastBuyerFallbackProbeAt = 0; // Permite refrescar detección de chats al volver
-      renderBuyerView();
-      await syncFromCloudflareD1(true, false);
+    function handleEditSupplierLogoUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const maxDim = 220;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          editSupplierLogoData = dataUrl;
+          document.getElementById('edit-sup-logo-url').value = '';
+          document.getElementById('edit-sup-logo-preview').innerHTML = `<img src="${escapeAttr(dataUrl)}" class="w-full h-full object-cover" />`;
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
     }
 
-    async function openBuyerChatWithSupplier(supplierId) {
-      if (!ALL_SUPPLIERS.some(s => s.id === supplierId)) return;
-      closeBuyerNewChatModal();
-      state.activeSupplierId = supplierId;
-      state.buyerViewMode = 'chat';
-      state.cart = {};
-      state.drawerCategory = 'Todos';
-      pendingUnreadDivider = { key: '', count: 0, firstMessageId: '' };
-      shouldScrollChatToBottom = true;
-      document.getElementById('buyer-chat-thread').innerHTML =
-        `<div class="py-10 text-center text-xs text-slate-500">Cargando conversación privada...</div>`;
-      renderBuyerView();
-      await syncFromCloudflareD1(true, false);
+    function handleEditSupplierLogoUrl(url) {
+      const clean = safeImageUrl(url);
+      editSupplierLogoData = clean;
+      const nameVal = document.getElementById('edit-sup-name').value || 'PR';
+      document.getElementById('edit-sup-logo-preview').innerHTML = renderAvatarHtml(
+        clean,
+        getInitials(nameVal),
+        'w-full h-full object-cover',
+        'w-full h-full flex items-center justify-center'
+      );
     }
 
-    async function selectBuyerSupplier(supplierId) {
-      await openBuyerChatWithSupplier(supplierId);
+    function removeEditSupplierLogo() {
+      editSupplierLogoData = '';
+      document.getElementById('edit-sup-logo-url').value = '';
+      const nameVal = document.getElementById('edit-sup-name').value || 'PR';
+      document.getElementById('edit-sup-logo-preview').textContent = getInitials(nameVal);
     }
 
-    function renderBuyerHeader() {
-      const sup = getActiveSupplier();
-      const client = getActiveClient();
-      if (!sup || !client) return;
-
-      document.getElementById('exclusive-link-display').textContent =
-        `takeorder.cl/${sup.slug || sup.id}/${client.id}`;
-
-      const avatarBox = document.getElementById('buyer-supplier-avatar');
-      const safeLogo = safeImageUrl(sup.logoUrl);
-      avatarBox.innerHTML = safeLogo
-        ? `<img src="${escapeAttr(safeLogo)}" alt="${escapeAttr(sup.name)}" class="w-full h-full object-cover" />`
-        : escapeHtml(getInitials(sup.name));
-
-      document.getElementById('buyer-supplier-name').textContent = sup.name;
-      document.getElementById('buyer-supplier-meta').textContent =
-        `${sup.category || 'Proveedor Mayorista'} · Corte ${sup.cutOffHour || '18:00'} hrs`;
-
-      const selector = document.getElementById('buyer-supplier-selector');
-      selector.innerHTML = ALL_SUPPLIERS.map(s => {
-        const inbox = getEffectiveBuyerInboxItem(s.id);
-        const u = inbox ? (Number(inbox.unreadCount) || 0) : 0;
-        const suffix = u > 0 ? ` (${u})` : '';
-        return `<option value="${escapeAttr(s.id)}" ${s.id === sup.id ? 'selected' : ''}>${escapeHtml(s.name)}${suffix}</option>`;
-      }).join('');
-    }
-
-    function copyCurrentBuyerLink() {
-      const sup = getActiveSupplier();
-      const client = getActiveClient();
-      if (!sup || !client) return;
-      const url = `https://takeorder.cl/${sup.slug || sup.id}/${client.id}`;
-      copyTextSafe(url, '✓ Link exclusivo copiado al portapapeles');
-    }
-
-    function renderBuyerChatThread() {
-      const client = getActiveClient();
-      const sup = getActiveSupplier();
-      if (!client || !sup) return;
-      const container = document.getElementById('buyer-chat-thread');
-      const wasAtBottom = shouldScrollChatToBottom || isNearBottom(container);
-      const thread = chatThreads[client.id] || [];
-      const threadKey = `buyer::${sup.id}::${client.id}`;
-
-      const bannerHtml = `
-        <div class="bg-white/95 border border-slate-200 rounded-2xl p-3 text-center shadow-sm max-w-sm mx-auto">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#01C38E]/15 text-[#132D46] text-[11px] font-bold mb-1">
-            🔒 Canal Exclusivo Privado · ${escapeHtml(sup.category || 'Mayorista')}
-          </span>
-          <p class="text-[11px] text-slate-600">
-            Solo tú (<strong class="text-espresso">${escapeHtml(client.name)}</strong>) y <strong class="text-espresso">${escapeHtml(sup.name)}</strong> pueden ver esta conversación.
-          </p>
-        </div>
-      `;
-
-      let lastDateKey = '';
-      const bubbles = thread.map(msg => {
-        const showNewDivider =
-          pendingUnreadDivider.key === threadKey &&
-          pendingUnreadDivider.count > 0 &&
-          pendingUnreadDivider.firstMessageId === msg.id;
-
-        const dividerHtml = showNewDivider
-          ? `<div class="flex items-center gap-2 my-2">
-               <div class="flex-1 h-px bg-[#01C38E]/40"></div>
-               <span class="px-2.5 py-0.5 rounded-full bg-[#01C38E]/20 border border-[#01C38E]/40 text-[10px] font-extrabold text-[#132D46]">
-                 ${pendingUnreadDivider.count} ${pendingUnreadDivider.count === 1 ? 'mensaje nuevo' : 'mensajes nuevos'}
-               </span>
-               <div class="flex-1 h-px bg-[#01C38E]/40"></div>
-             </div>`
-          : '';
-
-        const linkedOrder = msg.type === 'order'
-          ? orders.find(o => o.id === msg.orderId && o.clientId === client.id)
-          : null;
-
-        if (msg.type === 'order' && !linkedOrder) return dividerHtml;
-
-        const msgDate = parseMessageDate(msg) || (linkedOrder ? parseMessageDate(linkedOrder) : null);
-        if (!msgDate && !msg.pending) {
-          notifyMissingDateFieldOnce(msg);
-        }
-        const dayKey = msgDate ? getDateDayKey(msgDate) : '';
-        let dateDividerHtml = '';
-        if (dayKey && dayKey !== lastDateKey) {
-          lastDateKey = dayKey;
-          dateDividerHtml = renderChatDateDividerHtml(formatChatDateDivider(msgDate));
-        }
-        const fullDateTitle = formatFullDateTimeTooltip(msgDate, msg.time);
-        const bubbleDateTime = formatBubbleDateTimeLabel(msgDate, msg.time);
-
-        if (msg.type === 'order') {
-          const order = linkedOrder;
-          const net = order.items.reduce((s, i) => s + i.unitPriceNet * i.qty, 0);
-          const iva = Math.round(net * 0.19);
-          const gross = net + iva;
-          const invoicedCount = order.items.filter(i => i.invoiced).length;
-          const allInvoiced = invoicedCount === order.items.length;
-
-          return dateDividerHtml + dividerHtml + `
-            <div class="flex justify-end">
-              <div class="w-[88%] bg-white border-2 border-[#01C38E]/60 rounded-2xl rounded-tr-sm shadow-sm overflow-hidden">
-                <div class="bg-[#132D46] px-3.5 py-2 border-b border-slate-200 flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <span class="text-xs font-extrabold text-white">📦 Pedido ${escapeHtml(order.id)}</span>
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${allInvoiced ? 'bg-[#01C38E] text-espresso' : 'bg-white/15 text-[#01C38E]'}">
-                      ${allInvoiced ? '✓ Facturado SII' : `Factura SII: ${invoicedCount}/${order.items.length}`}
-                    </span>
-                  </div>
-                  <span title="${escapeAttr(fullDateTitle)}" class="text-[11px] text-slate-300 whitespace-nowrap shrink-0">${escapeHtml(bubbleDateTime || `${order.date || ''}${order.date && msg.time ? ' · ' : ''}${msg.time || ''}`)}</span>
-                </div>
-                <div class="p-3 space-y-1.5 text-xs">
-                  ${order.items.map(item => `
-                    <div class="flex justify-between gap-2 border-b border-slate-100 pb-1 last:border-0 last:pb-0">
-                      <span class="text-slate-700 font-medium">${Number(item.qty) || 0}× ${escapeHtml(item.name)} <span class="text-slate-400">(${escapeHtml(item.variant)})</span></span>
-                      <span class="font-bold text-espresso whitespace-nowrap">${formatCLP(item.unitPriceNet * item.qty)}</span>
-                    </div>
-                  `).join('')}
-                  ${order.note ? `<p class="text-[11px] italic text-slate-600 bg-bone rounded-lg px-2.5 py-1.5 mt-1">Nota: "${escapeHtml(order.note)}"</p>` : ''}
-                </div>
-                <div class="bg-bone px-3.5 py-2 border-t border-slate-200 flex items-center justify-between text-xs">
-                  <span class="text-slate-600">Neto ${formatCLP(net)} · IVA ${formatCLP(iva)}</span>
-                  <span class="font-extrabold text-[#132D46] text-sm">Bruto ${formatCLP(gross)}</span>
-                </div>
-              </div>
-            </div>
-          `;
-        }
-
-        const isBuyer = msg.sender === 'buyer';
-        const isRead = isBuyer && Boolean(msg.readAt || msg.isRead);
-        const statusText = msg.pending ? 'Enviando...' : (isRead ? '✓✓ Leído' : '✓ Enviado');
-        return dateDividerHtml + dividerHtml + `
-          <div class="flex ${isBuyer ? 'justify-end' : 'justify-start'}">
-            <div class="max-w-[82%] px-3.5 py-2.5 rounded-2xl shadow-sm text-xs sm:text-sm leading-relaxed break-words ${
-              isBuyer
-                ? 'bg-[#132D46] text-white rounded-tr-sm'
-                : 'bg-white text-espresso border border-slate-200 rounded-tl-sm'
-            }">
-              ${!isBuyer ? `<span class="block text-[10px] font-extrabold text-[#01966d] mb-0.5">${escapeHtml(sup.name)}</span>` : ''}
-              <p>${formatMultilineHtml(msg.text)}</p>
-              <span title="${escapeAttr(fullDateTitle)}" class="block text-[10px] mt-1 text-right whitespace-nowrap ${isBuyer ? 'text-slate-300' : 'text-slate-400'}">${escapeHtml(bubbleDateTime)}${isBuyer ? ` · <span class="${isRead ? 'text-[#01C38E] font-bold' : 'text-slate-300'}">${statusText}</span>` : ''}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      container.innerHTML = bannerHtml + bubbles;
-      if (wasAtBottom) {
-        container.scrollTop = container.scrollHeight;
-        shouldScrollChatToBottom = false;
-      }
-    }
-
-    async function sendBuyerChatMessage(e) {
+    async function submitEditSupplierProfile(e) {
       e.preventDefault();
-      const input = document.getElementById('buyer-chat-input');
-      const text = input.value.trim();
-      if (!text) return;
-
       const sup = getActiveSupplier();
-      const client = getActiveClient();
-      if (!sup || !client) return;
+      if (!sup) return;
 
-      const timeNow = getCurrentTime();
-      const dateNow = getCurrentDateCL();
-      const createdAtNow = Date.now();
-      const msgId = generateClientMsgId();
-      if (!chatThreads[client.id]) chatThreads[client.id] = [];
-      chatThreads[client.id].push({
-        id: msgId,
-        supplierId: sup.id,
-        sender: 'buyer',
-        type: 'text',
-        text,
-        time: timeNow,
-        date: dateNow,
-        createdAt: createdAtNow,
-        pending: true,
-        readAt: null,
-        isRead: false
-      });
+      const name = document.getElementById('edit-sup-name').value.trim();
+      const rut = document.getElementById('edit-sup-rut').value.trim();
+      const category = document.getElementById('edit-sup-category').value.trim();
+      const address = document.getElementById('edit-sup-address').value.trim();
+      const commune = document.getElementById('edit-sup-commune').value.trim();
+      const whatsappPhone = document.getElementById('edit-sup-phone').value.trim();
+      const cutOffHour = document.getElementById('edit-sup-cutoff').value || '18:00';
 
-      const optimisticSummary = {
-        supplierId: sup.id,
-        lastMessageId: msgId,
-        lastMessageSender: 'buyer',
-        lastMessageType: 'text',
-        lastMessageText: text,
-        lastOrderId: '',
-        lastMessageTime: timeNow,
-        lastMessageDate: dateNow,
-        lastMessageCreatedAt: createdAtNow,
-        lastMessageReadAt: null,
-        unreadCount: 0
-      };
-      buyerInboxBySupplier[sup.id] = optimisticSummary;
-      saveBuyerThreadSummaryCache(client.id, sup.id, optimisticSummary);
-
-      input.value = '';
-      shouldScrollChatToBottom = true;
-      renderBuyerChatThread();
-
-      try {
-        await apiPost('/api/chat', {
-          id: msgId,
-          supplierId: sup.id,
-          clientId: client.id,
-          sender: 'buyer',
-          text,
-          time: timeNow,
-          date: dateNow,
-          createdAt: createdAtNow
-        });
-        const localMsg = (chatThreads[client.id] || []).find(m => m.id === msgId);
-        if (localMsg) localMsg.pending = false;
-        setDbBadge('D1 Seguro', true);
-        renderBuyerChatThread();
-        await syncFromCloudflareD1(true, false);
-      } catch (err) {
-        chatThreads[client.id] = (chatThreads[client.id] || []).filter(m => m.id !== msgId);
-        renderBuyerChatThread();
-        showToast(`⚠️ No se pudo guardar en D1: ${err.message}`);
-      }
-    }
-
-    // =====================================================================
-    // CAJÓN DE CATÁLOGO Y PEDIDO RÁPIDO
-    // =====================================================================
-    function getLastOrderForCurrentClient() {
-      const sup = getActiveSupplier();
-      const client = getActiveClient();
-      if (!sup || !client) return null;
-      return orders.find(o => o.clientId === client.id && o.supplierId === sup.id) || null;
-    }
-
-    function openOrderDrawer() {
-      const client = getActiveClient();
-      const sup = getActiveSupplier();
-      if (!client || !sup) return;
-      document.getElementById('drawer-client-subtitle').textContent = `${client.name} · Proveedor: ${sup.name}`;
-
-      const lastOrder = getLastOrderForCurrentClient();
-      const pillsBox = document.getElementById('drawer-last-order-pills');
-      const metaEl = document.getElementById('drawer-last-order-meta');
-
-      if (lastOrder) {
-        metaEl.textContent = `${lastOrder.id} · ${lastOrder.date} (${lastOrder.items.length} ítems)`;
-        pillsBox.innerHTML = lastOrder.items.map(i => `
-          <span class="px-2 py-0.5 rounded-md bg-bone border border-slate-200 text-slate-700 font-semibold">
-            ${Number(i.qty) || 0}× ${escapeHtml(i.name)} (${escapeHtml(i.variant)})
-          </span>
-        `).join('');
-      } else {
-        metaEl.textContent = 'Sin pedidos previos con este proveedor';
-        pillsBox.innerHTML = '<span class="text-slate-400">Tu próximo pedido quedará guardado aquí para repetir en 1 toque.</span>';
-      }
-
-      document.getElementById('order-drawer-backdrop').classList.remove('hidden');
-      renderDrawerCatalog();
-      updateDrawerTotals();
-    }
-
-    function closeOrderDrawer() {
-      document.getElementById('order-drawer-backdrop').classList.add('hidden');
-    }
-
-    function getCartKey(productId, variant) {
-      return `${productId}::${variant}`;
-    }
-
-    function loadLastOrderIntoCart() {
-      const lastOrder = getLastOrderForCurrentClient();
-      if (!lastOrder) {
-        showToast('No hay un pedido previo para cargar');
-        return;
-      }
-      state.cart = {};
-      let omitted = 0;
-      lastOrder.items.forEach(item => {
-        const prod = PRODUCTS.find(p => p.id === item.productId && p.inStock !== false);
-        if (!prod) { omitted++; return; }
-        state.selectedVariants[item.productId] = item.variant;
-        state.cart[getCartKey(item.productId, item.variant)] = item.qty;
-      });
-      renderDrawerCatalog();
-      updateDrawerTotals();
-      showToast(omitted > 0
-        ? `✓ Cargado (${omitted} producto(s) omitido(s) por falta de stock)`
-        : '✓ Último pedido cargado en el carrito');
-    }
-
-    function setDrawerCategory(cat) {
-      state.drawerCategory = cat;
-      renderDrawerCatalog();
-    }
-
-    function selectProductVariant(productId, variant) {
-      state.selectedVariants[productId] = variant;
-      renderDrawerCatalog();
-    }
-
-    function adjustCartQty(productId, delta) {
-      const variant = state.selectedVariants[productId];
-      const key = getCartKey(productId, variant);
-      const next = Math.max(0, (state.cart[key] || 0) + delta);
-      if (next === 0) delete state.cart[key];
-      else state.cart[key] = next;
-      renderDrawerCatalog();
-      updateDrawerTotals();
-    }
-
-    function renderDrawerCatalog() {
-      const sup = getActiveSupplier();
-      const cats = ['Todos', ...new Set(PRODUCTS.map(p => p.category || 'General'))];
-      if (!cats.includes(state.drawerCategory)) state.drawerCategory = 'Todos';
-
-      document.getElementById('drawer-category-tabs').innerHTML = cats.map(cat => {
-        const active = state.drawerCategory === cat;
-        return `
-          <button
-            type="button"
-            data-cat="${escapeAttr(cat)}"
-            class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
-              active
-                ? 'bg-[#132D46] text-white shadow-sm'
-                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
-            }"
-          >
-            ${escapeHtml(cat)}
-          </button>
-        `;
-      }).join('');
-
-      const listEl = document.getElementById('drawer-catalog-list');
-      const filtered = state.drawerCategory === 'Todos'
-        ? PRODUCTS
-        : PRODUCTS.filter(p => (p.category || 'General') === state.drawerCategory);
-
-      if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500"><strong>${escapeHtml(sup ? sup.name : 'Este proveedor')}</strong> aún no tiene productos publicados en su catálogo.</div>`;
+      if (!name || !category || !address || !commune || !whatsappPhone) {
+        showEditSupplierFeedback('Completa todos los campos obligatorios marcados con *.');
         return;
       }
 
-      listEl.innerHTML = filtered.map(prod => {
-        const inStock = prod.inStock !== false;
-        const unitPrice = Number(prod.priceBase) || 0;
-        const activeVariant = state.selectedVariants[prod.id] || (prod.variants && prod.variants[0]) || 'Estándar';
-        const qty = state.cart[getCartKey(prod.id, activeVariant)] || 0;
-        const totalAllVariantsForProd = Object.entries(state.cart)
-          .filter(([k]) => k.startsWith(prod.id + '::'))
-          .reduce((s, [, v]) => s + v, 0);
-
-        const safePhoto = safeImageUrl(prod.imageUrl);
-        const mediaHtml = safePhoto
-          ? `<img src="${escapeAttr(safePhoto)}" alt="${escapeAttr(prod.name)}" onerror="this.style.display='none';" class="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0 shadow-sm" />`
-          : `<div class="w-16 h-16 rounded-xl bg-bone border border-slate-200 flex items-center justify-center text-2xl shrink-0">📦</div>`;
-
-        return `
-          <div class="bg-white rounded-2xl border ${qty > 0 ? 'border-[#01C38E] ring-1 ring-[#01C38E]/30' : 'border-slate-200'} ${!inStock ? 'opacity-65' : ''} p-3.5 shadow-sm transition-all">
-            <div class="flex items-start gap-3">
-              ${mediaHtml}
-              <div class="flex-1 min-w-0">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="min-w-0">
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      <h4 class="text-sm font-extrabold text-espresso truncate">${escapeHtml(prod.name)}</h4>
-                      ${!inStock ? `<span class="text-[10px] font-bold bg-red-100 text-red-700 px-1.5 py-0.5 rounded-full">Sin Stock</span>` : ''}
-                      ${totalAllVariantsForProd > 0 && qty === 0 ? `<span class="text-[10px] font-bold bg-[#01C38E]/20 text-[#132D46] px-1.5 py-0.5 rounded-full">${totalAllVariantsForProd} en otra variante</span>` : ''}
-                    </div>
-                    <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-2">${escapeHtml(prod.desc)}</p>
-                    <p class="text-[11px] font-semibold text-slate-400 mt-0.5">${escapeHtml(prod.unit)}</p>
-                  </div>
-                  <div class="text-right shrink-0">
-                    <span class="text-sm font-extrabold text-espresso block">${formatCLP(unitPrice)}</span>
-                    <span class="text-[10px] text-slate-400 font-semibold">Neto / un.</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2.5 border-t border-slate-100">
-              <div class="flex flex-wrap gap-1.5">
-                ${(prod.variants || ['Estándar']).map(v => {
-                  const selected = v === activeVariant;
-                  const vQty = state.cart[getCartKey(prod.id, v)] || 0;
-                  return `
-                    <button
-                      type="button"
-                      data-prod-id="${escapeAttr(prod.id)}"
-                      data-variant="${escapeAttr(v)}"
-                      class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
-                        selected
-                          ? 'bg-[#132D46] text-white'
-                          : 'bg-bone text-slate-600 hover:bg-slate-200'
-                      }"
-                    >
-                      ${escapeHtml(v)}${vQty > 0 ? ` (${vQty})` : ''}
-                    </button>
-                  `;
-                }).join('')}
-              </div>
-
-              ${inStock ? `
-                <div class="flex items-center gap-1.5 bg-bone border border-slate-200 rounded-xl p-1">
-                  <button
-                    type="button"
-                    data-qty-prod-id="${escapeAttr(prod.id)}"
-                    data-qty-delta="-1"
-                    class="w-7 h-7 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-espresso font-extrabold text-sm flex items-center justify-center active:scale-95"
-                  >−</button>
-                  <span class="w-7 text-center text-xs font-extrabold text-espresso">${qty}</span>
-                  <button
-                    type="button"
-                    data-qty-prod-id="${escapeAttr(prod.id)}"
-                    data-qty-delta="1"
-                    class="w-7 h-7 rounded-lg bg-[#01C38E] hover:bg-[#00ab7c] text-espresso font-extrabold text-sm flex items-center justify-center active:scale-95"
-                  >+</button>
-                </div>
-              ` : `
-                <span class="text-[11px] font-bold text-red-700 bg-red-50 border border-red-200 px-2.5 py-1 rounded-lg">Agotado</span>
-              `}
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function getCartItemsArray() {
-      const result = [];
-      Object.entries(state.cart).forEach(([key, qty]) => {
-        if (qty <= 0) return;
-        const [productId, variant] = key.split('::');
-        const prod = PRODUCTS.find(p => p.id === productId);
-        if (!prod) return;
-        result.push({
-          productId: prod.id,
-          name: prod.name,
-          category: prod.category,
-          variant,
-          unit: prod.unit,
-          kgPerUnit: Number(prod.kgPerUnit) || 0,
-          qty,
-          unitPriceNet: Number(prod.priceBase) || 0,
-          invoiced: false
-        });
-      });
-      return result;
-    }
-
-    function updateDrawerTotals() {
-      const items = getCartItemsArray();
-      const net = items.reduce((s, i) => s + i.unitPriceNet * i.qty, 0);
-      const iva = Math.round(net * 0.19);
-      const gross = net + iva;
-      const totalUnits = items.reduce((s, i) => s + i.qty, 0);
-
-      document.getElementById('drawer-net').textContent = formatCLP(net);
-      document.getElementById('drawer-iva').textContent = formatCLP(iva);
-      document.getElementById('drawer-gross').textContent = formatCLP(gross);
-      document.getElementById('drawer-total-units').textContent = totalUnits;
-
-      const btn = document.getElementById('btn-submit-order');
-      if (totalUnits > 0) {
-        btn.disabled = false;
-        btn.className = 'w-full py-3.5 rounded-2xl font-extrabold text-sm transition-all flex items-center justify-center gap-2 bg-[#01C38E] hover:bg-[#00ab7c] active:scale-[0.99] text-espresso shadow-md cursor-pointer';
-      } else {
-        btn.disabled = true;
-        btn.className = 'w-full py-3.5 rounded-2xl font-extrabold text-sm transition-all flex items-center justify-center gap-2 bg-slate-200 text-slate-400 cursor-not-allowed';
-      }
-    }
-
-    async function submitOrderToChatAndSupplier() {
-      const items = getCartItemsArray();
-      if (items.length === 0) return;
-
-      const btn = document.getElementById('btn-submit-order');
+      const btn = document.getElementById('btn-save-edit-supplier');
+      const prevLabel = btn.textContent;
       btn.disabled = true;
+      btn.textContent = 'Guardando...';
+      showEditSupplierFeedback('');
 
-      const sup = getActiveSupplier();
-      const client = getActiveClient();
-      if (!sup || !client) { btn.disabled = false; return; }
-      const note = document.getElementById('drawer-order-note').value.trim();
-      const nowTime = getCurrentTime();
-      const nowDate = getCurrentDateCL();
-      const createdAtNow = Date.now();
-      const nextNum = Math.floor(100 + Math.random() * 899);
-      const newOrderId = `ORD-${String(createdAtNow).slice(-5)}${nextNum}`;
-      const chatMsgId = generateClientMsgId();
-
-      const newOrder = {
-        id: newOrderId,
-        supplierId: sup.id,
-        date: nowDate,
-        createdAt: createdAtNow,
-        time: nowTime,
-        clientId: client.id,
-        note,
-        items
+      const payload = {
+        id: sup.id,
+        name,
+        rut,
+        category,
+        address,
+        commune,
+        whatsappPhone,
+        cutOffHour,
+        logoUrl: safeImageUrl(editSupplierLogoData)
       };
-
-      orders.unshift(newOrder);
-      if (!chatThreads[client.id]) chatThreads[client.id] = [];
-      chatThreads[client.id].push({
-        id: chatMsgId,
-        supplierId: sup.id,
-        sender: 'buyer',
-        type: 'order',
-        orderId: newOrderId,
-        time: nowTime,
-        date: nowDate,
-        createdAt: createdAtNow,
-        pending: true,
-        readAt: null,
-        isRead: false
-      });
-
-      const orderSummary = {
-        supplierId: sup.id,
-        lastMessageId: chatMsgId,
-        lastMessageSender: 'buyer',
-        lastMessageType: 'order',
-        lastMessageText: '',
-        lastOrderId: newOrderId,
-        lastMessageTime: nowTime,
-        lastMessageDate: nowDate,
-        lastMessageCreatedAt: createdAtNow,
-        lastMessageReadAt: null,
-        unreadCount: 0
-      };
-      buyerInboxBySupplier[sup.id] = orderSummary;
-      saveBuyerThreadSummaryCache(client.id, sup.id, orderSummary);
-
-      state.cart = {};
-      document.getElementById('drawer-order-note').value = '';
-      closeOrderDrawer();
-      shouldScrollChatToBottom = true;
-      renderBuyerChatThread();
 
       try {
-        await apiPost('/api/orders', { order: newOrder, chatMsgId });
-        const localMsg = (chatThreads[client.id] || []).find(m => m.id === chatMsgId);
-        if (localMsg) localMsg.pending = false;
-        setDbBadge('D1 Seguro', true);
-        showToast(`✓ Pedido ${newOrderId} enviado a ${sup.name}`);
-        await syncFromCloudflareD1(true, false);
+        const res = await apiPost('/api/suppliers/update', payload);
+        const updatedSupplier = (res && res.supplier)
+          ? Object.assign({}, sup, res.supplier)
+          : Object.assign({}, sup, payload);
+
+        const idx = ALL_SUPPLIERS.findIndex(s => s.id === sup.id);
+        if (idx !== -1) ALL_SUPPLIERS[idx] = updatedSupplier;
+
+        updateSupplierBrandingUI();
+        renderSupplierView();
+        closeEditSupplierProfileModal();
+        showToast(`✓ Perfil de "${updatedSupplier.name}" actualizado`);
       } catch (err) {
-        orders = orders.filter(o => o.id !== newOrderId);
-        chatThreads[client.id] = (chatThreads[client.id] || []).filter(m => m.id !== chatMsgId);
-        renderBuyerChatThread();
-        showToast(`⚠️ Error guardando pedido en D1: ${err.message}`);
+        if (err.status === 404 || err.status === 405) {
+          showEditSupplierFeedback(
+            'El servidor Cloudflare aún no tiene habilitada la ruta POST /api/suppliers/update. Agrégala en tu Worker para guardar los cambios de perfil en D1.'
+          );
+          showToast('⚠️ Falta ruta /api/suppliers/update en el Worker');
+        } else {
+          showEditSupplierFeedback(err.message || 'No se pudo actualizar el perfil en D1.');
+          showToast(`⚠️ Error al actualizar perfil: ${err.message}`);
+        }
       } finally {
         btn.disabled = false;
-      }
-    }
-
-    // =====================================================================
-    // RENDERIZADO: VISTA PROVEEDOR
-    // =====================================================================
-    async function switchSupplierTab(tab) {
-      state.supplierTab = tab;
-      ['orders', 'spreadsheet', 'chat'].forEach(t => {
-        const panel = document.getElementById(`sup-panel-${t}`);
-        const btn = document.getElementById(`sup-tab-btn-${t}`);
-        if (t === tab) {
-          panel.classList.remove('hidden');
-          btn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap bg-[#132D46] text-white shadow-sm flex items-center gap-2';
-        } else {
-          panel.classList.add('hidden');
-          btn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100 flex items-center gap-2';
-        }
-      });
-
-      if (tab === 'chat') {
-        shouldScrollChatToBottom = true;
-        renderSupplierChatTab();
-        if (state.supplierChatClientId) {
-          await syncFromCloudflareD1(true, false);
-        }
-      } else {
-        pendingUnreadDivider = { key: '', count: 0, firstMessageId: '' };
-        renderSupplierView();
-      }
-    }
-
-    function setSupplierChatSearch(query) {
-      state.supplierChatSearchQuery = query;
-      renderSupplierChatTab();
-    }
-
-    function renderSupplierView() {
-      updateSupplierBrandingUI();
-      updateTopBadges();
-
-      let totalItems = 0;
-      let invoicedItems = 0;
-      let totalKg = 0;
-      let totalNet = 0;
-
-      orders.forEach(o => {
-        (o.items || []).forEach(i => {
-          totalItems++;
-          if (i.invoiced) invoicedItems++;
-          totalKg += (Number(i.kgPerUnit) || 0) * (Number(i.qty) || 0);
-          totalNet += (Number(i.unitPriceNet) || 0) * (Number(i.qty) || 0);
-        });
-      });
-
-      const totalGross = totalNet + Math.round(totalNet * 0.19);
-      document.getElementById('kpi-orders').textContent = orders.length;
-      document.getElementById('kpi-kg').textContent = `${Math.round(totalKg * 10) / 10} kg`;
-      document.getElementById('kpi-invoiced').textContent = `${invoicedItems}/${totalItems}`;
-      document.getElementById('kpi-gross').textContent = formatCLP(totalGross);
-
-      renderConsolidatedProduction();
-      renderSupplierOrdersList();
-      renderSpreadsheetTable();
-      renderSupplierChatTab();
-    }
-
-    function renderConsolidatedProduction() {
-      const grouped = {};
-      orders.forEach(order => {
-        (order.items || []).forEach(item => {
-          const key = `${item.name} · ${item.variant}`;
-          if (!grouped[key]) grouped[key] = { name: item.name, variant: item.variant, unit: item.unit, totalQty: 0, totalKg: 0 };
-          grouped[key].totalQty += Number(item.qty) || 0;
-          grouped[key].totalKg += (Number(item.kgPerUnit) || 0) * (Number(item.qty) || 0);
-        });
-      });
-
-      const entries = Object.values(grouped).sort((a, b) => b.totalQty - a.totalQty);
-      const grid = document.getElementById('consolidated-production-grid');
-      grid.innerHTML = entries.length === 0
-        ? `<div class="col-span-full text-xs text-slate-500 py-4 text-center">No hay pedidos activos para este proveedor todavía.</div>`
-        : entries.map(entry => `
-            <div class="bg-bone border border-slate-200/90 rounded-xl p-3 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <span class="text-xs font-extrabold text-espresso block truncate">${escapeHtml(entry.name)}</span>
-                <span class="text-[11px] text-slate-500">${escapeHtml(entry.variant)} · ${escapeHtml(entry.unit)}</span>
-              </div>
-              <div class="text-right shrink-0">
-                <span class="text-base font-extrabold text-[#132D46] block">${entry.totalQty} un.</span>
-                ${entry.totalKg > 0 ? `<span class="text-[10px] font-bold text-[#01966d]">${Math.round(entry.totalKg * 10) / 10} kg</span>` : ''}
-              </div>
-            </div>
-          `).join('');
-    }
-
-    function renderSupplierOrdersList() {
-      const container = document.getElementById('supplier-orders-list');
-      const sup = getActiveSupplier();
-      if (orders.length === 0) {
-        container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs sm:text-sm text-slate-500"><strong>${escapeHtml(sup ? sup.name : 'Este proveedor')}</strong> aún no ha recibido pedidos.</div>`;
-        return;
-      }
-
-      container.innerHTML = orders.map(order => {
-        const client = CLIENTS[order.clientId] || { name: order.clientId, rut: '', address: '', contact: '' };
-        const net = (order.items || []).reduce((s, i) => s + i.unitPriceNet * i.qty, 0);
-        const iva = Math.round(net * 0.19);
-        const gross = net + iva;
-        const invoicedCount = (order.items || []).filter(i => i.invoiced).length;
-        const allInvoiced = (order.items || []).length > 0 && invoicedCount === order.items.length;
-
-        return `
-          <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-            <div class="bg-slate-50 px-4 py-3 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-sm font-extrabold text-espresso">${escapeHtml(client.name)}</span>
-                  <span class="text-[11px] font-mono bg-white border border-slate-200 px-2 py-0.5 rounded-md text-slate-600">${escapeHtml(order.id)}</span>
-                  <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${allInvoiced ? 'bg-[#01C38E]/20 text-[#132D46] border border-[#01C38E]/40' : 'bg-slate-200/80 text-slate-700'}">
-                    ${allInvoiced ? '✓ Pedido Facturado' : `Pendiente (${invoicedCount}/${order.items.length} ítems)`}
-                  </span>
-                </div>
-                <p class="text-[11px] text-slate-500 mt-0.5">
-                  RUT ${escapeHtml(client.rut || 'S/R')} · ${escapeHtml(client.address || '')}${client.commune ? `, ${escapeHtml(client.commune)}` : ''} · Recibido ${escapeHtml(order.date)} a las ${escapeHtml(order.time)}
-                </p>
-              </div>
-              <div class="flex items-center gap-2 self-start sm:self-center">
-                <button
-                  type="button"
-                  data-mark-order-id="${escapeAttr(order.id)}"
-                  class="px-3 py-1.5 rounded-lg bg-white hover:bg-[#01C38E]/15 border border-slate-300 text-xs font-bold text-[#132D46] transition-all"
-                >
-                  ${allInvoiced ? 'Desmarcar todo' : '✓ Marcar todo facturado'}
-                </button>
-              </div>
-            </div>
-
-            ${order.note ? `<div class="bg-bone px-4 py-2 border-b border-slate-200 text-xs text-slate-700"><strong>Nota cliente:</strong> ${escapeHtml(order.note)}</div>` : ''}
-
-            <div class="divide-y divide-slate-100">
-              ${(order.items || []).map((item, idx) => {
-                const lineNet = item.unitPriceNet * item.qty;
-                return `
-                  <div class="px-4 py-3 flex items-center justify-between gap-3 transition-colors ${item.invoiced ? 'bg-[#01C38E]/[0.07]' : 'hover:bg-slate-50'}">
-                    <label class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        class="invoice-checkbox"
-                        data-invoice-order-id="${escapeAttr(order.id)}"
-                        data-invoice-item-idx="${idx}"
-                        ${item.invoiced ? 'checked' : ''}
-                      />
-                      <div class="min-w-0 flex-1">
-                        <div class="flex flex-wrap items-center gap-1.5">
-                          <span class="text-xs sm:text-sm font-bold text-espresso ${item.invoiced ? 'line-through decoration-[#01C38E]/70 text-slate-500' : ''}">
-                            ${Number(item.qty) || 0}× ${escapeHtml(item.name)}
-                          </span>
-                          <span class="text-[11px] bg-bone text-slate-700 px-2 py-0.5 rounded font-semibold">${escapeHtml(item.variant)}</span>
-                          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${item.invoiced ? 'bg-[#01C38E] text-espresso' : 'bg-slate-200 text-slate-600'}">
-                            ${item.invoiced ? 'Facturado ✓' : 'Pendiente SII'}
-                          </span>
-                        </div>
-                        <span class="text-[11px] text-slate-500 block mt-0.5">${escapeHtml(item.unit)} · ${formatCLP(item.unitPriceNet)} neto c/u</span>
-                      </div>
-                    </label>
-                    <div class="text-right shrink-0">
-                      <span class="text-xs sm:text-sm font-extrabold text-espresso block">${formatCLP(lineNet)}</span>
-                      <span class="text-[10px] text-slate-400">Neto</span>
-                    </div>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-
-            <div class="bg-bone px-4 py-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span class="text-slate-600">Neto: <strong>${formatCLP(net)}</strong> · IVA (19%): <strong>${formatCLP(iva)}</strong></span>
-              <span class="text-sm font-extrabold text-[#132D46]">Total Bruto: ${formatCLP(gross)}</span>
-            </div>
-          </article>
-        `;
-      }).join('');
-    }
-
-    async function toggleOrderItemInvoiced(orderId, itemIndex, checked) {
-      const order = orders.find(o => o.id === orderId);
-      if (!order || !order.items[itemIndex]) return;
-      const prev = order.items[itemIndex].invoiced;
-      order.items[itemIndex].invoiced = checked;
-      renderSupplierView();
-
-      try {
-        await apiPost('/api/orders/invoice-item', { orderId, itemIndex, invoiced: checked });
-        setDbBadge('D1 Seguro', true);
-      } catch (err) {
-        order.items[itemIndex].invoiced = prev;
-        renderSupplierView();
-        showToast(`⚠️ Error guardando estado SII: ${err.message}`);
-      }
-    }
-
-    async function markAllItemsInOrder(orderId) {
-      const order = orders.find(o => o.id === orderId);
-      if (!order) return;
-      const allCurrentlyChecked = order.items.every(i => i.invoiced);
-      const nextVal = !allCurrentlyChecked;
-      order.items.forEach(i => { i.invoiced = nextVal; });
-      renderSupplierView();
-
-      try {
-        await apiPost('/api/orders/invoice-all', { orderId, invoiced: nextVal });
-        setDbBadge('D1 Seguro', true);
-        showToast(nextVal ? `✓ Todo ${orderId} marcado como Facturado` : `Pedido ${orderId} marcado como Pendiente`);
-      } catch (err) {
-        order.items.forEach(i => { i.invoiced = allCurrentlyChecked; });
-        renderSupplierView();
-        showToast(`⚠️ Error actualizando pedido en D1: ${err.message}`);
-      }
-    }
-
-    function getSpreadsheetRows() {
-      const rows = [];
-      orders.forEach(order => {
-        const client = CLIENTS[order.clientId] || { name: order.clientId };
-        (order.items || []).forEach(item => {
-          const subtotalNet = item.unitPriceNet * item.qty;
-          const iva = Math.round(subtotalNet * 0.19);
-          const totalGross = subtotalNet + iva;
-          rows.push({
-            date: order.date,
-            clientName: client.name,
-            productName: item.name,
-            variant: item.variant,
-            qty: item.qty,
-            unitPriceNet: item.unitPriceNet,
-            subtotalNet,
-            iva,
-            totalGross,
-            status: item.invoiced ? 'Facturado' : 'Pendiente'
-          });
-        });
-      });
-      return rows;
-    }
-
-    function renderSpreadsheetTable() {
-      const rows = getSpreadsheetRows();
-      const tbody = document.getElementById('spreadsheet-table-body');
-      const tfoot = document.getElementById('spreadsheet-table-foot');
-
-      let sumNet = 0; let sumIva = 0; let sumGross = 0; let sumQty = 0;
-      tbody.innerHTML = rows.length === 0
-        ? `<tr><td colspan="10" class="py-8 text-center text-slate-500">Sin registros en la planilla para este proveedor aún.</td></tr>`
-        : rows.map(r => {
-            sumQty += r.qty; sumNet += r.subtotalNet; sumIva += r.iva; sumGross += r.totalGross;
-            return `
-              <tr class="hover:bg-slate-50 transition-colors">
-                <td class="py-2.5 px-3 whitespace-nowrap text-slate-600">${escapeHtml(r.date)}</td>
-                <td class="py-2.5 px-3 whitespace-nowrap font-bold text-espresso">${escapeHtml(r.clientName)}</td>
-                <td class="py-2.5 px-3 whitespace-nowrap font-medium text-slate-800">${escapeHtml(r.productName)}</td>
-                <td class="py-2.5 px-3 whitespace-nowrap text-slate-600">${escapeHtml(r.variant)}</td>
-                <td class="py-2.5 px-3 text-right font-bold text-espresso">${r.qty}</td>
-                <td class="py-2.5 px-3 text-right text-slate-600 whitespace-nowrap">${formatCLP(r.unitPriceNet)}</td>
-                <td class="py-2.5 px-3 text-right font-semibold text-espresso whitespace-nowrap">${formatCLP(r.subtotalNet)}</td>
-                <td class="py-2.5 px-3 text-right text-slate-600 whitespace-nowrap">${formatCLP(r.iva)}</td>
-                <td class="py-2.5 px-3 text-right font-extrabold text-[#132D46] whitespace-nowrap">${formatCLP(r.totalGross)}</td>
-                <td class="py-2.5 px-3 text-center whitespace-nowrap">
-                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                    r.status === 'Facturado' ? 'bg-[#01C38E]/20 text-[#132D46]' : 'bg-slate-200 text-slate-700'
-                  }">${escapeHtml(r.status)}</span>
-                </td>
-              </tr>
-            `;
-          }).join('');
-
-      tfoot.innerHTML = `
-        <tr>
-          <td colspan="4" class="py-3 px-3 text-right uppercase text-[11px] tracking-wider text-slate-600">Totales Planilla</td>
-          <td class="py-3 px-3 text-right">${sumQty}</td>
-          <td class="py-3 px-3"></td>
-          <td class="py-3 px-3 text-right whitespace-nowrap">${formatCLP(sumNet)}</td>
-          <td class="py-3 px-3 text-right whitespace-nowrap">${formatCLP(sumIva)}</td>
-          <td class="py-3 px-3 text-right text-[#132D46] whitespace-nowrap">${formatCLP(sumGross)}</td>
-          <td class="py-3 px-3 text-center text-[11px] text-slate-600">${rows.filter(x => x.status === 'Facturado').length}/${rows.length} OK</td>
-        </tr>
-      `;
-    }
-
-    function downloadExcelCSV() {
-      const sup = getActiveSupplier();
-      if (!sup) return;
-      const rows = getSpreadsheetRows();
-      const headers = ['Fecha','Cliente','Producto','Variante','Cantidad','Precio Unitario Neto','Subtotal Neto','IVA (19%)','Total Bruto','Estado Factura'];
-      const csvLines = [
-        headers.map(csvSafeCell).join(';'),
-        ...rows.map(r => [
-          r.date, r.clientName, r.productName, r.variant,
-          r.qty, r.unitPriceNet, r.subtotalNet, r.iva, r.totalGross, r.status
-        ].map(csvSafeCell).join(';'))
-      ];
-      const csvContent = '\uFEFF' + csvLines.join('\r\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `planilla_${(sup.slug || 'proveedor')}_${getCurrentDateCL()}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast(`✓ Planilla CSV descargada para ${sup.name}`);
-    }
-
-    function buildAutoDispatchText() {
-      const sup = getActiveSupplier();
-      if (!sup) return '';
-      const rows = getSpreadsheetRows();
-      const grouped = {};
-      let totalNet = 0;
-      rows.forEach(r => {
-        totalNet += r.subtotalNet;
-        const key = `${r.productName} (${r.variant})`;
-        grouped[key] = (grouped[key] || 0) + r.qty;
-      });
-      const totalIva = Math.round(totalNet * 0.19);
-      const totalGross = totalNet + totalIva;
-      const invoicedCount = rows.filter(r => r.status === 'Facturado').length;
-      const lines = Object.entries(grouped).map(([k, v]) => `• ${k}: ${v} un.`).join('\n');
-
-      return [
-        `Asunto: Cierre Diario de Pedidos – ${sup.name} (${getCurrentDateCL()})`,
-        ``,
-        `Hola equipo de ${sup.name},`,
-        `Adjunto la planilla Excel automática (.CSV) con el detalle completo para facturación en el SII y despacho:`,
-        ``,
-        `📦 RESUMEN CONSOLIDADO`,
-        lines || '• Sin pedidos aún',
-        ``,
-        `💰 TOTALES`,
-        `• Pedidos recibidos: ${orders.length}`,
-        `• Subtotal Neto: ${formatCLP(totalNet)}`,
-        `• IVA (19%): ${formatCLP(totalIva)}`,
-        `• Total Bruto: ${formatCLP(totalGross)}`,
-        `• Estado Facturación SII: ${invoicedCount} de ${rows.length} ítems facturados`,
-        ``,
-        `— Enviado automáticamente por TakeOrder B2B`
-      ].join('\n');
-    }
-
-    function openAutoDispatchPreview() {
-      const sup = getActiveSupplier();
-      if (!sup) return;
-      document.getElementById('auto-dispatch-cutoff-badge').textContent = `Automatización ${sup.cutOffHour || '18:00'} hrs`;
-      document.getElementById('auto-dispatch-supplier-name').textContent = sup.name;
-      document.getElementById('auto-dispatch-recipient').innerHTML = `<strong>Para:</strong> ${escapeHtml(sup.email || '')} · ${escapeHtml(sup.whatsappPhone || '')}`;
-      document.getElementById('auto-dispatch-preview-text').textContent = buildAutoDispatchText();
-      document.getElementById('auto-dispatch-modal').classList.remove('hidden');
-    }
-
-    function closeAutoDispatchPreview() {
-      document.getElementById('auto-dispatch-modal').classList.add('hidden');
-    }
-
-    function copyAutoDispatchSummary() {
-      copyTextSafe(buildAutoDispatchText(), '✓ Resumen copiado para enviar por WhatsApp o correo');
-    }
-
-    // =====================================================================
-    // CHAT DEL PROVEEDOR (BANDEJA ORDENADA POR RECIENTE + FECHAS + LEÍDO)
-    // =====================================================================
-    function renderSupplierChatTab() {
-      const clientListEl = document.getElementById('supplier-chat-client-list');
-      const headerEl = document.getElementById('supplier-chat-header');
-      const msgsEl = document.getElementById('supplier-chat-messages');
-      const formEl = document.getElementById('supplier-chat-form');
-
-      const allClientIds = [...new Set([...Object.keys(CLIENTS), ...Object.keys(supplierInboxByClient), ...Object.keys(chatThreads)])]
-        .filter(id => CLIENTS[id]);
-
-      const q = String(state.supplierChatSearchQuery || '').trim().toLowerCase();
-
-      const sortedIds = allClientIds
-        .filter(cid => {
-          if (!q) return true;
-          const cli = CLIENTS[cid];
-          const inbox = getEffectiveSupplierInboxItem(cid);
-          return `${cli.name || ''} ${cli.commune || ''} ${cli.contact || ''} ${inbox ? inbox.lastMessageText : ''}`.toLowerCase().includes(q);
-        })
-        .sort((a, b) => {
-          const ia = getEffectiveSupplierInboxItem(a);
-          const ib = getEffectiveSupplierInboxItem(b);
-          const ua = ia ? (Number(ia.unreadCount) || 0) : 0;
-          const ub = ib ? (Number(ib.unreadCount) || 0) : 0;
-          if (ua > 0 && ub === 0) return -1;
-          if (ub > 0 && ua === 0) return 1;
-          const ta = ia ? (Number(ia.lastMessageCreatedAt) || 0) : 0;
-          const tb = ib ? (Number(ib.lastMessageCreatedAt) || 0) : 0;
-          if (tb !== ta) return tb - ta;
-          return String(CLIENTS[a].name || '').localeCompare(String(CLIENTS[b].name || ''), 'es');
-        });
-
-      const activeId = state.supplierChatClientId && CLIENTS[state.supplierChatClientId] ? state.supplierChatClientId : '';
-
-      clientListEl.innerHTML = sortedIds.length === 0
-        ? `<div class="p-5 text-center text-xs text-slate-500">Sin clientes con conversaciones que coincidan.</div>`
-        : sortedIds.map(id => {
-            const client = CLIENTS[id];
-            const inbox = getEffectiveSupplierInboxItem(id);
-            const hasMessages = Boolean(inbox && inbox.lastMessageId);
-            const unreadCount = hasMessages ? (Number(inbox.unreadCount) || 0) : 0;
-            const isLastMine = hasMessages && inbox.lastMessageSender === 'supplier';
-            const isLastRead = isLastMine && Boolean(inbox.lastMessageReadAt);
-            const preview = hasMessages ? formatPreviewText(inbox, 'supplier') : 'Sin mensajes aún';
-            const isActive = id === activeId;
-
-            return `
-              <button
-                type="button"
-                data-chat-client-id="${escapeAttr(id)}"
-                class="w-full text-left px-3.5 py-3 transition-colors flex items-center justify-between gap-2.5 ${
-                  isActive
-                    ? 'bg-[#01C38E]/15 border-l-4 border-[#01C38E]'
-                    : (unreadCount > 0 ? 'bg-[#01C38E]/[0.06] hover:bg-[#01C38E]/[0.12]' : 'hover:bg-slate-100')
-                }"
-              >
-                <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                  ${renderAvatarHtml(
-                    client.logoUrl,
-                    getInitials(client.name),
-                    'w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0',
-                    'w-10 h-10 rounded-full bg-[#132D46] text-[#01C38E] flex items-center justify-center font-extrabold text-xs shrink-0'
-                  )}
-                  <div class="min-w-0 flex-1">
-                    <span class="text-xs font-extrabold text-espresso block truncate">${escapeHtml(client.name)}</span>
-                    <span class="text-[11px] block truncate mt-0.5 ${unreadCount > 0 ? 'font-bold text-espresso' : 'text-slate-500'}">
-                      ${isLastMine ? `<span class="${isLastRead ? 'text-[#01C38E] font-extrabold' : 'text-slate-400 font-bold'} mr-1">${isLastRead ? '✓✓' : '✓'}</span>` : ''}${escapeHtml(preview)}
-                    </span>
-                  </div>
-                </div>
-                <div class="flex flex-col items-end justify-center gap-1.5 shrink-0">
-                  <span title="${hasMessages ? escapeAttr(formatFullDateTimeTooltip(parseMessageDate(inbox), inbox.lastMessageTime)) : ''}" class="text-[11px] leading-none whitespace-nowrap ${unreadCount > 0 ? 'font-extrabold text-[#01966d]' : 'text-slate-400'}">${hasMessages ? escapeHtml(formatInboxTimestamp(inbox)) : ''}</span>
-                  ${unreadCount > 0
-                    ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-[#01C38E] text-espresso text-[11px] font-extrabold inline-flex items-center justify-center shadow-sm leading-none" title="${unreadCount} sin leer">${unreadCount}</span>`
-                    : ''}
-                </div>
-              </button>
-            `;
-          }).join('');
-
-      if (!activeId) {
-        headerEl.innerHTML = `<div class="text-xs font-bold text-slate-500">Selecciona un cliente para ver o responder mensajes privados</div>`;
-        msgsEl.innerHTML = `
-          <div class="h-full min-h-[300px] flex flex-col items-center justify-center text-center px-6">
-            <div class="w-12 h-12 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-xl shadow-sm mb-3">💬</div>
-            <p class="text-sm font-extrabold text-espresso">Bandeja de clientes privados</p>
-            <p class="text-xs text-slate-500 mt-1 max-w-xs">Haz clic en un cliente a la izquierda para abrir su conversación. Los mensajes solo se marcan como leídos cuando los abres.</p>
-          </div>
-        `;
-        formEl.classList.add('hidden');
-        return;
-      }
-
-      const activeClient = CLIENTS[activeId];
-      const sup = getActiveSupplier();
-      const threadKey = `supplier::${sup ? sup.id : ''}::${activeId}`;
-
-      headerEl.innerHTML = `
-        <div>
-          <span class="text-sm font-extrabold text-espresso block">${escapeHtml(activeClient.name)}</span>
-          <span class="text-[11px] text-slate-500">
-            ${escapeHtml(activeClient.contact || '')} ${activeClient.phone ? `· ${escapeHtml(activeClient.phone)}` : ''} ${activeClient.rut ? `· RUT ${escapeHtml(activeClient.rut)}` : ''}
-          </span>
-        </div>
-        <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#01C38E]/15 text-[#132D46] border border-[#01C38E]/30 shrink-0">🔒 Canal Privado</span>
-      `;
-      formEl.classList.remove('hidden');
-
-      const wasAtBottom = shouldScrollChatToBottom || isNearBottom(msgsEl);
-      const thread = chatThreads[activeId] || [];
-      let lastDateKey = '';
-      msgsEl.innerHTML = thread.map(msg => {
-        const showNewDivider =
-          pendingUnreadDivider.key === threadKey &&
-          pendingUnreadDivider.count > 0 &&
-          pendingUnreadDivider.firstMessageId === msg.id;
-
-        const dividerHtml = showNewDivider
-          ? `<div class="flex items-center gap-2 my-2">
-               <div class="flex-1 h-px bg-[#01C38E]/40"></div>
-               <span class="px-2.5 py-0.5 rounded-full bg-[#01C38E]/20 border border-[#01C38E]/40 text-[10px] font-extrabold text-[#132D46]">
-                 ${pendingUnreadDivider.count} ${pendingUnreadDivider.count === 1 ? 'mensaje nuevo' : 'mensajes nuevos'}
-               </span>
-               <div class="flex-1 h-px bg-[#01C38E]/40"></div>
-             </div>`
-          : '';
-
-        const linkedOrder = msg.type === 'order'
-          ? orders.find(o => o.id === msg.orderId && o.clientId === activeId)
-          : null;
-
-        if (msg.type === 'order' && !linkedOrder) return dividerHtml;
-
-        const msgDate = parseMessageDate(msg) || (linkedOrder ? parseMessageDate(linkedOrder) : null);
-        if (!msgDate && !msg.pending) {
-          notifyMissingDateFieldOnce(msg);
-        }
-        const dayKey = msgDate ? getDateDayKey(msgDate) : '';
-        let dateDividerHtml = '';
-        if (dayKey && dayKey !== lastDateKey) {
-          lastDateKey = dayKey;
-          dateDividerHtml = renderChatDateDividerHtml(formatChatDateDivider(msgDate));
-        }
-        const fullDateTitle = formatFullDateTimeTooltip(msgDate, msg.time);
-        const bubbleDateTime = formatBubbleDateTimeLabel(msgDate, msg.time);
-
-        if (msg.type === 'order') {
-          const order = linkedOrder;
-          const net = order.items.reduce((s, i) => s + i.unitPriceNet * i.qty, 0);
-          const gross = net + Math.round(net * 0.19);
-          return dateDividerHtml + dividerHtml + `
-            <div class="flex justify-start">
-              <div class="bg-white border-2 border-[#01C38E]/60 rounded-2xl p-3 shadow-sm max-w-[80%] text-xs">
-                <div class="font-extrabold text-[#132D46] mb-1">📦 Pedido Recibido: ${escapeHtml(order.id)} (${escapeHtml(bubbleDateTime || `${order.date || ''}${order.date && msg.time ? ' · ' : ''}${msg.time || ''}`)})</div>
-                <p class="text-slate-700">${order.items.map(i => `${Number(i.qty) || 0}x ${escapeHtml(i.name)} (${escapeHtml(i.variant)})`).join(', ')}</p>
-                <p class="font-extrabold text-espresso mt-1.5">Total Bruto: ${formatCLP(gross)}</p>
-              </div>
-            </div>
-          `;
-        }
-
-        const isSupplier = msg.sender === 'supplier';
-        const isRead = isSupplier && Boolean(msg.readAt || msg.isRead);
-        const statusText = msg.pending ? 'Enviando...' : (isRead ? '✓✓ Leído' : '✓ Enviado');
-        return dateDividerHtml + dividerHtml + `
-          <div class="flex ${isSupplier ? 'justify-end' : 'justify-start'}">
-            <div class="max-w-[80%] px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm shadow-sm break-words ${
-              isSupplier
-                ? 'bg-[#132D46] text-white rounded-tr-sm'
-                : 'bg-white text-espresso border border-slate-200 rounded-tl-sm'
-            }">
-              <p>${formatMultilineHtml(msg.text)}</p>
-              <span title="${escapeAttr(fullDateTitle)}" class="block text-[10px] ${isSupplier ? 'text-slate-300' : 'text-slate-400'} text-right mt-1 whitespace-nowrap">${escapeHtml(bubbleDateTime)}${isSupplier ? ` · <span class="${isRead ? 'text-[#01C38E] font-bold' : 'text-slate-300'}">${statusText}</span>` : ''}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      if (wasAtBottom) {
-        msgsEl.scrollTop = msgsEl.scrollHeight;
-        shouldScrollChatToBottom = false;
-      }
-    }
-
-    async function selectSupplierChatClient(clientId) {
-      if (!CLIENTS[clientId]) return;
-      state.supplierChatClientId = clientId;
-      pendingUnreadDivider = { key: '', count: 0, firstMessageId: '' };
-      shouldScrollChatToBottom = true;
-      renderSupplierChatTab();
-      await syncFromCloudflareD1(true, false);
-    }
-
-    async function sendSupplierChatMessage(e) {
-      e.preventDefault();
-      const input = document.getElementById('supplier-chat-input');
-      const text = input.value.trim();
-      const sup = getActiveSupplier();
-      const clientId = state.supplierChatClientId;
-      if (!text || !sup || !clientId) return;
-
-      const timeNow = getCurrentTime();
-      const dateNow = getCurrentDateCL();
-      const createdAtNow = Date.now();
-      const msgId = generateClientMsgId();
-      if (!chatThreads[clientId]) chatThreads[clientId] = [];
-      chatThreads[clientId].push({
-        id: msgId,
-        sender: 'supplier',
-        type: 'text',
-        text,
-        time: timeNow,
-        date: dateNow,
-        createdAt: createdAtNow,
-        pending: true,
-        readAt: null,
-        isRead: false
-      });
-
-      supplierInboxByClient[clientId] = {
-        clientId,
-        lastMessageId: msgId,
-        lastMessageSender: 'supplier',
-        lastMessageType: 'text',
-        lastMessageText: text,
-        lastOrderId: '',
-        lastMessageTime: timeNow,
-        lastMessageDate: dateNow,
-        lastMessageCreatedAt: createdAtNow,
-        lastMessageReadAt: null,
-        unreadCount: 0
-      };
-
-      input.value = '';
-      shouldScrollChatToBottom = true;
-      renderSupplierChatTab();
-
-      try {
-        await apiPost('/api/chat', {
-          id: msgId,
-          supplierId: sup.id,
-          clientId,
-          sender: 'supplier',
-          text,
-          time: timeNow,
-          date: dateNow,
-          createdAt: createdAtNow
-        });
-        const localMsg = (chatThreads[clientId] || []).find(m => m.id === msgId);
-        if (localMsg) localMsg.pending = false;
-        setDbBadge('D1 Seguro', true);
-        renderSupplierChatTab();
-        await syncFromCloudflareD1(true, false);
-      } catch (err) {
-        chatThreads[clientId] = (chatThreads[clientId] || []).filter(m => m.id !== msgId);
-        renderSupplierChatTab();
-        showToast(`⚠️ No se pudo guardar respuesta en D1: ${err.message}`);
+        btn.textContent = prevLabel;
       }
     }
 
@@ -5988,10 +4908,21 @@
         if (btn) openBuyerChatWithSupplier(btn.dataset.openSupplierId);
       });
 
+      document.addEventListener('click', (e) => {
+        const wrapper = document.getElementById('provider-profile-menu-wrapper');
+        const dropdown = document.getElementById('provider-profile-dropdown');
+        if (!wrapper || !dropdown || dropdown.classList.contains('hidden')) return;
+        if (!wrapper.contains(e.target)) closeProviderProfileMenu();
+      });
+
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           const modal = document.getElementById('buyer-new-chat-modal');
           if (modal && !modal.classList.contains('hidden')) closeBuyerNewChatModal();
+          const dropdown = document.getElementById('provider-profile-dropdown');
+          if (dropdown && !dropdown.classList.contains('hidden')) closeProviderProfileMenu();
+          const editModal = document.getElementById('edit-supplier-profile-modal');
+          if (editModal && !editModal.classList.contains('hidden')) closeEditSupplierProfileModal();
         }
       });
 
