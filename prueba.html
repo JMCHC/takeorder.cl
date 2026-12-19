@@ -3887,6 +3887,53 @@
       document.title = count > 0 ? `(${count}) ${BASE_DOCUMENT_TITLE}` : BASE_DOCUMENT_TITLE;
     }
 
+    function updateBuyerBackBadge() {
+      const totalUnread = getTotalUnreadAllSuppliersForBuyer();
+      const otherUnread = getTotalUnreadOtherSuppliersForBuyer();
+
+      const backBadge = document.getElementById('badge-buyer-back-unread');
+      if (backBadge) {
+        if (otherUnread > 0) {
+          backBadge.textContent = otherUnread > 99 ? '99+' : String(otherUnread);
+          backBadge.classList.remove('hidden');
+          backBadge.classList.add('inline-flex');
+        } else {
+          backBadge.textContent = '0';
+          backBadge.classList.add('hidden');
+          backBadge.classList.remove('inline-flex');
+        }
+      }
+
+      const dirUnreadBadge = document.getElementById('directory-unread-badge');
+      if (dirUnreadBadge) {
+        if (totalUnread > 0) {
+          dirUnreadBadge.textContent = `${totalUnread} sin leer`;
+          dirUnreadBadge.classList.remove('hidden');
+        } else {
+          dirUnreadBadge.textContent = '0 sin leer';
+          dirUnreadBadge.classList.add('hidden');
+        }
+      }
+    }
+
+    function updateTopBadges() {
+      const totalUnread = getTotalUnreadForSupplier();
+      state.unreadForSupplier = totalUnread;
+
+      const badge = document.getElementById('badge-supplier-chat');
+      if (badge) {
+        if (totalUnread > 0) {
+          badge.textContent = totalUnread > 99 ? '99+' : String(totalUnread);
+          badge.classList.remove('hidden');
+          badge.classList.add('inline-flex');
+        } else {
+          badge.textContent = '0';
+          badge.classList.add('hidden');
+          badge.classList.remove('inline-flex');
+        }
+      }
+    }
+
     function formatCLP(num) {
       return '$' + Math.round(Number(num) || 0).toLocaleString('es-CL');
     }
