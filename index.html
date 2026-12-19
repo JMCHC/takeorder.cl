@@ -141,10 +141,177 @@
     })();
   </script>
 
+  <!-- Google Consent Mode v2 + Gestor Opt-In (se ejecuta antes de cargar Firebase Analytics) -->
+  <script>
+    (function () {
+      const CONSENT_STORAGE_KEY = 'takeorder_cookie_consent_v1';
+      const CONSENT_VERSION = 1;
+      const CONSENT_MAX_AGE_MS = 180 * 24 * 60 * 60 * 1000; // 180 días
+
+      // 1. Inicializar cola dataLayer/gtag antes de cualquier tag o SDK de Google
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = window.gtag || function () {
+        window.dataLayer.push(arguments);
+      };
+
+      // 2. Estado por defecto (Consent Mode v2): analítica y publicidad denegadas
+      window.gtag('consent', 'default', {
+        analytics_storage: 'denied',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        functionality_storage: 'granted',
+        security_storage: 'granted',
+        wait_for_update: 500
+      });
+
+      function readSavedConsent() {
+        try {
+          const raw = localStorage.getItem(CONSENT_STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || parsed.version !== CONSENT_VERSION) return null;
+          if (typeof parsed.analytics !== 'boolean') return null;
+          const age = Date.now() - Number(parsed.updatedAt || 0);
+          if (!Number.isFinite(age) || age < 0 || age > CONSENT_MAX_AGE_MS) {
+            localStorage.removeItem(CONSENT_STORAGE_KEY);
+            return null;
+          }
+          return parsed;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function saveConsent(analyticsAllowed) {
+        const record = {
+          version: CONSENT_VERSION,
+          analytics: Boolean(analyticsAllowed),
+          updatedAt: Date.now()
+        };
+        try {
+          localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(record));
+        } catch (_) {}
+        return record;
+      }
+
+      function deleteAnalyticsCookies() {
+        try {
+          const cookies = document.cookie ? document.cookie.split(';') : [];
+          const gaNames = new Set(['_ga', '_ga_LDCRR2EPTT', '_gid', '_gat']);
+          cookies.forEach((entry) => {
+            const name = entry.split('=')[0].trim();
+            if (name && (name === '_ga' || name.startsWith('_ga_') || name === '_gid' || name.startsWith('_gat'))) {
+              gaNames.add(name);
+            }
+          });
+
+          const host = window.location.hostname || '';
+          const domainSet = new Set(['']);
+          if (host) {
+            domainSet.add(host);
+            const parts = host.split('.');
+            if (parts.length >= 2) domainSet.add('.' + parts.slice(-2).join('.'));
+            if (parts.length >= 3) domainSet.add('.' + parts.slice(-3).join('.'));
+          }
+
+          gaNames.forEach((name) => {
+            domainSet.forEach((domain) => {
+              const domainAttr = domain ? `; domain=${domain}` : '';
+              document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0; path=/${domainAttr}; SameSite=Lax`;
+            });
+          });
+        } catch (_) {}
+      }
+
+      function pushGtagConsentUpdate(analyticsAllowed) {
+        window.gtag('consent', 'update', {
+          analytics_storage: analyticsAllowed ? 'granted' : 'denied',
+          ad_storage: 'denied',
+          ad_user_data: 'denied',
+          ad_personalization: 'denied'
+        });
+      }
+
+      const initialRecord = readSavedConsent();
+      let currentStatus = initialRecord ? (initialRecord.analytics ? 'granted' : 'denied') : 'unset';
+
+      // Restaurar actualización de Consent Mode v2 solo si hubo aceptación explícita vigente
+      if (currentStatus === 'granted') {
+        pushGtagConsentUpdate(true);
+      } else {
+        deleteAnalyticsCookies();
+      }
+
+      let firebaseAnalyticsController = null;
+      const listeners = new Set();
+
+      function notifyListeners() {
+        listeners.forEach((cb) => {
+          try { cb(currentStatus); } catch (_) {}
+        });
+      }
+
+      window.takeOrderConsent = {
+        storageKey: CONSENT_STORAGE_KEY,
+        getStatus: () => currentStatus,
+        hasAnalyticsConsent: () => currentStatus === 'granted',
+        getRecord: () => readSavedConsent(),
+        registerFirebaseAnalyticsController: (controller) => {
+          firebaseAnalyticsController = controller;
+          if (currentStatus === 'granted' && controller && typeof controller.applyConsent === 'function') {
+            controller.applyConsent(true);
+          }
+        },
+        setAnalyticsConsent: (allowed) => {
+          const isGranted = Boolean(allowed);
+          saveConsent(isGranted);
+          currentStatus = isGranted ? 'granted' : 'denied';
+          pushGtagConsentUpdate(isGranted);
+
+          if (!isGranted) {
+            deleteAnalyticsCookies();
+          }
+
+          if (firebaseAnalyticsController && typeof firebaseAnalyticsController.applyConsent === 'function') {
+            firebaseAnalyticsController.applyConsent(isGranted);
+          }
+
+          notifyListeners();
+          window.dispatchEvent(new CustomEvent('takeorder:consent-changed', {
+            detail: { status: currentStatus, analytics: isGranted }
+          }));
+        },
+        syncFromStorageEvent: () => {
+          const updated = readSavedConsent();
+          const nextStatus = updated ? (updated.analytics ? 'granted' : 'denied') : 'unset';
+          if (nextStatus === currentStatus) return;
+          currentStatus = nextStatus;
+          const isGranted = currentStatus === 'granted';
+          pushGtagConsentUpdate(isGranted);
+          if (!isGranted) deleteAnalyticsCookies();
+          if (firebaseAnalyticsController && typeof firebaseAnalyticsController.applyConsent === 'function') {
+            firebaseAnalyticsController.applyConsent(isGranted);
+          }
+          notifyListeners();
+        },
+        onChange: (cb) => {
+          if (typeof cb === 'function') listeners.add(cb);
+          return () => listeners.delete(cb);
+        }
+      };
+    })();
+  </script>
+
   <!-- Firebase App, Analytics y Authentication (Google Popup + Correo/Contraseña) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAnalytics, isSupported as isAnalyticsSupported } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
+    import {
+      getAnalytics,
+      isSupported as isAnalyticsSupported,
+      setConsent,
+      setAnalyticsCollectionEnabled
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
     import {
       getAuth,
       GoogleAuthProvider,
@@ -176,11 +343,57 @@
       const googleProvider = new GoogleAuthProvider();
       googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-      isAnalyticsSupported()
-        .then((supported) => {
-          if (supported) getAnalytics(firebaseApp);
-        })
-        .catch(() => {});
+      // Inicialización diferida de Firebase Analytics (Basic Consent Mode v2):
+      // No se ejecuta getAnalytics ni se escribe _ga hasta que el usuario acepte explícitamente.
+      let analyticsInstance = null;
+      let analyticsSupportPromise = null;
+
+      function ensureAnalyticsSupport() {
+        if (!analyticsSupportPromise) {
+          analyticsSupportPromise = isAnalyticsSupported().catch(() => false);
+        }
+        return analyticsSupportPromise;
+      }
+
+      const firebaseAnalyticsController = {
+        applyConsent: (analyticsAllowed) => {
+          const consentPayload = {
+            analytics_storage: analyticsAllowed ? 'granted' : 'denied',
+            ad_storage: 'denied',
+            ad_user_data: 'denied',
+            ad_personalization: 'denied'
+          };
+
+          if (!analyticsAllowed) {
+            if (analyticsInstance) {
+              try {
+                setConsent(consentPayload);
+                setAnalyticsCollectionEnabled(analyticsInstance, false);
+              } catch (_) {}
+            }
+            return;
+          }
+
+          ensureAnalyticsSupport().then((supported) => {
+            if (!supported) return;
+            // Verificar el estado vigente en caso de que el usuario haya cambiado de opinión durante el chequeo
+            if (!window.takeOrderConsent || !window.takeOrderConsent.hasAnalyticsConsent()) return;
+            try {
+              if (!analyticsInstance) {
+                analyticsInstance = getAnalytics(firebaseApp);
+              }
+              setConsent(consentPayload);
+              setAnalyticsCollectionEnabled(analyticsInstance, true);
+            } catch (err) {
+              console.warn('No se pudo activar Firebase Analytics:', err);
+            }
+          });
+        }
+      };
+
+      if (window.takeOrderConsent && typeof window.takeOrderConsent.registerFirebaseAnalyticsController === 'function') {
+        window.takeOrderConsent.registerFirebaseAnalyticsController(firebaseAnalyticsController);
+      }
 
       window.firebaseAuthService = {
         auth: firebaseAuth,
@@ -2085,6 +2298,94 @@
       </div>
     </div>
   </div>
+
+  <!-- ===================================================================== -->
+  <!-- BANNER DE COOKIES OPT-IN (GOOGLE CONSENT MODE V2)                     -->
+  <!-- ===================================================================== -->
+  <div
+    id="cookie-consent-banner"
+    role="region"
+    aria-label="Preferencias de cookies y privacidad"
+    aria-live="polite"
+    class="hidden fixed bottom-3 left-3 right-3 z-[95] flex justify-center pointer-events-none"
+  >
+    <div class="pointer-events-auto w-full max-w-3xl bg-white/95 backdrop-blur-md border border-slate-300 rounded-3xl shadow-2xl p-4 sm:p-5 space-y-3 animate-slide-up">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-start gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-[#132D46] text-[#01C38E] flex items-center justify-center shrink-0 shadow-sm mt-0.5" aria-hidden="true">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 109 9 4 4 0 01-4-4 4 4 0 01-4-4 9 9 0 00-1-1zm-2 8h.01M10 15h.01M14.5 14.5h.01" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-sm font-extrabold text-espresso">Preferencias de cookies</h2>
+              <span id="cookie-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200">
+                Analítica desactivada por defecto
+              </span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed mt-1">
+              Usamos almacenamiento técnico necesario para tu sesión y para recordar esta elección. Opcionalmente, puedes autorizar <strong>Firebase Analytics (GA4)</strong> (cookies <code class="font-mono text-[11px] bg-bone px-1 rounded">_ga</code>) para medir visitas y uso general del sitio. <code class="font-mono text-[11px] bg-bone px-1 rounded">analytics_storage</code> permanece <strong>denegado</strong> hasta que presiones «Aceptar».
+            </p>
+          </div>
+        </div>
+        <button
+          id="btn-cookie-close"
+          type="button"
+          aria-label="Cerrar preferencias de cookies"
+          class="hidden w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-xs shrink-0 transition-colors"
+        >
+          ✕
+        </button>
+      </div>
+
+      <details class="bg-bone border border-slate-200 rounded-2xl px-3.5 py-2 text-[11px] text-slate-600">
+        <summary class="font-bold text-[#132D46] cursor-pointer select-none">
+          Ver detalle técnico (Consent Mode v2)
+        </summary>
+        <div class="mt-2 pt-2 border-t border-slate-200/80 space-y-1.5 leading-relaxed">
+          <p>
+            <strong class="text-espresso">Técnicas / necesarias (siempre activas):</strong> sesión de Firebase Auth (<code class="font-mono">firebaseLocalStorageDb</code>), estado temporal de acceso (<code class="font-mono">takeorder_firebase_auth_state_v1</code>) y tu elección de cookies (<code class="font-mono">takeorder_cookie_consent_v1</code>).
+          </p>
+          <p>
+            <strong class="text-espresso">Analítica (opcional):</strong> cookies <code class="font-mono">_ga</code> y <code class="font-mono">_ga_LDCRR2EPTT</code> (<code class="font-mono">analytics_storage</code>). No se activan ni se escriben si rechazas o aún no eliges.
+          </p>
+          <p>
+            <strong class="text-espresso">Publicidad:</strong> <code class="font-mono">ad_storage</code>, <code class="font-mono">ad_user_data</code> y <code class="font-mono">ad_personalization</code> permanecen siempre denegados.
+          </p>
+        </div>
+      </details>
+
+      <!-- Botones con idéntico peso visual (sin patrones oscuros) -->
+      <div class="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5">
+        <button
+          id="btn-cookie-reject"
+          type="button"
+          class="sm:min-w-[132px] px-5 py-2.5 rounded-xl border-2 border-[#132D46] bg-white hover:bg-slate-100 active:scale-[0.99] text-[#132D46] text-xs font-extrabold transition-all"
+        >
+          Rechazar
+        </button>
+        <button
+          id="btn-cookie-accept"
+          type="button"
+          class="sm:min-w-[132px] px-5 py-2.5 rounded-xl border-2 border-[#132D46] bg-white hover:bg-[#01C38E]/15 active:scale-[0.99] text-[#132D46] text-xs font-extrabold transition-all"
+        >
+          Aceptar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Botón discreto para cambiar o revocar la decisión en cualquier momento -->
+  <button
+    id="cookie-prefs-trigger"
+    type="button"
+    aria-label="Cambiar preferencias de cookies"
+    class="hidden fixed bottom-3 left-3 z-[65] items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 hover:bg-white border border-slate-300 shadow-md text-[11px] font-bold text-[#132D46] transition-all active:scale-95"
+  >
+    <span id="cookie-prefs-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+    <span>Cookies</span>
+  </button>
 
   <!-- ===================================================================== -->
   <!-- LÓGICA MULTI-PROVEEDOR, PRIVACIDAD D1, INBOX, FECHAS Y FIREBASE AUTH  -->
@@ -4069,6 +4370,7 @@
       document.getElementById('account-picker-screen').classList.add('hidden');
       document.getElementById('role-gate-screen').classList.remove('hidden');
       updateFirebaseSessionUI(currentFirebaseUser);
+      if (window.takeOrderConsentUI) window.takeOrderConsentUI.syncVisibility();
     }
 
     // =====================================================================
@@ -4459,6 +4761,7 @@
       }
       updateFirebaseSessionUI(currentFirebaseUser);
       updateDocumentUnreadTitle();
+      if (window.takeOrderConsentUI) window.takeOrderConsentUI.syncVisibility();
     }
 
     function updateSupplierBrandingUI() {
@@ -5130,6 +5433,7 @@
         dirEl.classList.remove('hidden');
         renderBuyerSuppliersDirectory();
       }
+      if (window.takeOrderConsentUI) window.takeOrderConsentUI.syncVisibility();
     }
 
     function showBuyerSuppliersDirectory() {
@@ -6546,6 +6850,112 @@
           syncFromCloudflareD1(true, false);
         }
       }, 5000);
+
+      // Controlador de interfaz para el banner de cookies opt-in (Consent Mode v2)
+      (function initCookieConsentUI() {
+        const banner = document.getElementById('cookie-consent-banner');
+        const trigger = document.getElementById('cookie-prefs-trigger');
+        const dot = document.getElementById('cookie-prefs-dot');
+        const statusPill = document.getElementById('cookie-status-pill');
+        const btnAccept = document.getElementById('btn-cookie-accept');
+        const btnReject = document.getElementById('btn-cookie-reject');
+        const btnClose = document.getElementById('btn-cookie-close');
+        if (!banner || !trigger || !window.takeOrderConsent) return;
+
+        let isManuallyOpen = false;
+
+        function renderStatusPill(status) {
+          if (!statusPill) return;
+          if (status === 'granted') {
+            statusPill.textContent = 'Analítica permitida';
+            statusPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#01C38E]/20 text-[#132D46] border border-[#01C38E]/40';
+            if (dot) dot.className = 'w-2 h-2 rounded-full bg-[#01C38E] shrink-0';
+          } else if (status === 'denied') {
+            statusPill.textContent = 'Analítica rechazada';
+            statusPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200';
+            if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-400 shrink-0';
+          } else {
+            statusPill.textContent = 'Analítica desactivada por defecto';
+            statusPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200';
+            if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-400 shrink-0';
+          }
+        }
+
+        function syncVisibility() {
+          const status = window.takeOrderConsent.getStatus();
+          renderStatusPill(status);
+
+          const shouldShowBanner = status === 'unset' || isManuallyOpen;
+          banner.classList.toggle('hidden', !shouldShowBanner);
+
+          // Solo permitir cerrar con "✕" si el usuario ya tomó una decisión previa
+          if (btnClose) {
+            btnClose.classList.toggle('hidden', status === 'unset');
+          }
+
+          if (shouldShowBanner || status === 'unset') {
+            trigger.className = 'hidden';
+          } else if (typeof state !== 'undefined' && state.role === 'buyer' && state.buyerViewMode === 'chat') {
+            // En chat móvil se oculta para no tapar el campo de mensaje; sigue visible en escritorio
+            trigger.className = 'hidden lg:inline-flex fixed bottom-3 left-3 z-[65] items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 hover:bg-white border border-slate-300 shadow-md text-[11px] font-bold text-[#132D46] transition-all active:scale-95';
+          } else {
+            trigger.className = 'inline-flex fixed bottom-3 left-3 z-[65] items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 hover:bg-white border border-slate-300 shadow-md text-[11px] font-bold text-[#132D46] transition-all active:scale-95';
+          }
+        }
+
+        btnAccept.addEventListener('click', () => {
+          isManuallyOpen = false;
+          window.takeOrderConsent.setAnalyticsConsent(true);
+          syncVisibility();
+          if (typeof showToast === 'function') {
+            showToast('✓ Preferencias guardadas · Analítica activada');
+          }
+        });
+
+        btnReject.addEventListener('click', () => {
+          isManuallyOpen = false;
+          window.takeOrderConsent.setAnalyticsConsent(false);
+          syncVisibility();
+          if (typeof showToast === 'function') {
+            showToast('✓ Solo cookies técnicas · Analítica desactivada');
+          }
+        });
+
+        btnClose.addEventListener('click', () => {
+          if (window.takeOrderConsent.getStatus() === 'unset') return;
+          isManuallyOpen = false;
+          syncVisibility();
+        });
+
+        trigger.addEventListener('click', () => {
+          isManuallyOpen = true;
+          syncVisibility();
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && isManuallyOpen && window.takeOrderConsent.getStatus() !== 'unset') {
+            isManuallyOpen = false;
+            syncVisibility();
+          }
+        });
+
+        window.addEventListener('storage', (e) => {
+          if (e.key === window.takeOrderConsent.storageKey) {
+            window.takeOrderConsent.syncFromStorageEvent();
+          }
+        });
+
+        window.takeOrderConsent.onChange(() => syncVisibility());
+        window.takeOrderConsentUI = {
+          syncVisibility,
+          open: () => {
+            isManuallyOpen = true;
+            syncVisibility();
+          }
+        };
+
+        syncVisibility();
+      })();
     });
   </script>
 </body>
