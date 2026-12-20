@@ -1479,6 +1479,7 @@
           />
         </div>
         <span id="top-role-label" class="hidden"></span>
+        <span id="db-sync-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-[#01C38E]/20 text-[#01C38E] border border-[#01C38E]/40 shrink-0">D1 Seguro</span>
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
@@ -2643,7 +2644,7 @@
       return Boolean(
         user &&
         user.email &&
-        user.emailVerified !== false &&
+        user.emailVerified === true &&
         String(user.email).trim().toLowerCase() === ADMIN_EMAIL.toLowerCase()
       );
     }
@@ -3308,6 +3309,9 @@
     let pendingUnreadDivider = { key: '', count: 0, firstMessageId: '' };
     let lastSentReadMarker = {}; // Evita repetir POST /api/chat/read idénticos
     let shouldScrollChatToBottom = true;
+    let buyerChatLoading = false;
+    let lastOrderLoadedForSupplierId = '';
+    let isSubmittingOrder = false;
 
     let state = {
       role: null,
@@ -3345,6 +3349,9 @@
       pendingUnreadDivider = { key: '', count: 0, firstMessageId: '' };
       lastSentReadMarker = {};
       shouldScrollChatToBottom = true;
+      buyerChatLoading = false;
+      lastOrderLoadedForSupplierId = '';
+      isSubmittingOrder = false;
       state.cart = {};
       state.selectedVariants = {};
       state.unreadForSupplier = 0;
@@ -3624,6 +3631,36 @@
       return [];
     }
 
+    function parseReadAtTimestamp(value, fallbackIsRead = false) {
+      if (value === null || value === undefined || value === '' || value === false) {
+        return fallbackIsRead ? 1 : null;
+      }
+      if (typeof value === 'number') {
+        return Number.isFinite(value) && value > 0 ? value : (fallbackIsRead ? 1 : null);
+      }
+      const str = String(value).trim();
+      if (/^\d+$/.test(str)) {
+        const num = Number(str);
+        return Number.isFinite(num) && num > 0 ? num : (fallbackIsRead ? 1 : null);
+      }
+      const parsed = Date.parse(str);
+      if (Number.isFinite(parsed) && parsed > 0) return parsed;
+      return fallbackIsRead ? 1 : null;
+    }
+
+    function calcIvaFromNet(net) {
+      return Math.round((Number(net) || 0) * 0.19);
+    }
+
+    function calcOrderTotals(items) {
+      const subtotalNet = (Array.isArray(items) ? items : []).reduce(
+        (acc, it) => acc + (Number(it.qty) || 0) * (Number(it.unitPriceNet) || 0),
+        0
+      );
+      const iva = calcIvaFromNet(subtotalNet);
+      return { subtotalNet, iva, totalGross: subtotalNet + iva };
+    }
+
     function normalizeInboxItem(raw, ownRole) {
       if (!raw || typeof raw !== 'object') return null;
       // Desenvuelve el objeto lastMessage que devuelve worker.js en /api/inbox
@@ -3642,9 +3679,7 @@
       const lastMessageDate = raw.lastMessageDate ?? raw.last_message_date ?? msg.date ?? '';
       const lastMessageCreatedAt = getMessageTimestampMs(msg) || getMessageTimestampMs(raw);
       const readAtRaw = raw.lastMessageReadAt ?? raw.last_message_read_at ?? msg.readAt ?? msg.read_at ?? null;
-      const lastMessageReadAt = readAtRaw
-        ? (Number(readAtRaw) || Date.parse(readAtRaw) || (msg.isRead ? 1 : null))
-        : (msg.isRead ? 1 : null);
+      const lastMessageReadAt = parseReadAtTimestamp(readAtRaw, Boolean(msg.isRead));
       const unreadCount = Number(raw.unreadCount ?? raw.unread_count ?? 0) || 0;
       const messageCount = Number(raw.messageCount ?? raw.message_count ?? raw.count ?? 0) || 0;
 
@@ -3745,7 +3780,7 @@
         lastMessageTime: last.time || '',
         lastMessageDate: last.date || '',
         lastMessageCreatedAt: createdAt,
-        lastMessageReadAt: last.readAt ? Number(last.readAt) : null,
+        lastMessageReadAt: parseReadAtTimestamp(last.readAt, Boolean(last.isRead)),
         unreadCount
       };
     }
@@ -3799,7 +3834,7 @@
           lastMessageTime: last.time || '',
           lastMessageDate: last.date || '',
           lastMessageCreatedAt: getMessageTimestampMs(last),
-          lastMessageReadAt: last.readAt ? Number(last.readAt) : null,
+          lastMessageReadAt: parseReadAtTimestamp(last.readAt, Boolean(last.isRead)),
           unreadCount
         };
       });
@@ -3823,7 +3858,7 @@
           lastMessageTime: last.time || '',
           lastMessageDate: last.date || '',
           lastMessageCreatedAt: getMessageTimestampMs(last),
-          lastMessageReadAt: last.readAt ? Number(last.readAt) : null,
+          lastMessageReadAt: parseReadAtTimestamp(last.readAt, Boolean(last.isRead)),
           unreadCount
         };
       }
@@ -3972,8 +4007,8 @@
       if (!badge) return;
       badge.textContent = text;
       badge.className = ok
-        ? 'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-[#01C38E]/20 text-[#01C38E] border border-[#01C38E]/40 shrink-0'
-        : 'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-red-500/20 text-red-200 border border-red-400/40 shrink-0';
+        ? 'hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-[#01C38E]/20 text-[#01C38E] border border-[#01C38E]/40 shrink-0'
+        : 'hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-red-500/20 text-red-200 border border-red-400/40 shrink-0';
     }
 
     // =====================================================================
@@ -4152,7 +4187,12 @@
             : Promise.resolve(null);
 
           const [inboxRes, stateRes] = await Promise.all([inboxPromise, statePromise]);
-          if (myReqSeq !== syncRequestSeq || state.role !== 'buyer' || state.activeBuyerId !== activeBuyerId) return;
+          if (
+            myReqSeq !== syncRequestSeq ||
+            state.role !== 'buyer' ||
+            state.activeBuyerId !== activeBuyerId ||
+            (stateRes && state.activeSupplierId !== activeSupId)
+          ) return;
 
           const newInboxMap = {};
           if (inboxRes) {
@@ -4211,6 +4251,8 @@
             if (state.buyerViewMode === 'chat' && !document.hidden) {
               await markThreadReadOnServer(activeSupId, activeBuyerId, 'buyer', serverThread);
             }
+            buyerChatLoading = false;
+            lastOrderLoadedForSupplierId = activeSupId;
           } else {
             if (ALL_SUPPLIERS.length === 0) await loadAccountsFromD1(true);
           }
@@ -4331,9 +4373,16 @@
       } catch (err) {
         if (myReqSeq !== syncRequestSeq) return;
         if (err.status === 401 || err.status === 403) {
+          buyerChatLoading = false;
           showToast(`⚠️ ${err.message || 'Sin autorización para esta vista'}`);
           returnToRoleGate();
           return;
+        }
+        if (buyerChatLoading) {
+          buyerChatLoading = false;
+          if (state.role === 'buyer' && state.buyerViewMode === 'chat') {
+            renderBuyerChatThread();
+          }
         }
         setDbBadge('Error D1', false);
         if (!silent) showToast(`⚠️ ${err.message || 'No se pudo conectar con Cloudflare D1'}`);
@@ -4834,6 +4883,7 @@
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
+      event.target.value = '';
     }
 
     function handleEntityLogoUrl(url, type) {
@@ -5180,6 +5230,7 @@
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
+      event.target.value = '';
     }
 
     function handleEditSupplierLogoUrl(url) {
@@ -5446,7 +5497,7 @@
 
     function updateFormIvaPreview() {
       const base = Number(document.getElementById('prod-form-price-base').value) || 0;
-      document.getElementById('preview-base-gross').textContent = `Con IVA: ${formatCLP(base * 1.19)}`;
+      document.getElementById('preview-base-gross').textContent = `Con IVA: ${formatCLP(base + calcIvaFromNet(base))}`;
     }
 
     function setPhotoPreview(imageUrl) {
@@ -5479,6 +5530,7 @@
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
+      event.target.value = '';
     }
 
     function handleProductImageUrlInput(url) {
@@ -5540,6 +5592,8 @@
       const inStock = document.getElementById('prod-form-instock').checked;
       const safePhoto = safeImageUrl(currentFormImageData);
       const resolvedVariants = variants.length > 0 ? variants : ['Estándar'];
+      const existingProd = editingId ? PRODUCTS.find(p => p.id === editingId) : null;
+      const resolvedEmoji = (existingProd && existingProd.emoji) ? existingProd.emoji : '📦';
 
       // Payload alineado con /api/products/save en worker.js (sin id al crear un producto nuevo)
       const apiPayload = {
@@ -5549,7 +5603,7 @@
         category,
         unitLabel: unit,
         kgWeight: kgPerUnit,
-        emoji: '📦',
+        emoji: resolvedEmoji,
         imageUrl: safePhoto,
         inStock,
         variants: resolvedVariants,
@@ -5572,7 +5626,7 @@
           variants: resolvedVariants,
           priceBase,
           imageUrl: safePhoto,
-          emoji: '📦',
+          emoji: resolvedEmoji,
           inStock
         };
         if (editingId) {
@@ -5616,6 +5670,9 @@
       const sup = getActiveSupplier();
       const prod = PRODUCTS.find(p => p.id === productId);
       if (!sup || !prod) return;
+      if (!window.confirm(`¿Eliminar "${prod.name}" del catálogo? Los pedidos históricos conservarán el registro.`)) {
+        return;
+      }
       PRODUCTS = PRODUCTS.filter(p => p.id !== productId);
       renderProviderStockList();
 
@@ -5723,8 +5780,7 @@
         `;
       }
 
-      const subtotalNet = ord.items.reduce((acc, it) => acc + (Number(it.qty) * Number(it.unitPriceNet)), 0);
-      const totalGross = subtotalNet * 1.19;
+      const { totalGross } = calcOrderTotals(ord.items);
       const invoicedCount = ord.items.filter(it => it.invoiced).length;
       const allInvoiced = ord.items.length > 0 && invoicedCount === ord.items.length;
 
@@ -6109,9 +6165,19 @@
     async function openBuyerChatWithSupplier(supplierId) {
       if (!supplierId) return;
       closeBuyerNewChatModal();
+      const isChangingSupplier = state.activeSupplierId !== supplierId;
       state.activeSupplierId = supplierId;
       state.buyerViewMode = 'chat';
       state.cart = {};
+      if (isChangingSupplier || lastOrderLoadedForSupplierId !== supplierId) {
+        PRODUCTS = [];
+        orders = [];
+        chatThreads = {};
+        state.selectedVariants = {};
+        state.drawerCategory = 'Todos';
+        lastOrderLoadedForSupplierId = '';
+        buyerChatLoading = true;
+      }
       pendingUnreadDivider = { key: '', count: 0, firstMessageId: '' };
       shouldScrollChatToBottom = true;
       renderBuyerView();
@@ -6182,9 +6248,11 @@
         </div>
       `;
 
-      const messagesHtml = msgs.length === 0
-        ? `<div class="text-center text-xs text-slate-500 py-8">Envía el primer mensaje a <strong>${escapeHtml(sup.name)}</strong> o presiona <strong>Hacer / Repetir Pedido</strong>.</div>`
-        : renderChatThreadMessagesHtml(msgs, 'buyer', sup.name, threadKey);
+      const messagesHtml = buyerChatLoading
+        ? `<div class="text-center text-xs text-slate-500 py-8">Cargando conversación con <strong>${escapeHtml(sup.name)}</strong>...</div>`
+        : (msgs.length === 0
+            ? `<div class="text-center text-xs text-slate-500 py-8">Envía el primer mensaje a <strong>${escapeHtml(sup.name)}</strong> o presiona <strong>Hacer / Repetir Pedido</strong>.</div>`
+            : renderChatThreadMessagesHtml(msgs, 'buyer', sup.name, threadKey));
 
       threadEl.innerHTML = bannerHtml + messagesHtml;
       if (wasNearBottom) {
@@ -6281,7 +6349,9 @@
       const metaEl = document.getElementById('drawer-last-order-meta');
       if (!pillsEl) return;
 
-      const lastItems = (cli && Array.isArray(cli.lastOrderItems)) ? cli.lastOrderItems : [];
+      const lastItems = (cli && lastOrderLoadedForSupplierId === state.activeSupplierId && Array.isArray(cli.lastOrderItems))
+        ? cli.lastOrderItems
+        : [];
       const matching = lastItems.filter(it => PRODUCTS.some(p => p.id === it.productId));
       if (matching.length === 0) {
         if (metaEl) metaEl.textContent = 'Aún no hay un pedido anterior registrado aquí';
@@ -6297,7 +6367,9 @@
 
     function loadLastOrderIntoCart() {
       const cli = getActiveClient();
-      const lastItems = (cli && Array.isArray(cli.lastOrderItems)) ? cli.lastOrderItems : [];
+      const lastItems = (cli && lastOrderLoadedForSupplierId === state.activeSupplierId && Array.isArray(cli.lastOrderItems))
+        ? cli.lastOrderItems
+        : [];
       let loaded = 0;
       lastItems.forEach(it => {
         const prod = PRODUCTS.find(p => p.id === it.productId && p.inStock !== false);
@@ -6426,13 +6498,14 @@
       let net = 0;
       let totalUnits = 0;
       Object.entries(state.cart).forEach(([key, qty]) => {
-        const [prodId] = key.split('::');
+        const sepIdx = key.indexOf('::');
+        const prodId = sepIdx >= 0 ? key.slice(0, sepIdx) : key;
         const prod = PRODUCTS.find(p => p.id === prodId);
         if (!prod || !qty) return;
         net += prod.priceBase * qty;
         totalUnits += qty;
       });
-      const iva = Math.round(net * 0.19);
+      const iva = calcIvaFromNet(net);
       const gross = net + iva;
 
       document.getElementById('drawer-net').textContent = formatCLP(net);
@@ -6451,6 +6524,7 @@
     }
 
     async function submitOrderToChatAndSupplier() {
+      if (isSubmittingOrder) return;
       const sup = getActiveSupplier();
       const cli = getActiveClient();
       if (!sup || !cli) return;
@@ -6466,6 +6540,7 @@
 
       if (items.length === 0) return;
 
+      isSubmittingOrder = true;
       const btn = document.getElementById('btn-submit-order');
       btn.disabled = true;
       const noteEl = document.getElementById('drawer-order-note');
@@ -6489,6 +6564,8 @@
       } catch (err) {
         showToast(`⚠️ Error enviando pedido: ${err.message}`);
         updateDrawerTotals();
+      } finally {
+        isSubmittingOrder = false;
       }
     }
 
@@ -6531,21 +6608,21 @@
       let totalKg = 0;
       let totalItems = 0;
       let invoicedItems = 0;
-      let totalNet = 0;
+      let totalGross = 0;
 
       orders.forEach(o => {
         (o.items || []).forEach(it => {
           totalKg += (Number(it.kgWeight) || 0) * (Number(it.qty) || 0);
           totalItems += 1;
           if (it.invoiced) invoicedItems += 1;
-          totalNet += (Number(it.unitPriceNet) || 0) * (Number(it.qty) || 0);
         });
+        totalGross += calcOrderTotals(o.items).totalGross;
       });
 
       document.getElementById('kpi-orders').textContent = orders.length;
       document.getElementById('kpi-kg').textContent = formatKgLabel(totalKg);
       document.getElementById('kpi-invoiced').textContent = `${invoicedItems}/${totalItems}`;
-      document.getElementById('kpi-gross').textContent = formatCLP(totalNet * 1.19);
+      document.getElementById('kpi-gross').textContent = formatCLP(totalGross);
     }
 
     function renderConsolidatedProduction() {
@@ -6610,9 +6687,7 @@
         const items = Array.isArray(order.items) ? order.items : [];
         const invoicedCount = items.filter(it => it.invoiced).length;
         const allInvoiced = items.length > 0 && invoicedCount === items.length;
-        const orderNet = items.reduce((acc, it) => acc + (Number(it.qty) * Number(it.unitPriceNet)), 0);
-        const orderIva = Math.round(orderNet * 0.19);
-        const orderGross = orderNet + orderIva;
+        const { subtotalNet: orderNet, iva: orderIva, totalGross: orderGross } = calcOrderTotals(items);
 
         return `
           <div class="bg-white rounded-2xl border ${allInvoiced ? 'border-[#01C38E]' : 'border-slate-200'} shadow-sm overflow-hidden">
@@ -6645,7 +6720,7 @@
             <div class="divide-y divide-slate-100">
               ${items.map((it, idx) => {
                 const subNet = (Number(it.qty) || 0) * (Number(it.unitPriceNet) || 0);
-                const subGross = subNet * 1.19;
+                const subGross = subNet + calcIvaFromNet(subNet);
                 return `
                   <label class="px-4 sm:px-5 py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-bone/50 transition-colors ${it.invoiced ? 'bg-[#01C38E]/5' : ''}">
                     <div class="flex items-center gap-3 min-w-0">
@@ -6750,13 +6825,15 @@
       let totalInvoiced = 0;
 
       orders.forEach(order => {
+        const orderTotals = calcOrderTotals(order.items);
+        sumNet += orderTotals.subtotalNet;
+        sumIva += orderTotals.iva;
+        sumGross += orderTotals.totalGross;
+
         (order.items || []).forEach(it => {
           const subNet = (Number(it.qty) || 0) * (Number(it.unitPriceNet) || 0);
-          const iva = Math.round(subNet * 0.19);
+          const iva = calcIvaFromNet(subNet);
           const gross = subNet + iva;
-          sumNet += subNet;
-          sumIva += iva;
-          sumGross += gross;
           if (it.invoiced) totalInvoiced += 1;
 
           rows.push(`
@@ -6809,7 +6886,7 @@
       orders.forEach(order => {
         (order.items || []).forEach(it => {
           const subNet = (Number(it.qty) || 0) * (Number(it.unitPriceNet) || 0);
-          const iva = Math.round(subNet * 0.19);
+          const iva = calcIvaFromNet(subNet);
           const gross = subNet + iva;
           csvRows.push([
             order.id,
@@ -6854,12 +6931,17 @@
       lines.push(`Pedidos activos: ${orders.length}`);
 
       let totalNet = 0;
+      let totalIva = 0;
+      let totalGross = 0;
       let pendingSii = 0;
       const totalsByProd = {};
 
       orders.forEach(o => {
+        const orderTotals = calcOrderTotals(o.items);
+        totalNet += orderTotals.subtotalNet;
+        totalIva += orderTotals.iva;
+        totalGross += orderTotals.totalGross;
         (o.items || []).forEach(it => {
-          totalNet += (Number(it.qty) || 0) * (Number(it.unitPriceNet) || 0);
           if (!it.invoiced) pendingSii += 1;
           const key = `${it.name} (${it.variant})`;
           if (!totalsByProd[key]) totalsByProd[key] = { qty: 0, unit: it.unitLabel || 'un.' };
@@ -6878,8 +6960,8 @@
 
       lines.push('');
       lines.push(`Total Neto: ${formatCLP(totalNet)}`);
-      lines.push(`IVA (19%): ${formatCLP(Math.round(totalNet * 0.19))}`);
-      lines.push(`Total Bruto: ${formatCLP(totalNet * 1.19)}`);
+      lines.push(`IVA (19%): ${formatCLP(totalIva)}`);
+      lines.push(`Total Bruto: ${formatCLP(totalGross)}`);
       lines.push(`Ítems pendientes de facturar en SII: ${pendingSii}`);
       return lines.join('\n');
     }
@@ -6917,6 +6999,9 @@
       captureUnreadDividerIfNeeded(`supplier::${state.activeSupplierId}::${clientId}`, msgs, 'buyer');
       renderSupplierChatPanel();
       await markThreadReadOnServer(state.activeSupplierId, clientId, 'supplier', msgs);
+      renderSupplierChatClientList();
+      updateTopBadges();
+      updateDocumentUnreadTitle();
     }
 
     function renderSupplierChatPanel() {
