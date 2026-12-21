@@ -1483,26 +1483,7 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        <!-- Botones exclusivos para la vista Administrador (ocultos en Cliente y Proveedor) -->
-        <button
-          id="btn-top-switch-role"
-          type="button"
-          onclick="returnToRoleGate()"
-          class="hidden px-3 py-1.5 rounded-lg bg-[#132D46] hover:bg-[#1a3c5e] border border-slate-700 text-xs font-bold text-white transition-all"
-        >
-          Cambiar cuenta / rol
-        </button>
-
-        <button
-          id="btn-top-logout"
-          type="button"
-          onclick="logoutFromFirebase()"
-          class="hidden px-3 py-1.5 rounded-lg bg-white/10 hover:bg-red-700/80 border border-white/15 text-xs font-bold text-white transition-all"
-        >
-          Cerrar sesión
-        </button>
-
-        <!-- Menú circular de cuenta compartido por Proveedor y Cliente -->
+        <!-- Menú circular de cuenta compartido por Proveedor, Cliente y Administrador -->
         <div id="provider-profile-menu-wrapper" class="hidden relative shrink-0">
           <button
             id="btn-provider-session-circle"
@@ -2843,12 +2824,10 @@
       currentFirebaseUser = user || null;
       const banner = document.getElementById('firebase-session-banner');
       const pickerBar = document.getElementById('picker-firebase-bar');
-      const topLogoutBtn = document.getElementById('btn-top-logout');
 
       if (!currentFirebaseUser) {
         if (banner) banner.classList.add('hidden');
         if (pickerBar) pickerBar.classList.add('hidden');
-        if (topLogoutBtn) topLogoutBtn.classList.add('hidden');
         return;
       }
 
@@ -2876,14 +2855,8 @@
         document.getElementById('picker-firebase-email').textContent = email;
       }
 
-      const topSwitchRoleBtn = document.getElementById('btn-top-switch-role');
-      const isAdminView = state.role === 'admin';
-      // En Cliente y Proveedor ambos botones permanecen ocultos; solo se muestran en Admin
-      if (topLogoutBtn) {
-        topLogoutBtn.classList.toggle('hidden', !isAdminView);
-      }
-      if (topSwitchRoleBtn) {
-        topSwitchRoleBtn.classList.toggle('hidden', !isAdminView);
+      if (state.role === 'admin') {
+        updateAdminBrandingUI();
       }
     }
 
@@ -4642,10 +4615,6 @@
       closeEditClientProfileModal();
       closeCreateAccountModals();
       closeAdminDeleteModal();
-      const topSwitchRoleBtn = document.getElementById('btn-top-switch-role');
-      if (topSwitchRoleBtn) topSwitchRoleBtn.classList.add('hidden');
-      const topLogoutBtn = document.getElementById('btn-top-logout');
-      if (topLogoutBtn) topLogoutBtn.classList.add('hidden');
       const providerMenuWrapper = document.getElementById('provider-profile-menu-wrapper');
       if (providerMenuWrapper) providerMenuWrapper.classList.add('hidden');
       document.getElementById('top-nav-bar').classList.add('hidden');
@@ -5013,20 +4982,14 @@
       const supView = document.getElementById('view-supplier');
       const adminView = document.getElementById('view-admin');
       const providerMenuWrapper = document.getElementById('provider-profile-menu-wrapper');
-      const topSwitchRoleBtn = document.getElementById('btn-top-switch-role');
-      const topLogoutBtn = document.getElementById('btn-top-logout');
       const stockBtn = document.getElementById('dropdown-stock-btn');
       const roleLabel = document.getElementById('top-role-label');
-      const usesProfileMenu = role === 'supplier' || role === 'buyer';
-      const isAdminView = role === 'admin';
+      const usesProfileMenu = role === 'supplier' || role === 'buyer' || role === 'admin';
 
       buyerView.classList.add('hidden');
       supView.classList.add('hidden');
       adminView.classList.add('hidden');
       if (providerMenuWrapper) providerMenuWrapper.classList.toggle('hidden', !usesProfileMenu);
-      // Los botones "Cambiar cuenta / rol" y "Cerrar sesión" quedan reservados solo para Admin
-      if (topSwitchRoleBtn) topSwitchRoleBtn.classList.toggle('hidden', !isAdminView);
-      if (topLogoutBtn) topLogoutBtn.classList.toggle('hidden', !isAdminView || !currentFirebaseUser);
       closeProviderProfileMenu();
       closeEditSupplierProfileModal();
       closeEditClientProfileModal();
@@ -5052,6 +5015,7 @@
         adminView.classList.remove('hidden');
         roleLabel.textContent = `Admin: ${ADMIN_EMAIL}`;
         closeProviderSessionModal();
+        updateAdminBrandingUI();
         renderAdminView();
       }
       updateFirebaseSessionUI(currentFirebaseUser);
@@ -5142,8 +5106,45 @@
       }
     }
 
+    function updateAdminBrandingUI() {
+      const stockBtn = document.getElementById('dropdown-stock-btn');
+      if (stockBtn) {
+        stockBtn.classList.add('hidden');
+        stockBtn.classList.remove('flex');
+      }
+      const dropdown = document.getElementById('provider-profile-dropdown');
+      if (dropdown) dropdown.setAttribute('aria-label', 'Opciones de cuenta administrador');
+      const circleBtn = document.getElementById('btn-provider-session-circle');
+      if (circleBtn) {
+        circleBtn.setAttribute('aria-label', 'Abrir menú de cuenta del administrador');
+      }
+      const fallbackEmail = (currentFirebaseUser && currentFirebaseUser.email) || ADMIN_EMAIL;
+      const fallbackName = (currentFirebaseUser && (currentFirebaseUser.displayName || fallbackEmail.split('@')[0])) || 'Administrador';
+      const displayLogo = (currentFirebaseUser && currentFirebaseUser.photoURL) || '';
+
+      const avatarBox = document.getElementById('top-provider-avatar-content');
+      if (avatarBox) {
+        avatarBox.innerHTML = renderAvatarHtml(
+          displayLogo,
+          getInitials(fallbackName),
+          'w-full h-full object-cover',
+          'w-full h-full flex items-center justify-center'
+        );
+      }
+
+      const dropdownName = document.getElementById('dropdown-provider-name');
+      if (dropdownName) dropdownName.textContent = fallbackName;
+      const dropdownEmail = document.getElementById('dropdown-provider-email');
+      if (dropdownEmail) dropdownEmail.textContent = fallbackEmail;
+      const roleLabel = document.getElementById('top-role-label');
+      if (roleLabel && state.role === 'admin') roleLabel.textContent = `Admin: ${fallbackEmail}`;
+      if (circleBtn) {
+        circleBtn.title = `Menú Administrador: ${fallbackName} (${fallbackEmail})`;
+      }
+    }
+
     // =====================================================================
-    // MENÚ DESPLEGABLE Y EDICIÓN DE PERFIL (PROVEEDOR / CLIENTE)
+    // MENÚ DESPLEGABLE Y EDICIÓN DE PERFIL (PROVEEDOR / CLIENTE / ADMIN)
     // =====================================================================
     let editSupplierLogoData = '';
     let editClientLogoData = '';
@@ -5155,11 +5156,20 @@
       if (!dropdown) return;
       if (dropdown.classList.contains('hidden')) {
         if (state.role === 'buyer') updateClientBrandingUI();
+        else if (state.role === 'admin') updateAdminBrandingUI();
         else updateSupplierBrandingUI();
         dropdown.classList.remove('hidden');
         if (btn) btn.setAttribute('aria-expanded', 'true');
       } else {
         closeProviderProfileMenu();
+      }
+    }
+
+    function openActiveEditProfileModal() {
+      if (state.role === 'buyer') openEditClientProfileModal();
+      else if (state.role === 'supplier') openEditSupplierProfileModal();
+      else if (state.role === 'admin') {
+        showToast('El perfil de administrador se gestiona desde tu cuenta de Google');
       }
     }
 
