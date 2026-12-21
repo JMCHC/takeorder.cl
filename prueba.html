@@ -1483,6 +1483,7 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
+        <!-- Botones exclusivos para la vista Administrador (ocultos en Cliente y Proveedor) -->
         <button
           id="btn-top-switch-role"
           type="button"
@@ -1501,6 +1502,7 @@
           Cerrar sesión
         </button>
 
+        <!-- Menú circular de cuenta compartido por Proveedor y Cliente -->
         <div id="provider-profile-menu-wrapper" class="hidden relative shrink-0">
           <button
             id="btn-provider-session-circle"
@@ -2875,12 +2877,13 @@
       }
 
       const topSwitchRoleBtn = document.getElementById('btn-top-switch-role');
-      const usesProfileMenu = state.role === 'supplier' || state.role === 'buyer';
+      const isAdminView = state.role === 'admin';
+      // En Cliente y Proveedor ambos botones permanecen ocultos; solo se muestran en Admin
       if (topLogoutBtn) {
-        topLogoutBtn.classList.toggle('hidden', usesProfileMenu);
+        topLogoutBtn.classList.toggle('hidden', !isAdminView);
       }
-      if (topSwitchRoleBtn && usesProfileMenu) {
-        topSwitchRoleBtn.classList.add('hidden');
+      if (topSwitchRoleBtn) {
+        topSwitchRoleBtn.classList.toggle('hidden', !isAdminView);
       }
     }
 
@@ -4640,7 +4643,9 @@
       closeCreateAccountModals();
       closeAdminDeleteModal();
       const topSwitchRoleBtn = document.getElementById('btn-top-switch-role');
-      if (topSwitchRoleBtn) topSwitchRoleBtn.classList.remove('hidden');
+      if (topSwitchRoleBtn) topSwitchRoleBtn.classList.add('hidden');
+      const topLogoutBtn = document.getElementById('btn-top-logout');
+      if (topLogoutBtn) topLogoutBtn.classList.add('hidden');
       const providerMenuWrapper = document.getElementById('provider-profile-menu-wrapper');
       if (providerMenuWrapper) providerMenuWrapper.classList.add('hidden');
       document.getElementById('top-nav-bar').classList.add('hidden');
@@ -5013,13 +5018,15 @@
       const stockBtn = document.getElementById('dropdown-stock-btn');
       const roleLabel = document.getElementById('top-role-label');
       const usesProfileMenu = role === 'supplier' || role === 'buyer';
+      const isAdminView = role === 'admin';
 
       buyerView.classList.add('hidden');
       supView.classList.add('hidden');
       adminView.classList.add('hidden');
       if (providerMenuWrapper) providerMenuWrapper.classList.toggle('hidden', !usesProfileMenu);
-      if (topSwitchRoleBtn) topSwitchRoleBtn.classList.toggle('hidden', usesProfileMenu);
-      if (topLogoutBtn) topLogoutBtn.classList.toggle('hidden', usesProfileMenu || !currentFirebaseUser);
+      // Los botones "Cambiar cuenta / rol" y "Cerrar sesión" quedan reservados solo para Admin
+      if (topSwitchRoleBtn) topSwitchRoleBtn.classList.toggle('hidden', !isAdminView);
+      if (topLogoutBtn) topLogoutBtn.classList.toggle('hidden', !isAdminView || !currentFirebaseUser);
       closeProviderProfileMenu();
       closeEditSupplierProfileModal();
       closeEditClientProfileModal();
@@ -5345,7 +5352,10 @@
 
     function openEditClientProfileModal() {
       const cli = getActiveClient();
-      if (!cli) return;
+      if (!cli) {
+        showToast('⚠️ No se pudo cargar el perfil del cliente. Intenta nuevamente.');
+        return;
+      }
       closeProviderProfileMenu();
       showEditClientFeedback('');
 
