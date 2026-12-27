@@ -447,8 +447,43 @@
       scrollbar-width: none;
     }
     .chat-shell-height {
-      height: calc(100vh - 49px);
-      height: calc(100dvh - 49px);
+      height: calc(100vh - 57px);
+      height: calc(100dvh - 57px);
+    }
+    .supplier-chat-height {
+      height: calc(100vh - 220px);
+      height: calc(100dvh - 220px);
+      min-height: 460px;
+    }
+    .chat-textarea {
+      resize: none;
+      max-height: 120px;
+      line-height: 1.4;
+      overflow-y: auto;
+    }
+    @media print {
+      body {
+        background: #FFFFFF !important;
+      }
+      #top-nav-bar,
+      #toast-container,
+      #cookie-consent-banner,
+      #cookie-prefs-trigger,
+      #supplier-tabs-bar,
+      #sup-panel-chat,
+      #sup-panel-stock,
+      .no-print {
+        display: none !important;
+      }
+      #view-supplier {
+        display: block !important;
+        background: #FFFFFF !important;
+        padding-bottom: 0 !important;
+      }
+      #sup-panel-orders:not(.hidden),
+      #sup-panel-spreadsheet:not(.hidden) {
+        display: block !important;
+      }
     }
     @keyframes slideUp {
       from { transform: translateY(100%); opacity: 0.4; }
@@ -864,6 +899,7 @@
             <input
               id="new-sup-rut"
               type="text"
+              oninput="handleRutFieldInput(this)"
               placeholder="Ej: 77.123.456-7"
               class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
             />
@@ -1020,6 +1056,7 @@
             <input
               id="new-cli-rut"
               type="text"
+              oninput="handleRutFieldInput(this)"
               placeholder="Ej: 76.543.210-9"
               class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
             />
@@ -1198,6 +1235,7 @@
             <input
               id="edit-sup-rut"
               type="text"
+              oninput="handleRutFieldInput(this)"
               placeholder="Ej: 77.123.456-7"
               class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
             />
@@ -1372,6 +1410,7 @@
             <input
               id="edit-cli-rut"
               type="text"
+              oninput="handleRutFieldInput(this)"
               placeholder="Ej: 76.543.210-9"
               class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
             />
@@ -1468,9 +1507,9 @@
 
   <!-- BARRA SUPERIOR FLOTANTE -->
   <div id="top-nav-bar" class="hidden sticky top-0 z-50 bg-espresso text-white border-b border-[#132D46] shadow-lg">
-    <div class="max-w-6xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
-        <div class="bg-white rounded-lg px-2 h-8 flex items-center shrink-0 shadow-sm">
+        <div class="bg-white rounded-lg px-2 h-9 flex items-center shrink-0 shadow-sm">
           <img
             src="https://lh3.googleusercontent.com/pw/AP1GczOwUw9swQ3Ex-O94Djuw8jaiJYPKTWWBsOgp25TV5l86qlG3-JxY5uz4ycvdPwQ87fPLYaMcSDvD4zVG4YpJW0t2y9uFyAdGP83wRmj3g9tFwWA1-ryhnuQbgF47iTaaElnup1mMdYmGl2vyaPrdrUTkw=w1366-h455-s-no-gm?authuser=0"
             alt="TakeOrder"
@@ -1478,8 +1517,8 @@
             class="h-7 w-auto object-contain"
           />
         </div>
-        <span id="top-role-label" class="hidden"></span>
-        <span id="db-sync-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-[#01C38E]/20 text-[#01C38E] border border-[#01C38E]/40 shrink-0">D1 Seguro</span>
+        <span id="top-role-label" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-white/10 text-slate-100 border border-white/15 shrink-0 truncate max-w-[130px] sm:max-w-[220px]">Cuenta</span>
+        <span id="db-sync-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#01C38E]/15 text-[#01C38E] border border-[#01C38E]/30 shrink-0"><span class="w-2 h-2 rounded-full bg-[#01C38E]"></span><span>En línea</span></span>
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
@@ -1487,7 +1526,7 @@
           id="btn-top-logout"
           type="button"
           onclick="logoutFromFirebase()"
-          class="hidden px-3 py-1.5 rounded-lg bg-white/10 hover:bg-red-700/80 border border-white/15 text-xs font-bold text-white transition-all"
+          class="hidden px-3 py-2 min-h-[40px] rounded-lg bg-white/10 hover:bg-red-700/80 border border-white/15 text-xs font-bold text-white transition-all"
         >
           Cerrar sesión
         </button>
@@ -1512,18 +1551,18 @@
             id="provider-profile-dropdown"
             role="menu"
             aria-label="Opciones de cuenta"
-            class="hidden absolute right-0 top-12 w-60 bg-white text-espresso rounded-2xl border border-slate-200 shadow-2xl overflow-hidden z-[70]"
+            class="hidden absolute right-0 top-12 w-64 bg-white text-espresso rounded-2xl border border-slate-200 shadow-2xl overflow-hidden z-[70]"
           >
             <div class="px-4 py-3 bg-bone border-b border-slate-200">
-              <p id="dropdown-provider-name" class="text-xs font-extrabold text-espresso truncate">Cuenta</p>
-              <p id="dropdown-provider-email" class="text-[11px] text-slate-500 truncate mt-0.5"></p>
+              <p id="dropdown-provider-name" class="text-sm font-extrabold text-espresso truncate">Cuenta</p>
+              <p id="dropdown-provider-email" class="text-xs text-slate-500 truncate mt-0.5"></p>
             </div>
             <div class="p-1.5 space-y-0.5">
               <button
                 type="button"
                 role="menuitem"
                 onclick="closeProviderProfileMenu(); openActiveEditProfileModal();"
-                class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-bone text-xs font-bold text-espresso flex items-center gap-2.5 transition-colors"
+                class="w-full min-h-[42px] text-left px-3 py-2.5 rounded-xl hover:bg-bone text-xs font-bold text-espresso flex items-center gap-2.5 transition-colors"
               >
                 <svg class="w-4 h-4 text-[#132D46] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -1531,23 +1570,22 @@
                 <span>Editar perfil</span>
               </button>
               <button
-                id="dropdown-stock-btn"
                 type="button"
                 role="menuitem"
-                onclick="closeProviderProfileMenu(); openProviderSessionModal();"
-                class="hidden w-full text-left px-3 py-2.5 rounded-xl hover:bg-bone text-xs font-bold text-espresso items-center gap-2.5 transition-colors"
+                onclick="closeProviderProfileMenu(); switchAccountFromMenu();"
+                class="w-full min-h-[42px] text-left px-3 py-2.5 rounded-xl hover:bg-bone text-xs font-bold text-espresso flex items-center gap-2.5 transition-colors"
               >
-                <svg class="w-4 h-4 text-[#01966d] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                <svg class="w-4 h-4 text-[#132D46] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
                 </svg>
-                <span>Stock</span>
+                <span id="dropdown-switch-account-label">Cambiar de cuenta / local</span>
               </button>
               <div class="my-1 h-px bg-slate-100"></div>
               <button
                 type="button"
                 role="menuitem"
                 onclick="closeProviderProfileMenu(); logoutFromFirebase();"
-                class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-red-50 text-xs font-bold text-red-700 flex items-center gap-2.5 transition-colors"
+                class="w-full min-h-[42px] text-left px-3 py-2.5 rounded-xl hover:bg-red-50 text-xs font-bold text-red-700 flex items-center gap-2.5 transition-colors"
               >
                 <svg class="w-4 h-4 text-red-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
@@ -1565,38 +1603,93 @@
   <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-[90] pointer-events-none w-[92%] max-w-md flex flex-col gap-2"></div>
 
   <!-- ===================================================================== -->
-  <!-- 1. VISTA CLIENTE (CONVERSACIONES + TODOS LOS PROVEEDORES + CHAT)      -->
+  <!-- 1. VISTA CLIENTE (MAESTRO-DETALLE EN ESCRITORIO + CHAT COMPACTO)      -->
   <!-- ===================================================================== -->
-  <main id="view-buyer" class="hidden min-h-[calc(100vh-49px)] flex justify-center">
+  <main id="view-buyer" class="hidden w-full chat-shell-height flex justify-center bg-bone">
+    <div class="w-full max-w-7xl h-full flex bg-white lg:border-x lg:border-slate-200 lg:shadow-sm overflow-hidden">
 
-    <!-- 1A. BANDEJA / DIRECTORIO DE PROVEEDORES -->
-    <div id="buyer-suppliers-directory" class="w-full max-w-3xl px-4 py-6 space-y-5">
-      <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#01C38E]/15 text-[#132D46]">
-              Chats Privados
-            </span>
-            <h1 class="text-xl sm:text-2xl font-extrabold text-espresso mt-1">
-              Tus conversaciones
-            </h1>
-            <p id="directory-client-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Aquí ves solo los proveedores con los que ya has hablado.
-            </p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 self-start sm:self-center">
-            <span id="directory-unread-badge" class="hidden px-2.5 py-1 rounded-full bg-[#01C38E] text-espresso text-xs font-extrabold shadow-sm">
-              0 sin leer
-            </span>
-            <span id="directory-total-badge" class="px-3 py-1 rounded-full bg-bone border border-slate-200 text-xs font-extrabold text-[#132D46]">
-              0 chats
-            </span>
+      <!-- 1A. BANDEJA / DIRECTORIO DE PROVEEDORES (FIJA A LA IZQUIERDA EN lg:) -->
+      <div id="buyer-suppliers-directory" class="w-full lg:w-[370px] xl:w-[400px] lg:shrink-0 lg:border-r lg:border-slate-200 flex flex-col h-full bg-white min-h-0">
+        <div class="p-4 border-b border-slate-200 space-y-3 shrink-0">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 class="text-lg sm:text-xl font-extrabold text-espresso">Conversaciones</h1>
+                <span id="directory-unread-badge" class="hidden px-2 py-0.5 rounded-full bg-[#01C38E] text-espresso text-xs font-extrabold">0</span>
+                <span id="directory-total-badge" class="px-2 py-0.5 rounded-full bg-bone border border-slate-200 text-xs font-bold text-slate-600">0</span>
+              </div>
+              <p id="directory-client-subtitle" class="text-xs text-slate-500 mt-0.5 truncate">
+                Tus chats activos con proveedores
+              </p>
+            </div>
             <button
               type="button"
               onclick="openBuyerNewChatModal()"
-              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#01C38E] hover:bg-[#00ab7c] active:scale-95 text-espresso text-xs font-extrabold shadow-sm transition-all cursor-pointer"
+              class="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl bg-[#01C38E] hover:bg-[#00ab7c] active:scale-95 text-espresso text-xs font-extrabold shadow-sm transition-all shrink-0 cursor-pointer"
             >
               <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>Nuevo</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onclick="openBuyerOrdersModal()"
+            class="w-full min-h-[40px] px-3 py-2 rounded-xl bg-bone hover:bg-slate-200/70 border border-slate-200 text-xs font-bold text-[#132D46] flex items-center justify-between gap-2 transition-colors"
+          >
+            <span class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-[#01966d] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span>Mis Pedidos y Facturas</span>
+            </span>
+            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+
+          <div class="relative">
+            <input
+              id="buyer-supplier-search"
+              type="text"
+              oninput="setBuyerSupplierSearch(this.value)"
+              placeholder="Buscar conversación, área o comuna..."
+              class="w-full min-h-[40px] bg-bone border border-slate-300 rounded-xl pl-9 pr-3.5 py-2 text-xs sm:text-sm text-espresso placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+          </div>
+
+          <div id="buyer-area-filter-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          </div>
+        </div>
+
+        <div id="buyer-suppliers-grouped-list" class="flex-1 min-h-0 overflow-y-auto">
+        </div>
+      </div>
+
+      <!-- 1B. CANAL EXCLUSIVO DE CHAT CON EL PROVEEDOR ELEGIDO -->
+      <div id="buyer-chat-container" class="hidden lg:flex flex-1 min-w-0 h-full bg-chatbg flex-col overflow-hidden relative">
+
+        <!-- ESTADO VACÍO EN ESCRITORIO CUANDO AÚN NO HAY PROVEEDOR SELECCIONADO -->
+        <div id="buyer-chat-empty-desktop" class="hidden lg:flex flex-1 items-center justify-center p-8 text-center">
+          <div class="max-w-sm space-y-3">
+            <div class="w-14 h-14 rounded-2xl bg-white border border-slate-200 shadow-sm text-[#132D46] flex items-center justify-center mx-auto">
+              <svg class="w-7 h-7 text-[#01C38E]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+              </svg>
+            </div>
+            <h2 class="text-lg font-extrabold text-espresso">Selecciona una conversación</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Elige un proveedor de la lista o inicia un nuevo chat para ver precios, repetir pedidos y revisar tus facturas SII.</p>
+            <button
+              type="button"
+              onclick="openBuyerNewChatModal()"
+              class="inline-flex items-center gap-1.5 px-5 min-h-[42px] rounded-xl bg-[#01C38E] hover:bg-[#00ab7c] text-espresso text-xs font-extrabold shadow-sm transition-all"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
               </svg>
               <span>Nuevo chat</span>
@@ -1604,24 +1697,154 @@
           </div>
         </div>
 
-        <div class="relative">
-          <input
-            id="buyer-supplier-search"
-            type="text"
-            oninput="setBuyerSupplierSearch(this.value)"
-            placeholder="Buscar en tus conversaciones por nombre, área, mensaje o comuna..."
-            class="w-full bg-bone border border-slate-300 rounded-xl pl-9 pr-3.5 py-2.5 text-xs sm:text-sm text-espresso placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
-          />
-          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-          </svg>
+        <!-- HEADER COMPACTO: 1 SOLA BARRA -->
+        <header id="buyer-chat-header-bar" class="hidden bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 shrink-0 z-30 shadow-sm flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onclick="showBuyerSuppliersDirectory()"
+              title="Volver a tus chats"
+              aria-label="Volver a tus chats"
+              class="lg:hidden inline-flex items-center justify-center gap-1 min-w-[40px] min-h-[40px] px-2 rounded-xl bg-bone hover:bg-slate-200 border border-slate-300 text-xs font-extrabold text-[#132D46] shrink-0 transition-all active:scale-95"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+              <span id="badge-buyer-back-unread" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-[#01C38E] text-espresso text-xs font-extrabold items-center justify-center">0</span>
+            </button>
+            <div id="buyer-supplier-avatar" class="w-10 h-10 rounded-full bg-[#132D46] text-[#01C38E] flex items-center justify-center font-extrabold text-xs shrink-0 shadow-sm overflow-hidden">
+              PR
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <h1 id="buyer-supplier-name" class="text-sm font-extrabold text-espresso truncate">Proveedor</h1>
+                <span class="w-2 h-2 rounded-full bg-[#01C38E] shrink-0" title="En línea"></span>
+              </div>
+              <p id="buyer-supplier-meta" class="text-xs text-slate-500 truncate">Canal directo privado</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0 relative" id="buyer-chat-actions-wrapper">
+            <button
+              type="button"
+              onclick="toggleBuyerChatActionsMenu(event)"
+              aria-label="Más opciones del chat"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              id="btn-buyer-chat-menu"
+              class="w-10 h-10 rounded-xl bg-bone hover:bg-slate-200 border border-slate-200 text-[#132D46] flex items-center justify-center transition-colors"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 5h.01M12 12h.01M12 19h.01" />
+              </svg>
+            </button>
+            <div
+              id="buyer-chat-actions-menu"
+              role="menu"
+              class="hidden absolute right-0 top-12 w-56 bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden z-[60] p-1.5 space-y-0.5"
+            >
+              <button
+                type="button"
+                role="menuitem"
+                onclick="closeBuyerChatActionsMenu(); copyCurrentBuyerLink();"
+                class="w-full min-h-[40px] text-left px-3 py-2 rounded-xl hover:bg-bone text-xs font-bold text-espresso flex items-center gap-2.5"
+              >
+                <svg class="w-4 h-4 text-[#132D46] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span>Copiar link privado</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onclick="closeBuyerChatActionsMenu(); openSupplierInfoModal();"
+                class="w-full min-h-[40px] text-left px-3 py-2 rounded-xl hover:bg-bone text-xs font-bold text-espresso flex items-center gap-2.5"
+              >
+                <svg class="w-4 h-4 text-[#132D46] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>Ver datos del proveedor</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onclick="closeBuyerChatActionsMenu(); openBuyerNewChatModal();"
+                class="w-full min-h-[40px] text-left px-3 py-2 rounded-xl hover:bg-bone text-xs font-bold text-espresso flex items-center gap-2.5"
+              >
+                <svg class="w-4 h-4 text-[#132D46] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                </svg>
+                <span>Cambiar proveedor</span>
+              </button>
+            </div>
+          </div>
+          <span id="exclusive-link-display" class="hidden">takeorder.cl</span>
+        </header>
+
+        <div id="buyer-chat-thread-wrapper" class="hidden flex-1 min-h-0 relative flex flex-col">
+          <div id="buyer-chat-thread" class="flex-1 min-h-0 px-3 sm:px-5 py-4 space-y-3 overflow-y-auto">
+          </div>
+          <button
+            id="btn-buyer-scroll-bottom"
+            type="button"
+            onclick="scrollChatContainerToBottom('buyer')"
+            class="hidden absolute bottom-3 right-4 z-20 inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-full bg-[#132D46] text-white text-xs font-bold shadow-lg border border-white/20 hover:bg-espresso transition-all"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+            </svg>
+            <span id="buyer-scroll-unread-badge" class="hidden px-1.5 py-0.5 rounded-full bg-[#01C38E] text-espresso text-xs font-extrabold">0</span>
+            <span>Bajar</span>
+          </button>
         </div>
 
-        <div id="buyer-area-filter-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-        </div>
-      </div>
+        <div id="buyer-chat-composer" class="hidden shrink-0 z-30 bg-white border-t border-slate-200 px-3 sm:px-4 py-2.5 shadow-[0_-6px_20px_rgba(26,30,41,0.06)]">
+          <button
+            type="button"
+            onclick="openOrderDrawer()"
+            class="w-full min-h-[44px] py-2.5 px-4 mb-2 rounded-2xl bg-[#01C38E] hover:bg-[#00ab7c] active:scale-[0.99] text-espresso font-extrabold text-sm shadow-sm transition-all flex items-center justify-between"
+          >
+            <span class="flex items-center gap-2">
+              <svg class="w-5 h-5 text-[#132D46]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+              </svg>
+              <span>Hacer / Repetir Pedido</span>
+            </span>
+            <span class="text-xs font-bold bg-espresso text-[#01C38E] px-2.5 py-1 rounded-lg">
+              Catálogo →
+            </span>
+          </button>
 
-      <div id="buyer-suppliers-grouped-list" class="space-y-5">
+          <form onsubmit="sendBuyerChatMessage(event)" class="flex items-end gap-2">
+            <label
+              title="Adjuntar foto o comprobante"
+              aria-label="Adjuntar foto o comprobante"
+              class="w-11 h-11 rounded-xl bg-bone hover:bg-slate-200 border border-slate-300 text-[#132D46] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+              </svg>
+              <input type="file" accept="image/*" class="hidden" onchange="handleChatImageUpload(event, 'buyer')" />
+            </label>
+            <textarea
+              id="buyer-chat-input"
+              rows="1"
+              oninput="autoResizeChatTextarea(this)"
+              onkeydown="handleChatTextareaKeydown(event, 'buyer')"
+              placeholder="Escribe un mensaje privado..."
+              class="chat-textarea flex-1 min-h-[44px] bg-bone border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-espresso placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            ></textarea>
+            <button
+              type="submit"
+              aria-label="Enviar mensaje"
+              class="w-11 h-11 rounded-xl bg-[#132D46] hover:bg-espresso active:scale-95 text-white flex items-center justify-center shrink-0 transition-all shadow-sm"
+            >
+              <svg class="w-5 h-5 translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+              </svg>
+            </button>
+          </form>
+        </div>
       </div>
     </div>
 
@@ -1638,10 +1861,10 @@
         <div class="bg-white px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3 shrink-0">
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-[#01C38E]/15 text-[#132D46]">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-[#01C38E]/15 text-[#132D46]">
                 Directorio Mayorista
               </span>
-              <span id="buyer-new-chat-count-badge" class="px-2 py-0.5 rounded-full bg-bone border border-slate-200 text-[11px] font-bold text-slate-600">
+              <span id="buyer-new-chat-count-badge" class="px-2.5 py-0.5 rounded-full bg-bone border border-slate-200 text-xs font-bold text-slate-600">
                 0 proveedores
               </span>
             </div>
@@ -1656,9 +1879,11 @@
             type="button"
             onclick="closeBuyerNewChatModal()"
             aria-label="Cerrar lista de proveedores"
-            class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold shrink-0 transition-colors"
+            class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold shrink-0 transition-colors"
           >
-            ✕
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
           </button>
         </div>
 
@@ -1669,7 +1894,7 @@
               type="text"
               oninput="setBuyerNewChatSearch(this.value)"
               placeholder="Buscar proveedor por nombre, área o comuna..."
-              class="w-full bg-bone border border-slate-300 rounded-xl pl-9 pr-3.5 py-2.5 text-xs sm:text-sm text-espresso placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+              class="w-full min-h-[42px] bg-bone border border-slate-300 rounded-xl pl-9 pr-3.5 py-2.5 text-xs sm:text-sm text-espresso placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
             />
             <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
@@ -1686,236 +1911,235 @@
       </div>
     </div>
 
-    <!-- 1B. CANAL EXCLUSIVO DE CHAT CON EL PROVEEDOR ELEGIDO -->
-    <div id="buyer-chat-container" class="hidden w-full max-w-lg bg-chatbg chat-shell-height shadow-2xl border-x border-slate-300 flex flex-col overflow-hidden relative">
-
-      <header class="bg-white border-b border-slate-200 px-3.5 py-3 shrink-0 z-30 shadow-sm">
-        <div class="flex items-center justify-between gap-2 bg-bone border border-slate-200/90 rounded-xl px-2.5 py-1.5 mb-2.5">
-          <div class="flex items-center gap-1.5 min-w-0">
-            <svg class="w-3.5 h-3.5 text-[#01C38E] shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+    <!-- MODAL: DATOS DEL PROVEEDOR -->
+    <div
+      id="supplier-info-modal"
+      role="dialog"
+      aria-modal="true"
+      onclick="if (event.target === this) closeSupplierInfoModal()"
+      class="hidden fixed inset-0 z-[70] bg-espresso/70 backdrop-blur-[2px] flex items-center justify-center p-4"
+    >
+      <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-slide-up">
+        <div class="bg-[#132D46] text-white px-5 py-4 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="sup-info-avatar" class="w-11 h-11 rounded-2xl bg-espresso text-[#01C38E] flex items-center justify-center font-extrabold text-sm shrink-0 overflow-hidden">PR</div>
+            <div class="min-w-0">
+              <h3 id="sup-info-name" class="text-base font-extrabold truncate">Proveedor</h3>
+              <p id="sup-info-category" class="text-xs text-slate-300 truncate"></p>
+            </div>
+          </div>
+          <button type="button" onclick="closeSupplierInfoModal()" aria-label="Cerrar datos del proveedor" class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
-            <span id="exclusive-link-display" class="text-[11px] font-mono font-semibold text-slate-700 truncate">
-              takeorder.cl
-            </span>
+          </button>
+        </div>
+        <div id="sup-info-body" class="p-5 space-y-2.5 text-sm text-slate-700"></div>
+      </div>
+    </div>
+
+    <!-- MODAL: MIS PEDIDOS Y FACTURAS (CLIENTE) -->
+    <div
+      id="buyer-orders-modal"
+      role="dialog"
+      aria-modal="true"
+      onclick="if (event.target === this) closeBuyerOrdersModal()"
+      class="hidden fixed inset-0 z-[70] bg-espresso/70 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+    >
+      <div class="bg-bone w-full max-w-3xl rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-300 h-[90vh] sm:h-[85vh] flex flex-col overflow-hidden animate-slide-up">
+        <div class="bg-white px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+          <div>
+            <h2 class="text-lg font-extrabold text-espresso">Mis Pedidos y Facturas</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Historial completo y estado de facturación SII</p>
+          </div>
+          <button type="button" onclick="closeBuyerOrdersModal()" aria-label="Cerrar mis pedidos" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="bg-white px-5 py-3 border-b border-slate-200 flex flex-wrap gap-2 shrink-0">
+          <select id="buyer-orders-filter-supplier" onchange="renderBuyerOrdersModal()" class="min-h-[40px] flex-1 min-w-[150px] bg-bone border border-slate-300 rounded-xl px-3 text-xs font-bold text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]">
+            <option value="">Todos los proveedores</option>
+          </select>
+          <select id="buyer-orders-filter-sii" onchange="renderBuyerOrdersModal()" class="min-h-[40px] flex-1 min-w-[140px] bg-bone border border-slate-300 rounded-xl px-3 text-xs font-bold text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]">
+            <option value="all">Estado SII: Todos</option>
+            <option value="pending">Pendiente</option>
+            <option value="partial">Parcial</option>
+            <option value="invoiced">Facturado</option>
+          </select>
+        </div>
+        <div id="buyer-orders-modal-list" class="flex-1 min-h-0 overflow-y-auto p-4 space-y-3"></div>
+      </div>
+    </div>
+
+    <!-- CAJÓN DESLIZABLE DE CATÁLOGO Y PEDIDO RÁPIDO -->
+    <div id="order-drawer-backdrop" onclick="if (event.target === this) closeOrderDrawer()" class="hidden fixed inset-0 z-[70] bg-espresso/70 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
+      <div class="bg-bone w-full max-w-xl rounded-t-3xl sm:rounded-3xl shadow-2xl h-[92vh] sm:h-[88vh] flex flex-col overflow-hidden animate-slide-up">
+
+        <div class="bg-white px-4 py-3.5 border-b border-slate-200 flex items-center justify-between shrink-0">
+          <div>
+            <h2 class="text-base font-extrabold text-espresso">Nuevo Pedido Mayorista</h2>
+            <p id="drawer-client-subtitle" class="text-xs text-slate-500 mt-0.5"></p>
           </div>
           <button
             type="button"
-            onclick="copyCurrentBuyerLink()"
-            class="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-[#132D46] shrink-0 flex items-center gap-1 transition-all active:scale-95"
+            onclick="closeOrderDrawer()"
+            aria-label="Cerrar catálogo"
+            class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center"
           >
-            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
-            <span>Copiar link</span>
           </button>
         </div>
 
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <button
-              type="button"
-              onclick="showBuyerSuppliersDirectory()"
-              title="Volver a tus chats y proveedores"
-              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-bone hover:bg-slate-200 border border-slate-300 text-[11px] font-extrabold text-[#132D46] shrink-0 transition-all active:scale-95"
-            >
-              <span>← Chats</span>
-              <span id="badge-buyer-back-unread" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-[#01C38E] text-espresso text-[10px] font-extrabold items-center justify-center shadow-sm">0</span>
-            </button>
-            <div id="buyer-supplier-avatar" class="w-9 h-9 rounded-full bg-[#132D46] text-[#01C38E] flex items-center justify-center font-extrabold text-xs shrink-0 shadow-sm overflow-hidden">
-              PR
-            </div>
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <h1 id="buyer-supplier-name" class="text-sm font-extrabold text-espresso truncate">Proveedor</h1>
-                <span class="w-2 h-2 rounded-full bg-[#01C38E] shrink-0" title="En línea"></span>
-              </div>
-              <p id="buyer-supplier-meta" class="text-[11px] text-slate-500 truncate">Canal directo privado</p>
-            </div>
-          </div>
+        <div class="flex-1 overflow-y-auto px-4 pt-3.5 pb-6 space-y-3.5">
 
-          <div class="shrink-0">
-            <select
-              id="buyer-supplier-selector"
-              onchange="selectBuyerSupplier(this.value)"
-              aria-label="Seleccionar proveedor"
-              class="text-xs font-bold bg-bone text-[#132D46] border border-slate-300 rounded-xl px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#01C38E] cursor-pointer max-w-[155px]"
-            >
-            </select>
-          </div>
-        </div>
-      </header>
-
-      <div id="buyer-chat-thread" class="flex-1 min-h-0 px-3.5 py-4 space-y-3 overflow-y-auto">
-      </div>
-
-      <div class="shrink-0 z-30 bg-white border-t border-slate-200 px-3.5 py-3 shadow-[0_-6px_20px_rgba(26,30,41,0.06)]">
-        <button
-          type="button"
-          onclick="openOrderDrawer()"
-          class="w-full py-3 px-4 mb-2.5 rounded-2xl bg-[#01C38E] hover:bg-[#00ab7c] active:scale-[0.99] text-espresso font-extrabold text-sm shadow-md transition-all flex items-center justify-between"
-        >
-          <span class="flex items-center gap-2">
-            <svg class="w-5 h-5 text-[#132D46]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-            </svg>
-            <span>Hacer / Repetir Pedido</span>
-          </span>
-          <span class="text-xs font-bold bg-espresso text-[#01C38E] px-2.5 py-1 rounded-lg">
-            Ver catálogo →
-          </span>
-        </button>
-
-        <form onsubmit="sendBuyerChatMessage(event)" class="flex items-center gap-2">
-          <input
-            id="buyer-chat-input"
-            type="text"
-            autocomplete="off"
-            placeholder="Escribe un mensaje privado a tu proveedor..."
-            class="flex-1 bg-bone border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-espresso placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
-          />
-          <button
-            type="submit"
-            aria-label="Enviar mensaje"
-            class="w-11 h-11 rounded-xl bg-[#132D46] hover:bg-espresso active:scale-95 text-white flex items-center justify-center shrink-0 transition-all shadow-sm"
-          >
-            <svg class="w-5 h-5 translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-            </svg>
-          </button>
-        </form>
-      </div>
-
-      <!-- CAJÓN DESLIZABLE DE CATÁLOGO Y PEDIDO RÁPIDO -->
-      <div id="order-drawer-backdrop" class="hidden fixed inset-0 z-50 bg-espresso/70 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
-        <div class="bg-bone w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl h-[92vh] sm:h-[88vh] flex flex-col overflow-hidden animate-slide-up">
-
-          <div class="bg-white px-4 py-3.5 border-b border-slate-200 flex items-center justify-between shrink-0">
-            <div>
-              <div class="flex items-center gap-2">
-                <h2 class="text-base font-extrabold text-espresso">Nuevo Pedido Mayorista</h2>
-              </div>
-              <p id="drawer-client-subtitle" class="text-xs text-slate-500 mt-0.5"></p>
-            </div>
-            <button
-              type="button"
-              onclick="closeOrderDrawer()"
-              class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold"
-            >
-              ✕
-            </button>
-          </div>
-
-          <div class="flex-1 overflow-y-auto px-4 pt-3.5 pb-6 space-y-3.5">
-
-            <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5">
-                  <div class="w-8 h-8 rounded-xl bg-[#01C38E]/15 text-[#132D46] flex items-center justify-center font-extrabold text-sm shrink-0">
-                    ↻
-                  </div>
-                  <div>
-                    <h3 class="text-xs sm:text-sm font-extrabold text-espresso">Repetir último pedido en 1 toque</h3>
-                    <p id="drawer-last-order-meta" class="text-[11px] text-slate-500">Pedido anterior con este proveedor</p>
-                  </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-[#01C38E]/15 text-[#132D46] flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
                 </div>
-                <button
-                  type="button"
-                  onclick="loadLastOrderIntoCart()"
-                  class="px-3 py-2 rounded-xl bg-[#132D46] hover:bg-espresso active:scale-95 text-white text-xs font-bold transition-all shrink-0"
-                >
-                  Cargar todo
-                </button>
+                <div class="min-w-0">
+                  <h3 class="text-xs sm:text-sm font-extrabold text-espresso">Repetir último pedido</h3>
+                  <p id="drawer-last-order-meta" class="text-xs text-slate-500">Pedido anterior con este proveedor</p>
+                </div>
               </div>
-              <div id="drawer-last-order-pills" class="flex flex-wrap gap-1.5 mt-2.5 pt-2 border-t border-slate-100 text-[11px]">
-              </div>
+              <button
+                type="button"
+                onclick="loadLastOrderIntoCart()"
+                class="px-3.5 min-h-[40px] rounded-xl bg-[#132D46] hover:bg-espresso active:scale-95 text-white text-xs font-bold transition-all shrink-0"
+              >
+                Cargar todo
+              </button>
             </div>
-
-            <div id="drawer-category-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <div id="drawer-last-order-pills" class="flex flex-wrap gap-1.5 mt-2.5 pt-2 border-t border-slate-100 text-xs">
             </div>
-
-            <div id="drawer-catalog-list" class="space-y-2.5">
-            </div>
-
-            <div class="bg-white rounded-2xl border border-slate-200 p-3.5">
-              <label for="drawer-order-note" class="block text-xs font-bold text-slate-700 mb-1.5">
-                Nota de entrega o facturación (opcional)
-              </label>
-              <input
-                id="drawer-order-note"
-                type="text"
-                placeholder="Ej: Entregar antes de las 11:00 por puerta lateral"
-                class="w-full bg-bone border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
-              />
-            </div>
+            <div id="drawer-repeat-warnings" class="hidden mt-2.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 space-y-1"></div>
           </div>
 
-          <div class="bg-white border-t border-slate-200 px-4 py-3.5 shadow-[0_-8px_20px_rgba(26,30,41,0.06)] shrink-0">
-            <div class="grid grid-cols-3 gap-2 text-xs mb-3 bg-bone rounded-xl p-2.5 border border-slate-200/80">
-              <div>
-                <span class="text-slate-500 block text-[11px]">Subtotal Neto</span>
-                <span id="drawer-net" class="font-bold text-espresso text-sm">$0</span>
-              </div>
-              <div>
-                <span class="text-slate-500 block text-[11px]">IVA (19%)</span>
-                <span id="drawer-iva" class="font-bold text-espresso text-sm">$0</span>
-              </div>
-              <div class="text-right">
-                <span class="text-slate-500 block text-[11px]">Total Bruto</span>
-                <span id="drawer-gross" class="font-extrabold text-[#132D46] text-base">$0</span>
-              </div>
-            </div>
+          <div class="relative">
+            <input
+              id="drawer-catalog-search"
+              type="text"
+              oninput="setDrawerSearchQuery(this.value)"
+              placeholder="Buscar producto por nombre o descripción..."
+              class="w-full min-h-[42px] bg-white border border-slate-300 rounded-xl pl-9 pr-3.5 py-2 text-xs sm:text-sm text-espresso placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+          </div>
 
+          <div id="drawer-category-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          </div>
+
+          <div id="drawer-catalog-list" class="space-y-2.5">
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5">
+            <label for="drawer-order-note" class="block text-xs font-bold text-slate-700 mb-1.5">
+              Nota de entrega o facturación (opcional)
+            </label>
+            <input
+              id="drawer-order-note"
+              type="text"
+              placeholder="Ej: Entregar antes de las 11:00 por puerta lateral"
+              class="w-full min-h-[42px] bg-bone border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+            />
+          </div>
+        </div>
+
+        <div class="bg-white border-t border-slate-200 px-4 py-3 shadow-[0_-8px_20px_rgba(26,30,41,0.06)] shrink-0 space-y-2.5">
+          <div id="drawer-cart-summary-panel" class="hidden max-h-36 overflow-y-auto bg-bone border border-slate-200 rounded-xl p-2.5 space-y-1.5 text-xs"></div>
+
+          <div class="flex items-center justify-between gap-2">
             <button
-              id="btn-submit-order"
               type="button"
-              onclick="submitOrderToChatAndSupplier()"
-              disabled
-              class="w-full py-3.5 rounded-2xl font-extrabold text-sm transition-all flex items-center justify-center gap-2 bg-slate-200 text-slate-400 cursor-not-allowed"
+              id="btn-drawer-toggle-summary"
+              onclick="toggleDrawerCartSummary()"
+              class="text-xs font-bold text-[#132D46] hover:text-[#01966d] underline underline-offset-2 min-h-[32px]"
             >
-              <span>Enviar Pedido al Proveedor</span>
-              <span id="drawer-total-units" class="px-2 py-0.5 text-xs rounded-full bg-white/30">0</span>
+              Ver resumen
+            </button>
+            <button
+              type="button"
+              id="btn-drawer-clear-cart"
+              onclick="clearDrawerCart()"
+              class="hidden text-xs font-bold text-red-700 hover:underline min-h-[32px]"
+            >
+              Vaciar carrito
             </button>
           </div>
+
+          <div class="grid grid-cols-3 gap-2 text-xs bg-bone rounded-xl p-2.5 border border-slate-200/80">
+            <div>
+              <span class="text-slate-500 block text-xs">Neto</span>
+              <span id="drawer-net" class="font-bold text-espresso text-sm">$0</span>
+            </div>
+            <div>
+              <span class="text-slate-500 block text-xs">IVA (19%)</span>
+              <span id="drawer-iva" class="font-bold text-espresso text-sm">$0</span>
+            </div>
+            <div class="text-right">
+              <span class="text-slate-500 block text-xs">Total Bruto</span>
+              <span id="drawer-gross" class="font-extrabold text-[#132D46] text-base">$0</span>
+            </div>
+          </div>
+
+          <button
+            id="btn-submit-order"
+            type="button"
+            onclick="submitOrderToChatAndSupplier()"
+            disabled
+            class="w-full min-h-[48px] py-3 rounded-2xl font-extrabold text-sm transition-all flex items-center justify-center gap-2 bg-slate-200 text-slate-400 cursor-not-allowed"
+          >
+            <span id="btn-submit-order-label">Enviar Pedido al Proveedor</span>
+            <span id="drawer-total-units" class="px-2 py-0.5 text-xs rounded-full bg-white/30">0</span>
+          </button>
         </div>
       </div>
     </div>
   </main>
 
   <!-- ===================================================================== -->
-  <!-- 2. VISTA PROVEEDOR (PEDIDOS + CHECK FACTURA + PLANILLA EXCEL + CHAT)  -->
+  <!-- 2. VISTA PROVEEDOR (PEDIDOS + STOCK + PLANILLA EXCEL + CHAT)          -->
   <!-- ===================================================================== -->
-  <section id="view-supplier" class="hidden min-h-[calc(100vh-49px)] bg-bone pb-16">
-    <div class="max-w-6xl mx-auto px-4 pt-5">
+  <section id="view-supplier" class="hidden min-h-[calc(100vh-57px)] bg-bone pb-16">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 pt-4">
 
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm mb-5">
+      <div id="supplier-tabs-bar" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm mb-4">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
+          <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="px-2.5 py-0.5 rounded-md bg-[#01C38E]/15 text-[#132D46] text-xs font-bold">Panel Operativo Proveedor</span>
-              <span class="text-xs text-slate-500">Enlace público base: <code id="supplier-base-slug" class="font-mono text-[#132D46] font-semibold">takeorder.cl</code></span>
+              <span class="px-2.5 py-0.5 rounded-md bg-[#01C38E]/15 text-[#132D46] text-xs font-bold">Panel Operativo</span>
+              <span class="text-xs text-slate-500">Enlace: <code id="supplier-base-slug" class="font-mono text-[#132D46] font-semibold">takeorder.cl</code></span>
             </div>
-            <h1 id="supplier-header-name" class="text-xl sm:text-2xl font-extrabold text-espresso mt-1">Proveedor</h1>
+            <h1 id="supplier-header-name" class="text-xl sm:text-2xl font-extrabold text-espresso mt-1 truncate">Proveedor</h1>
             <p id="supplier-header-subtitle" class="text-xs sm:text-sm text-slate-500">
-              Control de producción diaria, chequeo de facturas emitidas en el SII y planilla automática lista para Excel.
+              Control de producción, stock, facturas SII y planilla lista para Excel.
             </p>
           </div>
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <div class="bg-bone border border-slate-200/90 rounded-xl px-3 py-2">
-              <span class="text-[11px] text-slate-500 block">Pedidos Hoy</span>
+              <span class="text-xs text-slate-500 block">Pedidos</span>
               <span id="kpi-orders" class="text-lg font-extrabold text-espresso">0</span>
             </div>
             <div class="bg-bone border border-slate-200/90 rounded-xl px-3 py-2">
-              <span class="text-[11px] text-slate-500 block">Volumen / Peso</span>
+              <span class="text-xs text-slate-500 block">Volumen / Peso</span>
               <span id="kpi-kg" class="text-lg font-extrabold text-[#132D46]">0 kg</span>
             </div>
             <div class="bg-bone border border-slate-200/90 rounded-xl px-3 py-2">
-              <span class="text-[11px] text-slate-500 block">Facturas SII</span>
+              <span class="text-xs text-slate-500 block">Facturas SII</span>
               <span id="kpi-invoiced" class="text-lg font-extrabold text-[#01966d]">0/0</span>
             </div>
             <div class="bg-bone border border-slate-200/90 rounded-xl px-3 py-2">
-              <span class="text-[11px] text-slate-500 block">Total Bruto</span>
+              <span class="text-xs text-slate-500 block">Total Bruto</span>
               <span id="kpi-gross" class="text-lg font-extrabold text-espresso">$0</span>
             </div>
           </div>
@@ -1926,41 +2150,116 @@
             id="sup-tab-btn-orders"
             type="button"
             onclick="switchSupplierTab('orders')"
-            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap bg-[#132D46] text-white shadow-sm flex items-center gap-2"
+            class="min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap bg-[#132D46] text-white shadow-sm flex items-center gap-2"
           >
-            <span>📦 Pedidos y Facturación</span>
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+            <span>Pedidos y Facturación</span>
+          </button>
+          <button
+            id="sup-tab-btn-stock"
+            type="button"
+            onclick="switchSupplierTab('stock')"
+            class="min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100 flex items-center gap-2"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+            <span>Stock y Catálogo</span>
           </button>
           <button
             id="sup-tab-btn-spreadsheet"
             type="button"
             onclick="switchSupplierTab('spreadsheet')"
-            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100 flex items-center gap-2"
+            class="min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100 flex items-center gap-2"
           >
-            <span>📊 Planilla Automática (Excel)</span>
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span>Planilla Excel</span>
           </button>
           <button
             id="sup-tab-btn-chat"
             type="button"
             onclick="switchSupplierTab('chat')"
-            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100 flex items-center gap-2"
+            class="min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100 flex items-center gap-2"
           >
-            <span>💬 Chat con Clientes</span>
-            <span id="badge-supplier-chat" class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-[#01C38E] text-espresso text-[11px] font-extrabold items-center justify-center shadow-sm">0</span>
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+            <span>Chat con Clientes</span>
+            <span id="badge-supplier-chat" class="hidden min-w-[22px] h-5 px-1.5 rounded-full bg-[#01C38E] text-espresso text-xs font-extrabold items-center justify-center shadow-sm">0</span>
           </button>
         </div>
+      </div>
+
+      <!-- FILTROS COMPARTIDOS PARA PEDIDOS Y PLANILLA EXCEL -->
+      <div id="supplier-orders-filters-bar" class="no-print bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm mb-4 flex flex-wrap items-center gap-2.5">
+        <div class="flex items-center gap-1.5 text-xs font-extrabold text-[#132D46] mr-1">
+          <svg class="w-4 h-4 text-[#01966d]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+          </svg>
+          <span>Filtrar:</span>
+        </div>
+        <select id="sup-filter-date" onchange="setSupplierFilter('date', this.value)" class="min-h-[40px] bg-bone border border-slate-300 rounded-xl px-3 text-xs font-bold text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]">
+          <option value="all">Fecha: Todos</option>
+          <option value="today">Hoy</option>
+          <option value="yesterday">Ayer</option>
+          <option value="7d">Últimos 7 días</option>
+        </select>
+        <select id="sup-filter-client" onchange="setSupplierFilter('client', this.value)" class="min-h-[40px] bg-bone border border-slate-300 rounded-xl px-3 text-xs font-bold text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E] max-w-[200px]">
+          <option value="">Cliente: Todos</option>
+        </select>
+        <select id="sup-filter-sii" onchange="setSupplierFilter('sii', this.value)" class="min-h-[40px] bg-bone border border-slate-300 rounded-xl px-3 text-xs font-bold text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]">
+          <option value="all">Estado SII: Todos</option>
+          <option value="pending">Pendiente</option>
+          <option value="partial">Parcial</option>
+          <option value="invoiced">Facturado</option>
+        </select>
+        <button type="button" onclick="resetSupplierFilters()" class="min-h-[40px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition-colors">
+          Limpiar
+        </button>
       </div>
 
       <!-- PESTAÑA 1: PEDIDOS Y FACTURACIÓN -->
       <div id="sup-panel-orders" class="space-y-5">
         <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
             <div>
-              <h2 class="text-base font-extrabold text-espresso">🔥 Consolidado de Producción del Día</h2>
-              <p class="text-xs text-slate-500">Suma automática de kilos y unidades a preparar según los pedidos activos.</p>
+              <h2 class="text-base font-extrabold text-espresso flex items-center gap-2">
+                <svg class="w-5 h-5 text-[#01966d] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                </svg>
+                <span>Consolidado de Producción</span>
+              </h2>
+              <p class="text-xs text-slate-500">Suma automática de kilos y unidades según los pedidos filtrados.</p>
             </div>
-            <span id="supplier-dispatch-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-[#01C38E]/15 text-[#132D46] border border-[#01C38E]/30 self-start sm:self-auto">
-              Despacho: Mañana AM
-            </span>
+            <div class="flex flex-wrap items-center gap-2 no-print">
+              <span id="supplier-dispatch-badge" class="text-xs font-bold px-3 py-1.5 rounded-full bg-[#01C38E]/15 text-[#132D46] border border-[#01C38E]/30">
+                Corte pedidos: 18:00 hrs
+              </span>
+              <button
+                type="button"
+                onclick="copyConsolidatedProductionText()"
+                class="min-h-[40px] px-3 py-2 rounded-xl bg-bone hover:bg-slate-200 border border-slate-300 text-xs font-bold text-[#132D46] inline-flex items-center gap-1.5 transition-colors"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span>Copiar lista</span>
+              </button>
+              <button
+                type="button"
+                onclick="window.print()"
+                class="min-h-[40px] px-3 py-2 rounded-xl bg-[#132D46] hover:bg-espresso text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                </svg>
+                <span>Imprimir / PDF</span>
+              </button>
+            </div>
           </div>
 
           <div id="consolidated-production-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -1968,8 +2267,8 @@
         </div>
 
         <div class="space-y-3">
-          <div class="flex items-center justify-between px-1">
-            <h2 class="text-base font-extrabold text-espresso">Detalle de Pedidos y Control de Facturas SII</h2>
+          <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+            <h2 class="text-base font-extrabold text-espresso">Detalle de Pedidos y Facturas SII</h2>
             <span class="text-xs text-slate-500">Marca cada casilla al emitir el ítem en el SII</span>
           </div>
 
@@ -1978,37 +2277,190 @@
         </div>
       </div>
 
-      <!-- PESTAÑA 2: PLANILLA AUTOMÁTICA (EXCEL) -->
+      <!-- PESTAÑA 2: STOCK Y CATÁLOGO (AHORA PESTAÑA PRINCIPAL) -->
+      <div id="sup-panel-stock" class="hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+          <div id="stock-form-card" class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm h-fit scroll-mt-20">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3.5">
+              <div>
+                <h3 id="stock-form-title" class="text-sm font-extrabold text-espresso">Agregar Producto al Stock</h3>
+                <p class="text-xs text-slate-500">Se actualiza al instante para tus clientes</p>
+              </div>
+              <button
+                id="btn-cancel-edit-product"
+                type="button"
+                onclick="resetProductForm()"
+                class="hidden min-h-[36px] px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700"
+              >
+                Cancelar
+              </button>
+            </div>
+
+            <form id="provider-product-form" onsubmit="saveProviderProduct(event)" class="space-y-3">
+              <input type="hidden" id="prod-form-id" value="" />
+
+              <div class="bg-bone border border-slate-200 rounded-xl p-3">
+                <label class="block text-xs font-extrabold text-espresso mb-2">Foto del producto</label>
+                <div class="flex items-center gap-3">
+                  <div id="prod-photo-preview" class="w-16 h-16 rounded-xl bg-white border border-slate-300 flex items-center justify-center overflow-hidden shrink-0 text-slate-400 shadow-sm">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                    </svg>
+                  </div>
+                  <div class="flex-1 min-w-0 space-y-1.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <label class="inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-lg bg-[#132D46] hover:bg-espresso text-white text-xs font-bold cursor-pointer transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        <span>Subir foto</span>
+                        <input type="file" id="prod-form-file" accept="image/*" onchange="handleProductImageUpload(event)" class="hidden" />
+                      </label>
+                      <button
+                        type="button"
+                        onclick="removeProductPhoto()"
+                        class="px-3 min-h-[38px] rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold transition-all"
+                      >
+                        Quitar foto
+                      </button>
+                    </div>
+                    <input
+                      id="prod-form-image-url"
+                      type="text"
+                      oninput="handleProductImageUrlInput(this.value)"
+                      placeholder="O pega URL de foto (https://...)"
+                      class="w-full min-h-[38px] bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Nombre del producto *</label>
+                  <input id="prod-form-name" type="text" required placeholder="Ej: Pan Masa Madre" class="w-full min-h-[40px] bg-bone border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Formato / Unidad *</label>
+                  <input id="prod-form-unit" type="text" required placeholder="Ej: Bolsa 1 kg" class="w-full min-h-[40px] bg-bone border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Categoría *</label>
+                  <input id="prod-form-category" type="text" list="product-categories-datalist" required value="General" placeholder="Ej: Panadería / Lácteos" class="w-full min-h-[40px] bg-bone border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]" />
+                  <datalist id="product-categories-datalist">
+                    <option value="Café en Grano/Molido"></option>
+                    <option value="Barra y Leches"></option>
+                    <option value="Accesorios"></option>
+                    <option value="Panadería y Pastelería"></option>
+                    <option value="Abarrotes e Insumos"></option>
+                  </datalist>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Peso por unidad (kg)</label>
+                  <input id="prod-form-kg" type="number" step="0.1" min="0" value="1" class="w-full min-h-[40px] bg-bone border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Descripción *</label>
+                <textarea id="prod-form-desc" rows="2" required placeholder="Ej: Notas florales, tueste medio" class="w-full bg-bone border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"></textarea>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Variantes (separadas por coma)</label>
+                <input id="prod-form-variants" type="text" value="Estándar" placeholder="Ej: Grano Entero, Molido Espresso" class="w-full min-h-[40px] bg-bone border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]" />
+              </div>
+
+              <div class="bg-[#01C38E]/10 border border-[#01C38E]/30 rounded-xl p-3">
+                <label class="block text-xs font-extrabold text-[#132D46] mb-1">Precio Neto (CLP) *</label>
+                <input id="prod-form-price-base" type="number" min="1" required oninput="updateFormIvaPreview()" placeholder="19900" class="w-full min-h-[40px] bg-white border border-[#01C38E]/50 rounded-lg px-3 py-2 text-sm font-bold text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]" />
+                <span id="preview-base-gross" class="block text-xs text-[#132D46] font-semibold mt-1">Con IVA: $0</span>
+              </div>
+
+              <label class="flex items-center justify-between min-h-[44px] bg-bone border border-slate-200 rounded-xl px-3 py-2 cursor-pointer select-none">
+                <span class="text-xs font-bold text-espresso">Disponible en stock para pedidos</span>
+                <input id="prod-form-instock" type="checkbox" checked class="invoice-checkbox" />
+              </label>
+
+              <button id="btn-submit-product-form" type="submit" class="w-full min-h-[46px] py-3 rounded-xl bg-[#01C38E] hover:bg-[#00ab7c] active:scale-[0.99] text-espresso text-sm font-extrabold shadow-sm transition-all">
+                Guardar y Publicar en Stock
+              </button>
+            </form>
+          </div>
+
+          <div class="lg:col-span-7 space-y-3">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-extrabold text-espresso">Catálogo y Stock Actual</h3>
+                  <p class="text-xs text-slate-500">Activa/pausa stock, edita precios o elimina productos</p>
+                </div>
+                <span id="provider-stock-count-badge" class="px-2.5 py-1 rounded-full bg-bone border border-slate-200 text-xs font-extrabold text-[#132D46]">
+                  0 productos
+                </span>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <div class="relative flex-1">
+                  <input
+                    id="provider-stock-search"
+                    type="text"
+                    oninput="setSupplierStockSearch(this.value)"
+                    placeholder="Buscar producto por nombre o categoría..."
+                    class="w-full min-h-[40px] bg-bone border border-slate-300 rounded-xl pl-9 pr-3 text-xs sm:text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+                  />
+                  <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                  </svg>
+                </div>
+                <div class="flex items-center gap-1.5" id="provider-stock-filter-pills">
+                  <button type="button" data-stock-filter="all" onclick="setSupplierStockFilter('all')" class="min-h-[40px] px-3 rounded-xl text-xs font-bold bg-[#132D46] text-white border border-[#132D46]">Todos</button>
+                  <button type="button" data-stock-filter="in" onclick="setSupplierStockFilter('in')" class="min-h-[40px] px-3 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-300 hover:bg-slate-100">En stock</button>
+                  <button type="button" data-stock-filter="out" onclick="setSupplierStockFilter('out')" class="min-h-[40px] px-3 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-300 hover:bg-slate-100">Pausados</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="provider-stock-list" class="space-y-2.5">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PESTAÑA 3: PLANILLA AUTOMÁTICA (EXCEL) -->
       <div id="sup-panel-spreadsheet" class="hidden space-y-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h2 class="text-base font-extrabold text-espresso">Planilla Automática de Pedidos y Facturación</h2>
             <p class="text-xs text-slate-500 mt-0.5">
-              Se actualiza sola con cada pedido o check de factura. Lista para descargar en Excel o recibir automáticamente al cierre del día.
+              Exporta exactamente lo filtrado. Haz clic en los encabezados marcados para ordenar.
             </p>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex flex-wrap items-center gap-2.5 no-print">
             <button
               type="button"
               onclick="openAutoDispatchPreview()"
-              class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#132D46] text-xs font-bold transition-all flex items-center gap-2 border border-slate-300"
+              class="min-h-[42px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#132D46] text-xs font-bold transition-all flex items-center gap-2 border border-slate-300"
             >
               <svg class="w-4 h-4 text-[#132D46]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
               </svg>
-              <span>Simular Envío Automático al Proveedor</span>
+              <span>Resumen de cierre</span>
             </button>
 
             <button
               type="button"
               onclick="downloadExcelCSV()"
-              class="px-4 py-2.5 rounded-xl bg-[#01C38E] hover:bg-[#00ab7c] active:scale-[0.99] text-espresso text-xs font-extrabold shadow-sm transition-all flex items-center gap-2"
+              class="min-h-[42px] px-4 py-2 rounded-xl bg-[#01C38E] hover:bg-[#00ab7c] active:scale-[0.99] text-espresso text-xs font-extrabold shadow-sm transition-all flex items-center gap-2"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
-              <span>Descargar Planilla (.CSV para Excel)</span>
+              <span>Descargar CSV (Excel)</span>
             </button>
           </div>
         </div>
@@ -2017,16 +2469,16 @@
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs">
               <thead>
-                <tr class="bg-slate-100 border-b border-slate-200 text-slate-700 font-extrabold uppercase tracking-wider text-[11px]">
-                  <th class="py-3 px-3 whitespace-nowrap">Fecha</th>
-                  <th class="py-3 px-3 whitespace-nowrap">Cliente</th>
+                <tr class="bg-slate-100 border-b border-slate-200 text-slate-700 font-extrabold uppercase tracking-wider text-xs">
+                  <th class="py-3 px-3 whitespace-nowrap"><button type="button" onclick="toggleSpreadsheetSort('date')" class="inline-flex items-center gap-1 hover:text-[#132D46]"><span>Fecha</span><span id="sort-icon-date"></span></button></th>
+                  <th class="py-3 px-3 whitespace-nowrap"><button type="button" onclick="toggleSpreadsheetSort('client')" class="inline-flex items-center gap-1 hover:text-[#132D46]"><span>Cliente</span><span id="sort-icon-client"></span></button></th>
                   <th class="py-3 px-3 whitespace-nowrap">Producto</th>
                   <th class="py-3 px-3 whitespace-nowrap">Variante</th>
                   <th class="py-3 px-3 text-right whitespace-nowrap">Cant.</th>
                   <th class="py-3 px-3 text-right whitespace-nowrap">P. Unit. Neto</th>
                   <th class="py-3 px-3 text-right whitespace-nowrap">Subtotal Neto</th>
                   <th class="py-3 px-3 text-right whitespace-nowrap">IVA (19%)</th>
-                  <th class="py-3 px-3 text-right whitespace-nowrap">Total Bruto</th>
+                  <th class="py-3 px-3 text-right whitespace-nowrap"><button type="button" onclick="toggleSpreadsheetSort('gross')" class="inline-flex items-center gap-1 hover:text-[#132D46]"><span>Total Bruto</span><span id="sort-icon-gross"></span></button></th>
                   <th class="py-3 px-3 text-center whitespace-nowrap">Estado Factura</th>
                 </tr>
               </thead>
@@ -2039,48 +2491,89 @@
         </div>
       </div>
 
-      <!-- PESTAÑA 3: CHAT CON CLIENTES -->
+      <!-- PESTAÑA 4: CHAT CON CLIENTES (ALTURA FLEXIBLE) -->
       <div id="sup-panel-chat" class="hidden">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-3 min-h-[540px]">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col md:flex-row supplier-chat-height">
 
-          <div class="border-b md:border-b-0 md:border-r border-slate-200 bg-bone/60 flex flex-col">
-            <div class="p-3.5 border-b border-slate-200 bg-white space-y-2.5">
-              <div>
-                <h2 class="text-sm font-extrabold text-espresso">Conversaciones Privadas</h2>
-                <p class="text-[11px] text-slate-500">Ordenadas por mensaje más reciente</p>
+          <div class="w-full md:w-[330px] lg:w-[360px] shrink-0 border-b md:border-b-0 md:border-r border-slate-200 bg-bone/60 flex flex-col min-h-0 max-h-[240px] md:max-h-none">
+            <div class="p-3.5 border-b border-slate-200 bg-white space-y-2.5 shrink-0">
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <h2 class="text-sm font-extrabold text-espresso">Conversaciones</h2>
+                  <p class="text-xs text-slate-500">Más recientes arriba</p>
+                </div>
+                <button
+                  type="button"
+                  onclick="openSupplierNewChatModal()"
+                  class="min-h-[38px] px-3 rounded-xl bg-[#01C38E] hover:bg-[#00ab7c] text-espresso text-xs font-extrabold inline-flex items-center gap-1 shrink-0"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                  </svg>
+                  <span>Nuevo chat</span>
+                </button>
               </div>
               <input
                 id="supplier-chat-search"
                 type="text"
                 oninput="setSupplierChatSearch(this.value)"
                 placeholder="Buscar cliente..."
-                class="w-full bg-bone border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+                class="w-full min-h-[40px] bg-bone border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
               />
             </div>
-            <div id="supplier-chat-client-list" class="divide-y divide-slate-200/70 overflow-y-auto max-h-[450px]">
+            <div id="supplier-chat-client-list" class="flex-1 min-h-0 divide-y divide-slate-200/70 overflow-y-auto">
             </div>
           </div>
 
-          <div class="md:col-span-2 flex flex-col bg-chatbg">
-            <div id="supplier-chat-header" class="bg-white px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+          <div class="flex-1 min-w-0 min-h-0 flex flex-col bg-chatbg relative">
+            <div id="supplier-chat-header" class="bg-white px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
             </div>
 
-            <div id="supplier-chat-messages" class="flex-1 p-4 space-y-3 overflow-y-auto max-h-[420px]">
+            <div class="flex-1 min-h-0 relative flex flex-col">
+              <div id="supplier-chat-messages" class="flex-1 min-h-0 p-4 space-y-3 overflow-y-auto">
+              </div>
+              <button
+                id="btn-supplier-scroll-bottom"
+                type="button"
+                onclick="scrollChatContainerToBottom('supplier')"
+                class="hidden absolute bottom-3 right-4 z-20 inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-full bg-[#132D46] text-white text-xs font-bold shadow-lg border border-white/20 hover:bg-espresso transition-all"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                </svg>
+                <span id="supplier-scroll-unread-badge" class="hidden px-1.5 py-0.5 rounded-full bg-[#01C38E] text-espresso text-xs font-extrabold">0</span>
+                <span>Bajar</span>
+              </button>
             </div>
 
-            <form id="supplier-chat-form" onsubmit="sendSupplierChatMessage(event)" class="hidden bg-white p-3 border-t border-slate-200 flex items-center gap-2">
-              <input
+            <form id="supplier-chat-form" onsubmit="sendSupplierChatMessage(event)" class="hidden bg-white p-3 border-t border-slate-200 flex items-end gap-2 shrink-0">
+              <label
+                title="Adjuntar foto o comprobante"
+                aria-label="Adjuntar foto o comprobante"
+                class="w-11 h-11 rounded-xl bg-bone hover:bg-slate-200 border border-slate-300 text-[#132D46] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+              >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                </svg>
+                <input type="file" accept="image/*" class="hidden" onchange="handleChatImageUpload(event, 'supplier')" />
+              </label>
+              <textarea
                 id="supplier-chat-input"
-                type="text"
-                autocomplete="off"
+                rows="1"
+                oninput="autoResizeChatTextarea(this)"
+                onkeydown="handleChatTextareaKeydown(event, 'supplier')"
                 placeholder="Responder al cliente en privado..."
-                class="flex-1 bg-bone border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
-              />
+                class="chat-textarea flex-1 min-h-[44px] bg-bone border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+              ></textarea>
               <button
                 type="submit"
-                class="px-4 py-2.5 rounded-xl bg-[#132D46] hover:bg-espresso active:scale-95 text-white text-xs font-extrabold transition-all shrink-0"
+                aria-label="Enviar respuesta"
+                class="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#132D46] hover:bg-espresso active:scale-95 text-white text-xs font-extrabold transition-all shrink-0 flex items-center gap-1.5"
               >
-                Enviar Respuesta
+                <svg class="w-4 h-4 translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                </svg>
+                <span class="hidden sm:inline">Enviar</span>
               </button>
             </form>
           </div>
@@ -2088,6 +2581,39 @@
         </div>
       </div>
 
+    </div>
+
+    <!-- MODAL: NUEVO CHAT PROVEEDOR -> CLIENTE -->
+    <div
+      id="supplier-new-chat-modal"
+      role="dialog"
+      aria-modal="true"
+      onclick="if (event.target === this) closeSupplierNewChatModal()"
+      class="hidden fixed inset-0 z-[70] bg-espresso/70 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+    >
+      <div class="bg-bone w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-300 h-[78vh] flex flex-col overflow-hidden animate-slide-up">
+        <div class="bg-white px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+          <div>
+            <h2 class="text-base font-extrabold text-espresso">Nuevo chat con cliente</h2>
+            <p class="text-xs text-slate-500">Elige un cliente registrado o con pedido reciente</p>
+          </div>
+          <button type="button" onclick="closeSupplierNewChatModal()" aria-label="Cerrar selector de cliente" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="bg-white px-5 py-3 border-b border-slate-200 shrink-0">
+          <input
+            id="supplier-new-chat-search"
+            type="text"
+            oninput="renderSupplierNewChatList()"
+            placeholder="Buscar por nombre, rubro o comuna..."
+            class="w-full min-h-[42px] bg-bone border border-slate-300 rounded-xl px-3.5 text-xs sm:text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
+          />
+        </div>
+        <div id="supplier-new-chat-list" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-1.5"></div>
+      </div>
     </div>
   </section>
 
@@ -2267,209 +2793,6 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL: SESIÓN DEL PROVEEDOR · GESTIÓN DE STOCK, FOTOS Y PRECIOS       -->
-  <!-- ===================================================================== -->
-  <div id="provider-session-modal" class="hidden fixed inset-0 z-50 bg-espresso/75 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5">
-    <div class="bg-bone w-full max-w-5xl rounded-3xl shadow-2xl border border-slate-300 h-[92vh] sm:h-[88vh] flex flex-col overflow-hidden animate-slide-up">
-
-      <div class="bg-[#132D46] text-white px-5 py-4 flex items-center justify-between gap-3 shrink-0">
-        <div class="flex items-center gap-3 min-w-0">
-          <div id="modal-provider-avatar" class="w-10 h-10 rounded-2xl bg-espresso text-[#01C38E] flex items-center justify-center font-extrabold text-sm shrink-0 shadow overflow-hidden">
-            PR
-          </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded bg-[#01C38E]/20 text-[#01C38E] border border-[#01C38E]/40 text-[10px] font-bold uppercase tracking-wider">
-                Sesión Activa
-              </span>
-              <span id="modal-provider-email" class="text-xs text-slate-300 truncate"></span>
-            </div>
-            <h2 id="modal-provider-title" class="text-base sm:text-lg font-extrabold truncate">Gestión de Stock y Catálogo</h2>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onclick="closeProviderSessionModal()"
-          class="w-9 h-9 rounded-full bg-espresso/60 hover:bg-espresso text-white flex items-center justify-center font-bold shrink-0"
-        >
-          ✕
-        </button>
-      </div>
-
-      <div class="flex-1 overflow-y-auto p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
-
-        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm h-fit">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3.5">
-            <div>
-              <h3 id="stock-form-title" class="text-sm font-extrabold text-espresso">➕ Agregar Producto al Stock</h3>
-              <p class="text-[11px] text-slate-500">Se actualiza al instante en el catálogo de tus clientes</p>
-            </div>
-            <button
-              id="btn-cancel-edit-product"
-              type="button"
-              onclick="resetProductForm()"
-              class="hidden px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700"
-            >
-              Cancelar edición
-            </button>
-          </div>
-
-          <form id="provider-product-form" onsubmit="saveProviderProduct(event)" class="space-y-3">
-            <input type="hidden" id="prod-form-id" value="" />
-
-            <div class="bg-bone border border-slate-200 rounded-xl p-3">
-              <label class="block text-xs font-extrabold text-espresso mb-2">Foto del producto</label>
-              <div class="flex items-center gap-3">
-                <div id="prod-photo-preview" class="w-16 h-16 rounded-xl bg-white border border-slate-300 flex items-center justify-center overflow-hidden shrink-0 text-2xl shadow-sm">
-                  📦
-                </div>
-                <div class="flex-1 min-w-0 space-y-1.5">
-                  <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#132D46] hover:bg-espresso text-white text-[11px] font-bold cursor-pointer transition-all">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
-                    <span>Subir imagen</span>
-                    <input type="file" id="prod-form-file" accept="image/*" onchange="handleProductImageUpload(event)" class="hidden" />
-                  </label>
-                  <input
-                    id="prod-form-image-url"
-                    type="text"
-                    oninput="handleProductImageUrlInput(this.value)"
-                    placeholder="O pega URL de foto (https://...)"
-                    class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px] text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label class="block text-[11px] font-bold text-slate-700 mb-1">Nombre del producto *</label>
-                <input
-                  id="prod-form-name"
-                  type="text"
-                  required
-                  placeholder="Ej: Etiopía Sidamo / Pan Masa Madre"
-                  class="w-full bg-bone border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
-                />
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-700 mb-1">Formato / Unidad *</label>
-                <input
-                  id="prod-form-unit"
-                  type="text"
-                  required
-                  placeholder="Ej: Bolsa 1 kg / Caja 10 un."
-                  class="w-full bg-bone border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
-                />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label class="block text-[11px] font-bold text-slate-700 mb-1">Categoría *</label>
-                <input
-                  id="prod-form-category"
-                  type="text"
-                  list="product-categories-datalist"
-                  required
-                  value="General"
-                  placeholder="Ej: Panadería / Lácteos"
-                  class="w-full bg-bone border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
-                />
-                <datalist id="product-categories-datalist">
-                  <option value="Café en Grano/Molido"></option>
-                  <option value="Barra y Leches"></option>
-                  <option value="Accesorios"></option>
-                  <option value="Panadería y Pastelería"></option>
-                  <option value="Abarrotes e Insumos"></option>
-                </datalist>
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-700 mb-1">Peso por unidad (kg, opcional)</label>
-                <input
-                  id="prod-form-kg"
-                  type="number"
-                  step="0.1"
-                  min="0"
-                  value="1"
-                  class="w-full bg-bone border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 mb-1">Descripción (características o detalles) *</label>
-              <textarea
-                id="prod-form-desc"
-                rows="2"
-                required
-                placeholder="Ej: Notas florales, jazmín y durazno maduro · Tueste medio"
-                class="w-full bg-bone border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
-              ></textarea>
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 mb-1">Variantes (separadas por coma)</label>
-              <input
-                id="prod-form-variants"
-                type="text"
-                value="Estándar"
-                placeholder="Ej: Grano Entero, Molido Espresso"
-                class="w-full bg-bone border border-slate-300 rounded-xl px-3 py-2 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
-              />
-            </div>
-
-            <div class="bg-[#01C38E]/10 border border-[#01C38E]/30 rounded-xl p-2.5">
-              <label class="block text-[11px] font-extrabold text-[#132D46] mb-1">Precio Neto (CLP) *</label>
-              <input
-                id="prod-form-price-base"
-                type="number"
-                min="1"
-                required
-                oninput="updateFormIvaPreview()"
-                placeholder="19900"
-                class="w-full bg-white border border-[#01C38E]/50 rounded-lg px-2.5 py-1.5 text-xs font-bold text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]"
-              />
-              <span id="preview-base-gross" class="block text-[10px] text-[#132D46] mt-1">Con IVA: $0</span>
-            </div>
-
-            <label class="flex items-center justify-between bg-bone border border-slate-200 rounded-xl px-3 py-2 cursor-pointer select-none">
-              <span class="text-xs font-bold text-espresso">Disponible en stock para pedidos</span>
-              <input id="prod-form-instock" type="checkbox" checked class="invoice-checkbox" />
-            </label>
-
-            <button
-              id="btn-submit-product-form"
-              type="submit"
-              class="w-full py-3 rounded-xl bg-[#01C38E] hover:bg-[#00ab7c] active:scale-[0.99] text-espresso text-xs font-extrabold shadow-sm transition-all"
-            >
-              Guardar y Publicar en Stock
-            </button>
-          </form>
-        </div>
-
-        <div class="lg:col-span-7 space-y-3">
-          <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex items-center justify-between">
-            <div>
-              <h3 class="text-sm font-extrabold text-espresso">Catálogo y Stock Actual</h3>
-              <p class="text-[11px] text-slate-500">Activa/pausa stock, edita precios o elimina productos</p>
-            </div>
-            <span id="provider-stock-count-badge" class="px-2.5 py-1 rounded-full bg-bone border border-slate-200 text-xs font-extrabold text-[#132D46]">
-              0 productos
-            </span>
-          </div>
-
-          <div id="provider-stock-list" class="space-y-2.5">
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
   <!-- BANNER DE COOKIES OPT-IN (GOOGLE CONSENT MODE V2)                     -->
   <!-- ===================================================================== -->
   <div
@@ -2477,71 +2800,59 @@
     role="region"
     aria-label="Preferencias de cookies y privacidad"
     aria-live="polite"
-    class="hidden fixed bottom-3 left-3 right-3 z-[95] flex justify-center pointer-events-none"
+    class="hidden fixed bottom-2.5 left-2.5 right-2.5 z-[95] flex justify-center pointer-events-none"
   >
-    <div class="pointer-events-auto w-full max-w-3xl bg-white/95 backdrop-blur-md border border-slate-300 rounded-3xl shadow-2xl p-4 sm:p-5 space-y-3 animate-slide-up">
-      <div class="flex items-start justify-between gap-3">
-        <div class="flex items-start gap-3 min-w-0">
-          <div class="w-9 h-9 rounded-xl bg-[#132D46] text-[#01C38E] flex items-center justify-center shrink-0 shadow-sm mt-0.5" aria-hidden="true">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 109 9 4 4 0 01-4-4 4 4 0 01-4-4 9 9 0 00-1-1zm-2 8h.01M10 15h.01M14.5 14.5h.01" />
-            </svg>
+    <div class="pointer-events-auto w-full max-w-2xl bg-white/95 backdrop-blur-md border border-slate-300 rounded-2xl shadow-2xl p-3 sm:p-4 space-y-2 animate-slide-up">
+      <div class="flex items-start justify-between gap-2.5">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-xs sm:text-sm font-extrabold text-espresso">Cookies y privacidad</h2>
+            <span id="cookie-status-pill" class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
+              Analítica desactivada
+            </span>
           </div>
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-sm font-extrabold text-espresso">Preferencias de cookies</h2>
-              <span id="cookie-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200">
-                Analítica desactivada por defecto
-              </span>
-            </div>
-            <p class="text-xs text-slate-600 leading-relaxed mt-1">
-              Usamos almacenamiento técnico necesario para tu sesión y para recordar esta elección. Opcionalmente, puedes autorizar <strong>Firebase Analytics (GA4)</strong> (cookies <code class="font-mono text-[11px] bg-bone px-1 rounded">_ga</code>) para medir visitas y uso general del sitio. <code class="font-mono text-[11px] bg-bone px-1 rounded">analytics_storage</code> permanece <strong>denegado</strong> hasta que presiones «Aceptar».
-            </p>
-          </div>
+          <p class="text-xs text-slate-600 leading-snug mt-1">
+            Usamos cookies necesarias para tu sesión. ¿Nos permites activar analítica anónima para mejorar TakeOrder?
+          </p>
         </div>
         <button
           id="btn-cookie-close"
           type="button"
           aria-label="Cerrar preferencias de cookies"
-          class="hidden w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-xs shrink-0 transition-colors"
+          class="hidden w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 transition-colors"
         >
-          ✕
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
         </button>
       </div>
 
-      <details class="bg-bone border border-slate-200 rounded-2xl px-3.5 py-2 text-[11px] text-slate-600">
-        <summary class="font-bold text-[#132D46] cursor-pointer select-none">
-          Ver detalle técnico (Consent Mode v2)
-        </summary>
-        <div class="mt-2 pt-2 border-t border-slate-200/80 space-y-1.5 leading-relaxed">
-          <p>
-            <strong class="text-espresso">Técnicas / necesarias (siempre activas):</strong> sesión de Firebase Auth (<code class="font-mono">firebaseLocalStorageDb</code>), estado temporal de acceso (<code class="font-mono">takeorder_firebase_auth_state_v1</code>) y tu elección de cookies (<code class="font-mono">takeorder_cookie_consent_v1</code>).
-          </p>
-          <p>
-            <strong class="text-espresso">Analítica (opcional):</strong> cookies <code class="font-mono">_ga</code> y <code class="font-mono">_ga_LDCRR2EPTT</code> (<code class="font-mono">analytics_storage</code>). No se activan ni se escriben si rechazas o aún no eliges.
-          </p>
-          <p>
-            <strong class="text-espresso">Publicidad:</strong> <code class="font-mono">ad_storage</code>, <code class="font-mono">ad_user_data</code> y <code class="font-mono">ad_personalization</code> permanecen siempre denegados.
-          </p>
-        </div>
-      </details>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <details class="text-xs text-slate-600">
+          <summary class="font-bold text-[#132D46] cursor-pointer select-none">Ver detalle técnico</summary>
+          <div class="mt-2 bg-bone border border-slate-200 rounded-xl p-2.5 space-y-1 text-xs leading-relaxed">
+            <p><strong class="text-espresso">Necesarias:</strong> sesión Firebase (<code class="font-mono">firebaseLocalStorageDb</code>), estado de acceso (<code class="font-mono">takeorder_firebase_auth_state_v1</code>) y tu elección (<code class="font-mono">takeorder_cookie_consent_v1</code>).</p>
+            <p><strong class="text-espresso">Analítica (opcional):</strong> <code class="font-mono">_ga</code> / <code class="font-mono">_ga_LDCRR2EPTT</code> (<code class="font-mono">analytics_storage</code>). Desactivada hasta que aceptes.</p>
+            <p><strong class="text-espresso">Publicidad:</strong> <code class="font-mono">ad_storage</code>, <code class="font-mono">ad_user_data</code> y <code class="font-mono">ad_personalization</code> siempre denegados.</p>
+          </div>
+        </details>
 
-      <!-- Botones con idéntico peso visual (sin patrones oscuros) -->
-      <div class="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5">
-        <button
-          id="btn-cookie-reject"
-          type="button"
-          class="sm:min-w-[132px] px-5 py-2.5 rounded-xl border-2 border-[#132D46] bg-white hover:bg-slate-100 active:scale-[0.99] text-[#132D46] text-xs font-extrabold transition-all"
-        >
-          Rechazar
-        </button>
-        <button
-          id="btn-cookie-accept"
-          type="button"
-          class="sm:min-w-[132px] px-5 py-2.5 rounded-xl border-2 border-[#132D46] bg-white hover:bg-[#01C38E]/15 active:scale-[0.99] text-[#132D46] text-xs font-extrabold transition-all"
-        >
-          Aceptar
-        </button>
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
+          <button
+            id="btn-cookie-reject"
+            type="button"
+            class="min-h-[40px] sm:min-w-[116px] px-4 py-2 rounded-xl border-2 border-[#132D46] bg-white hover:bg-slate-100 text-[#132D46] text-xs font-extrabold transition-all"
+          >
+            Rechazar
+          </button>
+          <button
+            id="btn-cookie-accept"
+            type="button"
+            class="min-h-[40px] sm:min-w-[116px] px-4 py-2 rounded-xl border-2 border-[#132D46] bg-white hover:bg-[#01C38E]/15 text-[#132D46] text-xs font-extrabold transition-all"
+          >
+            Aceptar
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -2619,6 +2930,98 @@
       const str = String(value ?? '');
       const neutralized = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
       return `"${neutralized.replace(/"/g, '""')}"`;
+    }
+
+    function csvNumericCell(value) {
+      const n = Number(value);
+      return Number.isFinite(n) ? String(n) : '0';
+    }
+
+    // Formateo y validación de RUT chileno (módulo 11)
+    function formatRutCL(raw) {
+      const cleaned = String(raw || '').toUpperCase().replace(/[^0-9K]/g, '').slice(0, 9);
+      if (cleaned.length <= 1) return cleaned;
+      const body = cleaned.slice(0, -1).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      const dv = cleaned.slice(-1);
+      return `${body}-${dv}`;
+    }
+
+    function validateRutCL(raw) {
+      const val = String(raw || '').trim();
+      if (!val) return true; // Opcional en formularios
+      const cleaned = val.toUpperCase().replace(/[^0-9K]/g, '');
+      if (cleaned.length < 7 || cleaned.length > 9) return false;
+      const body = cleaned.slice(0, -1);
+      const dv = cleaned.slice(-1);
+      if (!/^\d+$/.test(body)) return false;
+      let sum = 0;
+      let mul = 2;
+      for (let i = body.length - 1; i >= 0; i--) {
+        sum += Number(body[i]) * mul;
+        mul = mul === 7 ? 2 : mul + 1;
+      }
+      const rem = 11 - (sum % 11);
+      const expected = rem === 11 ? '0' : rem === 10 ? 'K' : String(rem);
+      return dv === expected;
+    }
+
+    function handleRutFieldInput(inputEl) {
+      if (!inputEl) return;
+      inputEl.value = formatRutCL(inputEl.value);
+    }
+
+    function isAfterCutOff(orderTime, cutOffHour) {
+      if (!/^\d{2}:\d{2}$/.test(String(orderTime || '')) || !/^\d{2}:\d{2}$/.test(String(cutOffHour || ''))) {
+        return false;
+      }
+      const [oh, om] = orderTime.split(':').map(Number);
+      const [ch, cm] = cutOffHour.split(':').map(Number);
+      return (oh * 60 + om) > (ch * 60 + cm);
+    }
+
+    function renderSkeletonListHtml(count = 3, variant = 'inbox') {
+      if (variant === 'production') {
+        return Array.from({ length: count }).map(() => `
+          <div class="bg-bone border border-slate-200 rounded-xl p-3 animate-pulse flex items-center justify-between gap-2">
+            <div class="space-y-1.5 flex-1">
+              <div class="h-3.5 bg-slate-200 rounded w-3/4"></div>
+              <div class="h-3 bg-slate-200 rounded w-1/2"></div>
+            </div>
+            <div class="h-6 w-14 bg-slate-200 rounded-lg"></div>
+          </div>
+        `).join('');
+      }
+      if (variant === 'orders') {
+        return Array.from({ length: count }).map(() => `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 animate-pulse space-y-3">
+            <div class="flex justify-between gap-3">
+              <div class="h-4 bg-slate-200 rounded w-48"></div>
+              <div class="h-6 bg-slate-200 rounded-full w-28"></div>
+            </div>
+            <div class="h-3 bg-slate-100 rounded w-full"></div>
+            <div class="h-3 bg-slate-100 rounded w-2/3"></div>
+          </div>
+        `).join('');
+      }
+      return Array.from({ length: count }).map(() => `
+        <div class="px-4 py-3.5 flex items-center gap-3 animate-pulse border-b border-slate-100">
+          <div class="w-11 h-11 rounded-full bg-slate-200 shrink-0"></div>
+          <div class="flex-1 space-y-2">
+            <div class="h-3.5 bg-slate-200 rounded w-2/3"></div>
+            <div class="h-3 bg-slate-100 rounded w-4/5"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function switchAccountFromMenu() {
+      if (state.role === 'supplier') {
+        openAccountPicker('supplier');
+      } else if (state.role === 'buyer') {
+        openAccountPicker('buyer');
+      } else {
+        returnToRoleGate();
+      }
     }
 
     function generateClientMsgId() {
@@ -3997,10 +4400,12 @@
     function setDbBadge(text, ok = true) {
       const badge = document.getElementById('db-sync-badge');
       if (!badge) return;
-      badge.textContent = text;
+      const dotColor = ok ? 'bg-[#01C38E]' : 'bg-amber-400';
+      const label = ok ? 'En línea' : 'Reconectando...';
+      badge.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor} ${ok ? '' : 'animate-pulse'}"></span><span>${label}</span>`;
       badge.className = ok
-        ? 'hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-[#01C38E]/20 text-[#01C38E] border border-[#01C38E]/40 shrink-0'
-        : 'hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-red-500/20 text-red-200 border border-red-400/40 shrink-0';
+        ? 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#01C38E]/15 text-[#01C38E] border border-[#01C38E]/30 shrink-0'
+        : 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/40 shrink-0';
     }
 
     // =====================================================================
@@ -4358,7 +4763,8 @@
           updateTopBadges();
           updateDocumentUnreadTitle();
           renderSupplierView();
-          if (!document.getElementById('provider-session-modal').classList.contains('hidden')) {
+          const stockPanelEl = document.getElementById('sup-panel-stock');
+          if (stockPanelEl && !stockPanelEl.classList.contains('hidden')) {
             renderProviderStockList();
           }
         }
@@ -5211,16 +5617,6 @@
 
         updateTopProviderAvatar();
         renderSupplierView();
-        if (!document.getElementById('provider-session-modal').classList.contains('hidden')) {
-          document.getElementById('modal-provider-title').textContent = `Stock y Catálogo · ${updated.name}`;
-          const modalAvatar = document.getElementById('modal-provider-avatar');
-          modalAvatar.innerHTML = renderAvatarHtml(
-            updated.logoUrl,
-            getInitials(updated.name),
-            'w-full h-full object-cover',
-            'w-full h-full flex items-center justify-center font-extrabold text-sm'
-          );
-        }
         closeEditSupplierProfileModal();
         showToast('✓ Perfil de empresa actualizado');
       } catch (err) {
@@ -5395,23 +5791,26 @@
       supplierView.classList.add('hidden');
       adminView.classList.add('hidden');
 
+      const switchLabel = document.getElementById('dropdown-switch-account-label');
       if (role === 'buyer') {
         buyerView.classList.remove('hidden');
-        if (roleLabel) roleLabel.textContent = 'Modo Cliente';
+        if (roleLabel) roleLabel.textContent = 'Cliente';
+        if (switchLabel) switchLabel.textContent = 'Cambiar de local';
         if (topLogoutBtn) topLogoutBtn.classList.add('hidden');
         if (providerMenuWrapper) providerMenuWrapper.classList.remove('hidden');
         updateTopProviderAvatar();
         renderBuyerView();
       } else if (role === 'supplier') {
         supplierView.classList.remove('hidden');
-        if (roleLabel) roleLabel.textContent = 'Modo Proveedor';
+        if (roleLabel) roleLabel.textContent = 'Proveedor';
+        if (switchLabel) switchLabel.textContent = 'Cambiar de empresa';
         if (topLogoutBtn) topLogoutBtn.classList.add('hidden');
         if (providerMenuWrapper) providerMenuWrapper.classList.remove('hidden');
         updateTopProviderAvatar();
         renderSupplierView();
       } else if (role === 'admin') {
         adminView.classList.remove('hidden');
-        if (roleLabel) roleLabel.textContent = 'Administrador';
+        if (roleLabel) roleLabel.textContent = 'Admin';
         if (topLogoutBtn) topLogoutBtn.classList.toggle('hidden', !currentFirebaseUser);
         if (providerMenuWrapper) providerMenuWrapper.classList.add('hidden');
         renderAdminView();
@@ -5777,12 +6176,14 @@
       );
 
       const selector = document.getElementById('buyer-supplier-selector');
-      selector.innerHTML = ALL_SUPPLIERS.map(s => {
-        const summary = getEffectiveBuyerInboxItem(s.id);
-        const unread = summary ? (Number(summary.unreadCount) || 0) : 0;
-        const label = unread > 0 ? `${s.name} (${unread})` : s.name;
-        return `<option value="${escapeAttr(s.id)}" ${s.id === sup.id ? 'selected' : ''}>${escapeHtml(label)}</option>`;
-      }).join('');
+      if (selector) {
+        selector.innerHTML = ALL_SUPPLIERS.map(s => {
+          const summary = getEffectiveBuyerInboxItem(s.id);
+          const unread = summary ? (Number(summary.unreadCount) || 0) : 0;
+          const label = unread > 0 ? `${s.name} (${unread})` : s.name;
+          return `<option value="${escapeAttr(s.id)}" ${s.id === sup.id ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+        }).join('');
+      }
     }
 
     function selectBuyerSupplier(supplierId) {
@@ -7312,6 +7713,1463 @@
 
         syncVisibility();
       })();
+    });
+
+    // =====================================================================
+    // MEJORAS UI/UX Y AGILIDAD OPERATIVA (v2)
+    // =====================================================================
+    state.drawerSearchQuery = '';
+    state.drawerSummaryOpen = false;
+    state.supplierFilters = { date: 'all', client: '', sii: 'all' };
+    state.supplierStockSearch = '';
+    state.supplierStockFilter = 'all';
+    state.spreadsheetSort = { col: 'date', dir: 'desc' };
+
+    let buyerOrdersCache = [];
+    let buyerOrdersLoading = false;
+    let inFlightStockToggles = new Set();
+    let chatScrollUnread = { buyer: 0, supplier: 0 };
+    let isPopStateHandling = false;
+
+    // --- Soporte botón "Atrás" del navegador / móvil ---
+    function pushUiHistory(tag) {
+      if (isPopStateHandling) return;
+      try {
+        window.history.pushState({ takeorderUi: tag }, '');
+      } catch (_) {}
+    }
+
+    window.addEventListener('popstate', () => {
+      isPopStateHandling = true;
+      try {
+        const orderDrawer = document.getElementById('order-drawer-backdrop');
+        if (orderDrawer && !orderDrawer.classList.contains('hidden')) {
+          orderDrawer.classList.add('hidden');
+          return;
+        }
+        const buyerOrdersModal = document.getElementById('buyer-orders-modal');
+        if (buyerOrdersModal && !buyerOrdersModal.classList.contains('hidden')) {
+          buyerOrdersModal.classList.add('hidden');
+          return;
+        }
+        const supInfoModal = document.getElementById('supplier-info-modal');
+        if (supInfoModal && !supInfoModal.classList.contains('hidden')) {
+          supInfoModal.classList.add('hidden');
+          return;
+        }
+        const newChatModal = document.getElementById('buyer-new-chat-modal');
+        if (newChatModal && !newChatModal.classList.contains('hidden')) {
+          newChatModal.classList.add('hidden');
+          return;
+        }
+        const supNewChatModal = document.getElementById('supplier-new-chat-modal');
+        if (supNewChatModal && !supNewChatModal.classList.contains('hidden')) {
+          supNewChatModal.classList.add('hidden');
+          return;
+        }
+        const editSupModal = document.getElementById('edit-supplier-profile-modal');
+        if (editSupModal && !editSupModal.classList.contains('hidden')) {
+          editSupModal.classList.add('hidden');
+          return;
+        }
+        const editCliModal = document.getElementById('edit-client-profile-modal');
+        if (editCliModal && !editCliModal.classList.contains('hidden')) {
+          editCliModal.classList.add('hidden');
+          return;
+        }
+        if (state.role === 'buyer' && state.buyerViewMode === 'chat') {
+          showBuyerSuppliersDirectory(true);
+        }
+      } finally {
+        isPopStateHandling = false;
+      }
+    });
+
+    // --- Unificación de lógica de logos y validación RUT en formularios ---
+    const ENTITY_FORM_CONFIG = {
+      'create-supplier': {
+        previewId: 'new-sup-logo-preview',
+        urlId: 'new-sup-logo-url',
+        nameId: 'new-sup-name',
+        rutId: 'new-sup-rut',
+        fallback: 'PR',
+        getData: () => newSupplierLogoData,
+        setData: (v) => { newSupplierLogoData = v; }
+      },
+      'create-client': {
+        previewId: 'new-cli-logo-preview',
+        urlId: 'new-cli-logo-url',
+        nameId: 'new-cli-name',
+        rutId: 'new-cli-rut',
+        fallback: 'CL',
+        getData: () => newClientLogoData,
+        setData: (v) => { newClientLogoData = v; }
+      },
+      'edit-supplier': {
+        previewId: 'edit-sup-logo-preview',
+        urlId: 'edit-sup-logo-url',
+        nameId: 'edit-sup-name',
+        rutId: 'edit-sup-rut',
+        fallback: 'PR',
+        getData: () => editSupplierLogoData,
+        setData: (v) => { editSupplierLogoData = v; }
+      },
+      'edit-client': {
+        previewId: 'edit-cli-logo-preview',
+        urlId: 'edit-cli-logo-url',
+        nameId: 'edit-cli-name',
+        rutId: 'edit-cli-rut',
+        fallback: 'CL',
+        getData: () => editClientLogoData,
+        setData: (v) => { editClientLogoData = v; }
+      }
+    };
+
+    function validateRutFieldOrAlert(formKey) {
+      const cfg = ENTITY_FORM_CONFIG[formKey];
+      if (!cfg) return true;
+      const rutEl = document.getElementById(cfg.rutId);
+      if (!rutEl) return true;
+      const raw = rutEl.value.trim();
+      if (!raw) return true;
+      rutEl.value = formatRutCL(raw);
+      if (!validateRutCL(rutEl.value)) {
+        showToast('RUT inválido. Verifica el dígito verificador.');
+        rutEl.focus();
+        return false;
+      }
+      return true;
+    }
+
+    const _origSubmitNewSupplier = submitNewSupplier;
+    submitNewSupplier = async function (e) {
+      e.preventDefault();
+      if (!validateRutFieldOrAlert('create-supplier')) return;
+      return _origSubmitNewSupplier(e);
+    };
+    const _origSubmitNewClient = submitNewClient;
+    submitNewClient = async function (e) {
+      e.preventDefault();
+      if (!validateRutFieldOrAlert('create-client')) return;
+      return _origSubmitNewClient(e);
+    };
+    const _origSubmitEditSupplierProfile = submitEditSupplierProfile;
+    submitEditSupplierProfile = async function (e) {
+      e.preventDefault();
+      if (!validateRutFieldOrAlert('edit-supplier')) return;
+      return _origSubmitEditSupplierProfile(e);
+    };
+    const _origSubmitEditClientProfile = submitEditClientProfile;
+    submitEditClientProfile = async function (e) {
+      e.preventDefault();
+      if (!validateRutFieldOrAlert('edit-client')) return;
+      return _origSubmitEditClientProfile(e);
+    };
+
+    // --- Menú compacto del chat cliente y modal de datos del proveedor ---
+    function toggleBuyerChatActionsMenu(event) {
+      if (event) event.stopPropagation();
+      const menu = document.getElementById('buyer-chat-actions-menu');
+      const btn = document.getElementById('btn-buyer-chat-menu');
+      if (!menu) return;
+      const willOpen = menu.classList.contains('hidden');
+      menu.classList.toggle('hidden', !willOpen);
+      if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    }
+
+    function closeBuyerChatActionsMenu() {
+      const menu = document.getElementById('buyer-chat-actions-menu');
+      const btn = document.getElementById('btn-buyer-chat-menu');
+      if (menu) menu.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
+    function openSupplierInfoModal() {
+      const sup = getActiveSupplier();
+      if (!sup) return;
+      document.getElementById('sup-info-name').textContent = sup.name || 'Proveedor';
+      document.getElementById('sup-info-category').textContent = sup.category || 'Proveedor Mayorista';
+      document.getElementById('sup-info-avatar').innerHTML = renderAvatarHtml(
+        sup.logoUrl,
+        getInitials(sup.name),
+        'w-full h-full object-cover',
+        'w-full h-full flex items-center justify-center font-extrabold text-sm'
+      );
+      const rows = [
+        ['RUT', sup.rut || 'No informado'],
+        ['Dirección', [sup.address, sup.commune].filter(Boolean).join(', ') || 'No informada'],
+        ['Hora de corte', `${sup.cutOffHour || '18:00'} hrs`],
+        ['Teléfono / WhatsApp', sup.whatsappPhone || 'No informado'],
+        ['Enlace directo', `takeorder.cl/${sup.slug || sup.id}`]
+      ];
+      document.getElementById('sup-info-body').innerHTML = rows.map(([k, v]) => `
+        <div class="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100 last:border-0">
+          <span class="text-xs font-bold text-slate-500 shrink-0">${escapeHtml(k)}</span>
+          <span class="text-xs font-extrabold text-espresso text-right break-all">${escapeHtml(v)}</span>
+        </div>
+      `).join('');
+      document.getElementById('supplier-info-modal').classList.remove('hidden');
+      pushUiHistory('supplier-info');
+    }
+
+    function closeSupplierInfoModal() {
+      const modal = document.getElementById('supplier-info-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    // --- Layout maestro-detalle cliente en escritorio ---
+    function syncBuyerMasterDetailLayout() {
+      const dirEl = document.getElementById('buyer-suppliers-directory');
+      const chatContainer = document.getElementById('buyer-chat-container');
+      const emptyDesktop = document.getElementById('buyer-chat-empty-desktop');
+      const headerBar = document.getElementById('buyer-chat-header-bar');
+      const threadWrapper = document.getElementById('buyer-chat-thread-wrapper');
+      const composer = document.getElementById('buyer-chat-composer');
+      if (!dirEl || !chatContainer) return;
+
+      const hasChat = state.buyerViewMode === 'chat' && Boolean(state.activeSupplierId);
+      if (hasChat) {
+        dirEl.classList.add('hidden', 'lg:flex');
+        chatContainer.classList.remove('hidden');
+        chatContainer.classList.add('flex');
+        if (emptyDesktop) emptyDesktop.classList.add('hidden');
+        if (emptyDesktop) emptyDesktop.classList.remove('lg:flex');
+        if (headerBar) headerBar.classList.remove('hidden');
+        if (threadWrapper) threadWrapper.classList.remove('hidden');
+        if (composer) composer.classList.remove('hidden');
+      } else {
+        dirEl.classList.remove('hidden');
+        dirEl.classList.add('flex');
+        chatContainer.classList.add('hidden');
+        chatContainer.classList.remove('flex');
+        chatContainer.classList.add('lg:flex');
+        if (emptyDesktop) {
+          emptyDesktop.classList.remove('hidden');
+          emptyDesktop.classList.add('lg:flex');
+        }
+        if (headerBar) headerBar.classList.add('hidden');
+        if (threadWrapper) threadWrapper.classList.add('hidden');
+        if (composer) composer.classList.add('hidden');
+      }
+    }
+
+    const _origRenderBuyerView = renderBuyerView;
+    renderBuyerView = function () {
+      syncBuyerMasterDetailLayout();
+      if (state.role === 'buyer') {
+        updateBuyerBackBadge();
+        renderBuyerSuppliersDirectory();
+        if (state.buyerViewMode === 'chat' && state.activeSupplierId) {
+          const sup = getActiveSupplier();
+          const avatarEl = document.getElementById('buyer-supplier-avatar');
+          const nameEl = document.getElementById('buyer-supplier-name');
+          const metaEl = document.getElementById('buyer-supplier-meta');
+          const linkEl = document.getElementById('exclusive-link-display');
+          if (sup && linkEl) linkEl.textContent = `takeorder.cl/${sup.slug || sup.id}`;
+          if (sup && avatarEl) {
+            avatarEl.innerHTML = renderAvatarHtml(sup.logoUrl, getInitials(sup.name), 'w-full h-full object-cover', 'w-full h-full flex items-center justify-center');
+          }
+          if (sup && nameEl) nameEl.textContent = sup.name;
+          if (sup && metaEl) metaEl.textContent = `${sup.category || 'Proveedor'} · Corte ${sup.cutOffHour || '18:00'} hrs`;
+          renderBuyerChatThread();
+        }
+      }
+      if (window.takeOrderConsentUI) window.takeOrderConsentUI.syncVisibility();
+    };
+
+    showBuyerSuppliersDirectory = function (fromPopState = false) {
+      state.buyerViewMode = 'directory';
+      pendingUnreadDivider = { key: '', count: 0, firstMessageId: '' };
+      syncBuyerMasterDetailLayout();
+      renderBuyerSuppliersDirectory();
+      updateBuyerBackBadge();
+      if (!fromPopState) syncFromCloudflareD1(true, false);
+    };
+
+    const _origOpenBuyerChatWithSupplier = openBuyerChatWithSupplier;
+    openBuyerChatWithSupplier = async function (supplierId) {
+      if (!supplierId) return;
+      closeBuyerNewChatModal();
+      closeBuyerChatActionsMenu();
+      const isChanging = state.activeSupplierId !== supplierId;
+      state.activeSupplierId = supplierId;
+      state.buyerViewMode = 'chat';
+      state.cart = {};
+      if (isChanging) {
+        PRODUCTS = [];
+        orders = [];
+        chatThreads = {};
+        state.selectedVariants = {};
+        state.drawerCategory = 'Todos';
+        state.drawerSearchQuery = '';
+        buyerChatLoading = true;
+      }
+      pendingUnreadDivider = { key: '', count: 0, firstMessageId: '' };
+      shouldScrollChatToBottom = true;
+      chatScrollUnread.buyer = 0;
+      updateScrollBottomButton('buyer');
+      pushUiHistory('buyer-chat');
+      renderBuyerView();
+      await syncFromCloudflareD1(true, false);
+    };
+
+    // --- Mis Pedidos y Facturas (Cliente) ---
+    async function openBuyerOrdersModal() {
+      const cli = getActiveClient();
+      if (!cli) return;
+      const modal = document.getElementById('buyer-orders-modal');
+      modal.classList.remove('hidden');
+      pushUiHistory('buyer-orders');
+      buyerOrdersLoading = true;
+      renderBuyerOrdersModal();
+      try {
+        const data = await apiGet(`/api/client/orders?clientId=${encodeURIComponent(cli.id)}`);
+        buyerOrdersCache = Array.isArray(data.orders) ? data.orders : [];
+      } catch (err) {
+        buyerOrdersCache = [];
+        showToast(`Error al cargar pedidos: ${err.message}`);
+      } finally {
+        buyerOrdersLoading = false;
+        renderBuyerOrdersModal();
+      }
+    }
+
+    function closeBuyerOrdersModal() {
+      const modal = document.getElementById('buyer-orders-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function getOrderSiiStatus(order) {
+      const items = Array.isArray(order.items) ? order.items : [];
+      if (items.length === 0) return 'pending';
+      const inv = items.filter(it => it.invoiced).length;
+      if (inv === items.length) return 'invoiced';
+      if (inv > 0) return 'partial';
+      return 'pending';
+    }
+
+    function renderBuyerOrdersModal() {
+      const listEl = document.getElementById('buyer-orders-modal-list');
+      const supSel = document.getElementById('buyer-orders-filter-supplier');
+      const siiSel = document.getElementById('buyer-orders-filter-sii');
+      if (!listEl || !supSel || !siiSel) return;
+
+      const prevSup = supSel.value;
+      const uniqueSups = new Map();
+      buyerOrdersCache.forEach(o => {
+        if (o.supplierId) uniqueSups.set(o.supplierId, o.supplierName || o.supplierId);
+      });
+      supSel.innerHTML = `<option value="">Todos los proveedores</option>` +
+        Array.from(uniqueSups.entries()).map(([id, name]) =>
+          `<option value="${escapeAttr(id)}" ${id === prevSup ? 'selected' : ''}>${escapeHtml(name)}</option>`
+        ).join('');
+
+      if (buyerOrdersLoading) {
+        listEl.innerHTML = renderSkeletonListHtml(3, 'orders');
+        return;
+      }
+
+      const supFilter = supSel.value;
+      const siiFilter = siiSel.value;
+      const filtered = buyerOrdersCache.filter(o => {
+        if (supFilter && o.supplierId !== supFilter) return false;
+        if (siiFilter !== 'all' && getOrderSiiStatus(o) !== siiFilter) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">No hay pedidos que coincidan con el filtro.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(order => {
+        const totals = calcOrderTotals(order.items);
+        const sii = getOrderSiiStatus(order);
+        const badgeCls = sii === 'invoiced'
+          ? 'bg-[#01C38E]/20 text-[#132D46]'
+          : sii === 'partial'
+            ? 'bg-sky-100 text-sky-900'
+            : 'bg-amber-100 text-amber-900';
+        const badgeTxt = sii === 'invoiced' ? 'Facturado SII' : sii === 'partial' ? 'Parcial SII' : 'Pendiente SII';
+        const afterCut = isAfterCutOff(order.time, order.supplierCutOffHour || '18:00');
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm font-extrabold text-espresso truncate">${escapeHtml(order.supplierName || 'Proveedor')}</span>
+                  <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-xs font-mono font-bold text-[#132D46]">${escapeHtml(order.id)}</span>
+                  ${afterCut ? `<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold">Despacho día siguiente</span>` : ''}
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(order.date || '')} · ${escapeHtml(order.time || '')}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${badgeCls}">${badgeTxt}</span>
+            </div>
+            <div class="px-4 py-3 space-y-1.5 text-xs">
+              ${(order.items || []).map(it => `
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-slate-700 truncate"><strong>${escapeHtml(it.qty)}×</strong> ${escapeHtml(it.name)} <span class="text-slate-400">(${escapeHtml(it.variant)})</span></span>
+                  <span class="font-bold text-espresso shrink-0">${formatCLP(it.qty * it.unitPriceNet)}</span>
+                </div>
+              `).join('')}
+              <div class="pt-2 mt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                <span class="text-slate-500">Total Bruto (c/IVA)</span>
+                <span class="text-sm font-extrabold text-[#132D46]">${formatCLP(totals.totalGross)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // --- Catálogo del cliente: buscador, input directo, chip variantes, resumen/vaciar, aviso repetir ---
+    function setDrawerSearchQuery(query) {
+      state.drawerSearchQuery = String(query || '');
+      renderDrawerCatalog();
+    }
+
+    function toggleDrawerCartSummary() {
+      state.drawerSummaryOpen = !state.drawerSummaryOpen;
+      updateDrawerTotals();
+    }
+
+    function clearDrawerCart() {
+      state.cart = {};
+      state.drawerSummaryOpen = false;
+      renderDrawerCatalog();
+      updateDrawerTotals();
+      showToast('Carrito vaciado');
+    }
+
+    function setCartQtyDirect(productId, variant, rawValue) {
+      const parsed = Math.max(0, Math.min(100000, parseInt(rawValue, 10) || 0));
+      const key = `${productId}::${variant}`;
+      if (parsed === 0) delete state.cart[key];
+      else state.cart[key] = parsed;
+      renderDrawerCatalog();
+      updateDrawerTotals();
+    }
+
+    function getProductTotalInCart(productId) {
+      let total = 0;
+      const prefix = `${productId}::`;
+      Object.entries(state.cart).forEach(([k, q]) => {
+        if (k.startsWith(prefix)) total += Number(q) || 0;
+      });
+      return total;
+    }
+
+    const _origOpenOrderDrawer = openOrderDrawer;
+    openOrderDrawer = function () {
+      state.drawerSearchQuery = '';
+      state.drawerSummaryOpen = false;
+      const searchEl = document.getElementById('drawer-catalog-search');
+      if (searchEl) searchEl.value = '';
+      const warnEl = document.getElementById('drawer-repeat-warnings');
+      if (warnEl) {
+        warnEl.innerHTML = '';
+        warnEl.classList.add('hidden');
+      }
+      _origOpenOrderDrawer();
+      pushUiHistory('order-drawer');
+    };
+
+    loadLastOrderIntoCart = function () {
+      const cli = getActiveClient();
+      const lastItems = (cli && Array.isArray(cli.lastOrderItems)) ? cli.lastOrderItems : [];
+      const warnings = [];
+      let loaded = 0;
+      lastItems.forEach(it => {
+        const prod = PRODUCTS.find(p => p.id === it.productId);
+        if (!prod) {
+          warnings.push(`• "${it.name || it.productId}" ya no está en el catálogo.`);
+          return;
+        }
+        if (prod.inStock === false) {
+          warnings.push(`• "${prod.name}" está pausado / sin stock y quedó fuera.`);
+          return;
+        }
+        const variant = (prod.variants || []).includes(it.variant) ? it.variant : (prod.variants[0] || 'Estándar');
+        if (it.unitPriceNet !== undefined && Number(it.unitPriceNet) !== Number(prod.priceBase)) {
+          warnings.push(`• "${prod.name}" cambió de precio: ${formatCLP(it.unitPriceNet)} → ${formatCLP(prod.priceBase)} neto.`);
+        }
+        state.cart[`${prod.id}::${variant}`] = Number(it.qty) || 1;
+        state.selectedVariants[prod.id] = variant;
+        loaded++;
+      });
+      const warnEl = document.getElementById('drawer-repeat-warnings');
+      if (warnEl) {
+        if (warnings.length > 0) {
+          warnEl.innerHTML = `<p class="font-extrabold">Revisa estos cambios antes de enviar:</p>` +
+            warnings.map(w => `<p>${escapeHtml(w)}</p>`).join('');
+          warnEl.classList.remove('hidden');
+        } else {
+          warnEl.innerHTML = '';
+          warnEl.classList.add('hidden');
+        }
+      }
+      renderDrawerCatalog();
+      updateDrawerTotals();
+      showToast(loaded > 0 ? `${loaded} producto(s) cargados al pedido` : 'No hay ítems disponibles del último pedido');
+    };
+
+    renderDrawerCatalog = function () {
+      const tabsEl = document.getElementById('drawer-category-tabs');
+      const listEl = document.getElementById('drawer-catalog-list');
+      if (!tabsEl || !listEl) return;
+
+      const categories = ['Todos', ...new Set(PRODUCTS.map(p => p.category || 'General'))];
+      if (!categories.includes(state.drawerCategory)) state.drawerCategory = 'Todos';
+
+      tabsEl.innerHTML = categories.map(cat => {
+        const active = state.drawerCategory === cat;
+        return `<button type="button" data-drawer-cat="${escapeAttr(cat)}" class="min-h-[38px] px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition-all ${active ? 'bg-[#132D46] text-white border-[#132D46]' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'}">${escapeHtml(cat)}</button>`;
+      }).join('');
+
+      const q = String(state.drawerSearchQuery || '').trim().toLowerCase();
+      const filtered = PRODUCTS.filter(p => {
+        if (state.drawerCategory !== 'Todos' && (p.category || 'General') !== state.drawerCategory) return false;
+        if (!q) return true;
+        return `${p.name || ''} ${p.desc || ''} ${p.category || ''} ${p.unit || ''}`.toLowerCase().includes(q);
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs sm:text-sm text-slate-500">No se encontraron productos.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(prod => {
+        const inStock = prod.inStock !== false;
+        const selectedVariant = state.selectedVariants[prod.id] || prod.variants[0] || 'Estándar';
+        const cartKey = `${prod.id}::${selectedVariant}`;
+        const qty = Number(state.cart[cartKey]) || 0;
+        const totalProdQty = getProductTotalInCart(prod.id);
+        const media = prod.imageUrl
+          ? `<img src="${escapeAttr(prod.imageUrl)}" alt="${escapeAttr(prod.name)}" onerror="this.style.display='none';" class="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0" />`
+          : `<div class="w-16 h-16 rounded-xl bg-bone border border-slate-200 flex items-center justify-center text-slate-400 shrink-0"><svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg></div>`;
+
+        return `
+          <div class="bg-white rounded-2xl border ${totalProdQty > 0 ? 'border-[#01C38E] ring-1 ring-[#01C38E]/30' : 'border-slate-200'} p-3 shadow-sm ${!inStock ? 'opacity-60' : ''}">
+            <div class="flex items-start gap-3">
+              ${media}
+              <div class="min-w-0 flex-1">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <h4 class="text-sm font-extrabold text-espresso truncate">${escapeHtml(prod.name)}</h4>
+                    <p class="text-xs text-slate-500 line-clamp-2">${escapeHtml(prod.desc || '')}</p>
+                  </div>
+                  ${!inStock ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-xs font-bold shrink-0">Sin stock</span>` : ''}
+                </div>
+                ${totalProdQty > 0 ? `<span class="inline-flex items-center mt-1.5 px-2 py-0.5 rounded-full bg-[#01C38E]/15 text-[#132D46] text-xs font-bold">${totalProdQty} un. en carrito</span>` : ''}
+                <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
+                  <div>
+                    <span class="text-sm font-extrabold text-[#132D46]">${formatCLP(prod.priceBase)}</span>
+                    <span class="text-xs text-slate-500"> neto / ${escapeHtml(prod.unit)}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-cart-prod="${escapeAttr(prod.id)}" data-cart-variant="${escapeAttr(selectedVariant)}" data-cart-delta="-1" ${!inStock || qty <= 0 ? 'disabled' : ''} class="w-10 h-10 rounded-xl bg-bone border border-slate-300 text-espresso font-extrabold text-base flex items-center justify-center disabled:opacity-40">−</button>
+                    <input type="number" min="0" max="100000" value="${qty}" ${!inStock ? 'disabled' : ''} onchange="setCartQtyDirect('${escapeAttr(prod.id)}', '${escapeAttr(selectedVariant)}', this.value)" aria-label="Cantidad" class="w-14 h-10 text-center text-sm font-extrabold text-espresso bg-bone border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#01C38E]" />
+                    <button type="button" data-cart-prod="${escapeAttr(prod.id)}" data-cart-variant="${escapeAttr(selectedVariant)}" data-cart-delta="1" ${!inStock ? 'disabled' : ''} class="w-10 h-10 rounded-xl bg-[#01C38E] hover:bg-[#00ab7c] text-espresso font-extrabold text-base flex items-center justify-center disabled:opacity-40">+</button>
+                  </div>
+                </div>
+                ${(prod.variants || []).length > 1 ? `
+                  <div class="flex flex-wrap gap-1.5 mt-2 pt-2 border-t border-slate-100">
+                    ${prod.variants.map(v => {
+                      const vQty = Number(state.cart[`${prod.id}::${v}`]) || 0;
+                      return `<button type="button" data-prod-id="${escapeAttr(prod.id)}" data-variant="${escapeAttr(v)}" class="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-bold border transition-all ${v === selectedVariant ? 'bg-[#132D46] text-white border-[#132D46]' : 'bg-bone text-slate-600 border-slate-200 hover:bg-slate-200'}">${escapeHtml(v)}${vQty > 0 ? ` (${vQty})` : ''}</button>`;
+                    }).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    const _origUpdateDrawerTotals = updateDrawerTotals;
+    updateDrawerTotals = function () {
+      let net = 0;
+      let totalUnits = 0;
+      const summaryLines = [];
+      Object.entries(state.cart).forEach(([key, qty]) => {
+        const sepIdx = key.indexOf('::');
+        const prodId = sepIdx >= 0 ? key.slice(0, sepIdx) : key;
+        const variant = sepIdx >= 0 ? key.slice(sepIdx + 2) : 'Estándar';
+        const prod = PRODUCTS.find(p => p.id === prodId);
+        if (!prod || !qty) return;
+        net += prod.priceBase * qty;
+        totalUnits += qty;
+        summaryLines.push({ name: prod.name, variant, qty, subtotal: prod.priceBase * qty });
+      });
+      const iva = Math.round(net * 0.19);
+      const gross = net + iva;
+
+      document.getElementById('drawer-net').textContent = formatCLP(net);
+      document.getElementById('drawer-iva').textContent = formatCLP(iva);
+      document.getElementById('drawer-gross').textContent = formatCLP(gross);
+      document.getElementById('drawer-total-units').textContent = String(totalUnits);
+
+      const summaryPanel = document.getElementById('drawer-cart-summary-panel');
+      const toggleBtn = document.getElementById('btn-drawer-toggle-summary');
+      const clearBtn = document.getElementById('btn-drawer-clear-cart');
+      if (toggleBtn) toggleBtn.textContent = state.drawerSummaryOpen ? 'Ocultar resumen' : `Ver resumen (${summaryLines.length})`;
+      if (clearBtn) clearBtn.classList.toggle('hidden', summaryLines.length === 0);
+      if (summaryPanel) {
+        if (state.drawerSummaryOpen && summaryLines.length > 0) {
+          summaryPanel.innerHTML = summaryLines.map(it => `
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-700 truncate"><strong>${it.qty}×</strong> ${escapeHtml(it.name)} <span class="text-slate-400">(${escapeHtml(it.variant)})</span></span>
+              <span class="font-bold text-espresso shrink-0">${formatCLP(it.subtotal)}</span>
+            </div>
+          `).join('');
+          summaryPanel.classList.remove('hidden');
+        } else {
+          summaryPanel.classList.add('hidden');
+        }
+      }
+
+      const btn = document.getElementById('btn-submit-order');
+      const label = document.getElementById('btn-submit-order-label');
+      if (isSubmittingOrder) {
+        btn.disabled = true;
+        if (label) label.textContent = 'Enviando pedido...';
+      } else if (totalUnits > 0) {
+        btn.disabled = false;
+        if (label) label.textContent = 'Enviar Pedido al Proveedor';
+        btn.className = 'w-full min-h-[48px] py-3 rounded-2xl font-extrabold text-sm transition-all flex items-center justify-center gap-2 bg-[#01C38E] hover:bg-[#00ab7c] active:scale-[0.99] text-espresso shadow-md cursor-pointer';
+      } else {
+        btn.disabled = true;
+        if (label) label.textContent = 'Enviar Pedido al Proveedor';
+        btn.className = 'w-full min-h-[48px] py-3 rounded-2xl font-extrabold text-sm transition-all flex items-center justify-center gap-2 bg-slate-200 text-slate-400 cursor-not-allowed';
+      }
+    };
+
+    // --- Proveedor: 4 pestañas principales, filtros, consolidado WhatsApp, ordenamiento CSV, stock inline ---
+    switchSupplierTab = function (tab) {
+      const validTab = ['orders', 'stock', 'spreadsheet', 'chat'].includes(tab) ? tab : 'orders';
+      state.supplierTab = validTab;
+      ['orders', 'stock', 'spreadsheet', 'chat'].forEach(t => {
+        const panel = document.getElementById(`sup-panel-${t}`);
+        const btn = document.getElementById(`sup-tab-btn-${t}`);
+        const active = t === validTab;
+        if (panel) panel.classList.toggle('hidden', !active);
+        if (btn) {
+          btn.className = active
+            ? 'min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap bg-[#132D46] text-white shadow-sm flex items-center gap-2'
+            : 'min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100 flex items-center gap-2';
+        }
+      });
+      const filtersBar = document.getElementById('supplier-orders-filters-bar');
+      if (filtersBar) filtersBar.classList.toggle('hidden', validTab !== 'orders' && validTab !== 'spreadsheet');
+      renderSupplierView();
+      if (validTab === 'stock') renderProviderStockList();
+      if (validTab === 'chat' && state.supplierChatClientId) selectSupplierChatClient(state.supplierChatClientId);
+    };
+
+    openProviderSessionModal = function () {
+      if (state.role !== 'supplier') return;
+      switchSupplierTab('stock');
+    };
+    closeProviderSessionModal = function () {};
+
+    function setSupplierFilter(key, val) {
+      state.supplierFilters[key] = val;
+      renderSupplierView();
+    }
+
+    function resetSupplierFilters() {
+      state.supplierFilters = { date: 'all', client: '', sii: 'all' };
+      const d = document.getElementById('sup-filter-date');
+      const c = document.getElementById('sup-filter-client');
+      const s = document.getElementById('sup-filter-sii');
+      if (d) d.value = 'all';
+      if (c) c.value = '';
+      if (s) s.value = 'all';
+      renderSupplierView();
+    }
+
+    function getFilteredSupplierOrders() {
+      const f = state.supplierFilters || { date: 'all', client: '', sii: 'all' };
+      const today = new Date();
+      const todayKey = getDateDayKey(today);
+      const yestKey = getDateDayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1));
+      const sevenDaysAgoMs = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6).getTime();
+
+      return orders.filter(o => {
+        if (f.client && o.clientId !== f.client) return false;
+        if (f.sii !== 'all' && getOrderSiiStatus(o) !== f.sii) return false;
+        if (f.date !== 'all') {
+          const dObj = parseMessageDate(o);
+          if (!dObj) return false;
+          const dKey = getDateDayKey(dObj);
+          if (f.date === 'today' && dKey !== todayKey) return false;
+          if (f.date === 'yesterday' && dKey !== yestKey) return false;
+          if (f.date === '7d' && dObj.getTime() < sevenDaysAgoMs) return false;
+        }
+        return true;
+      });
+    }
+
+    function copyConsolidatedProductionText() {
+      const sup = getActiveSupplier();
+      const filtered = getFilteredSupplierOrders();
+      const totals = {};
+      filtered.forEach(o => {
+        (o.items || []).forEach(it => {
+          const key = `${it.name} (${it.variant})||${it.unitLabel}`;
+          if (!totals[key]) totals[key] = { label: `${it.name} (${it.variant})`, unit: it.unitLabel || 'un.', qty: 0, kg: 0 };
+          totals[key].qty += Number(it.qty) || 0;
+          totals[key].kg += (Number(it.kgWeight) || 0) * (Number(it.qty) || 0);
+        });
+      });
+      const lines = [`*Consolidado de Producción · ${(sup && sup.name) || 'Proveedor'}*`, `Pedidos: ${filtered.length}`, ''];
+      const entries = Object.values(totals);
+      if (entries.length === 0) lines.push('- Sin pedidos en el filtro actual.');
+      else entries.forEach(r => lines.push(`• ${r.qty} ${r.unit} — ${r.label}${r.kg > 0 ? ` (${Number(r.kg.toFixed(1))} kg)` : ''}`));
+      copyTextSafe(lines.join('\n'), 'Lista de producción copiada para WhatsApp');
+    }
+
+    function toggleSpreadsheetSort(col) {
+      if (state.spreadsheetSort.col === col) {
+        state.spreadsheetSort.dir = state.spreadsheetSort.dir === 'asc' ? 'desc' : 'asc';
+      } else {
+        state.spreadsheetSort = { col, dir: col === 'client' ? 'asc' : 'desc' };
+      }
+      renderSpreadsheetTable();
+    }
+
+    renderSupplierView = function () {
+      const sup = getActiveSupplier();
+      if (!sup) return;
+      document.getElementById('supplier-base-slug').textContent = `takeorder.cl/${sup.slug || 'proveedor'}`;
+      document.getElementById('supplier-header-name').textContent = sup.name;
+      document.getElementById('supplier-header-subtitle').textContent = `${sup.category || 'Proveedor Mayorista'} · Corte ${sup.cutOffHour || '18:00'} hrs`;
+      document.getElementById('supplier-dispatch-badge').textContent = `Corte pedidos: ${sup.cutOffHour || '18:00'} hrs`;
+
+      const cliSel = document.getElementById('sup-filter-client');
+      if (cliSel) {
+        const prev = cliSel.value;
+        const cliMap = new Map();
+        orders.forEach(o => { if (o.clientId) cliMap.set(o.clientId, o.clientName || o.clientId); });
+        cliSel.innerHTML = `<option value="">Cliente: Todos</option>` +
+          Array.from(cliMap.entries()).map(([id, name]) => `<option value="${escapeAttr(id)}" ${id === prev ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('');
+      }
+
+      const filtered = getFilteredSupplierOrders();
+      const totalKg = filtered.reduce((acc, o) => acc + o.items.reduce((a, it) => a + (Number(it.kgWeight) || 0) * (Number(it.qty) || 0), 0), 0);
+      const totalItems = filtered.reduce((acc, o) => acc + o.items.length, 0);
+      const invoicedItems = filtered.reduce((acc, o) => acc + o.items.filter(it => it.invoiced).length, 0);
+      const totalGross = filtered.reduce((acc, o) => acc + calcOrderTotals(o.items).totalGross, 0);
+
+      document.getElementById('kpi-orders').textContent = String(filtered.length);
+      document.getElementById('kpi-kg').textContent = `${Number(totalKg.toFixed(1))} kg`;
+      document.getElementById('kpi-invoiced').textContent = `${invoicedItems}/${totalItems}`;
+      document.getElementById('kpi-gross').textContent = formatCLP(totalGross);
+
+      updateTopBadges();
+      renderConsolidatedProduction();
+      renderSupplierOrdersList();
+      renderSpreadsheetTable();
+      renderSupplierChatTab();
+      if (state.supplierTab === 'stock') renderProviderStockList();
+    };
+
+    renderConsolidatedProduction = function () {
+      const grid = document.getElementById('consolidated-production-grid');
+      if (!grid) return;
+      const filtered = getFilteredSupplierOrders();
+      const totals = {};
+      filtered.forEach(o => {
+        o.items.forEach(it => {
+          const key = `${it.name}||${it.variant}||${it.unitLabel}`;
+          if (!totals[key]) totals[key] = { name: it.name, variant: it.variant, unitLabel: it.unitLabel, qty: 0, kg: 0 };
+          totals[key].qty += Number(it.qty) || 0;
+          totals[key].kg += (Number(it.kgWeight) || 0) * (Number(it.qty) || 0);
+        });
+      });
+      const list = Object.values(totals);
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-bone border border-slate-200 rounded-xl p-5 text-center text-xs sm:text-sm text-slate-500">No hay pedidos para consolidar con el filtro actual.</div>`;
+        return;
+      }
+      grid.innerHTML = list.map(row => `
+        <div class="bg-bone border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs sm:text-sm font-extrabold text-espresso truncate">${escapeHtml(row.name)}</p>
+            <p class="text-xs text-slate-500 truncate">${escapeHtml(row.variant)} · ${escapeHtml(row.unitLabel)}</p>
+          </div>
+          <div class="text-right shrink-0">
+            <span class="block text-sm font-extrabold text-[#132D46]">${row.qty} un.</span>
+            ${row.kg > 0 ? `<span class="text-xs font-bold text-[#01966d]">${Number(row.kg.toFixed(1))} kg</span>` : ''}
+          </div>
+        </div>
+      `).join('');
+    };
+
+    renderSupplierOrdersList = function () {
+      const listEl = document.getElementById('supplier-orders-list');
+      if (!listEl) return;
+      const sup = getActiveSupplier();
+      const cutOff = (sup && sup.cutOffHour) || '18:00';
+      const filtered = getFilteredSupplierOrders();
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">No hay pedidos que coincidan con el filtro seleccionado.</div>`;
+        return;
+      }
+      listEl.innerHTML = filtered.map(order => {
+        const { subtotalNet: net, iva, totalGross: gross } = calcOrderTotals(order.items);
+        const sii = getOrderSiiStatus(order);
+        const badgeCls = sii === 'invoiced' ? 'bg-[#01C38E]/20 text-[#132D46]' : sii === 'partial' ? 'bg-sky-100 text-sky-900' : 'bg-amber-100 text-amber-900';
+        const badgeTxt = sii === 'invoiced' ? 'Facturado SII' : sii === 'partial' ? 'Parcial SII' : 'Pendiente SII';
+        const orderDateObj = parseMessageDate(order);
+        const orderDateDisplay = orderDateObj ? formatNumericDateCL(orderDateObj) : (order.date || '');
+        const afterCut = isAfterCutOff(order.time, cutOff);
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm font-extrabold text-espresso">${escapeHtml(order.clientName)}</span>
+                  <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-xs font-mono font-bold text-[#132D46]">${escapeHtml(order.id)}</span>
+                  <span class="text-xs text-slate-500">${escapeHtml(orderDateDisplay)} · ${escapeHtml(order.time)}${order.commune ? ` · ${escapeHtml(order.commune)}` : ''}</span>
+                  ${afterCut ? `<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold">Despacho día siguiente</span>` : ''}
+                </div>
+                ${order.note ? `<p class="text-xs text-slate-500 italic mt-0.5">Nota: “${escapeHtml(order.note)}”</p>` : ''}
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${badgeCls}">${badgeTxt}</span>
+            </div>
+            <div class="divide-y divide-slate-100">
+              ${order.items.map(item => `
+                <label class="px-4 py-3 min-h-[48px] flex items-center justify-between gap-3 cursor-pointer hover:bg-bone/60 transition-colors">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <input type="checkbox" class="invoice-checkbox" ${item.invoiced ? 'checked' : ''} data-order-id="${escapeAttr(order.id)}" data-line-id="${escapeAttr(item.lineId)}" />
+                    <div class="min-w-0">
+                      <p class="text-xs sm:text-sm font-bold text-espresso truncate">${item.qty}× ${escapeHtml(item.name)} <span class="text-slate-400 font-normal">(${escapeHtml(item.variant)})</span></p>
+                      <p class="text-xs text-slate-500">${escapeHtml(item.unitLabel)} · ${formatCLP(item.unitPriceNet)} c/u neto</p>
+                    </div>
+                  </div>
+                  <span class="text-xs sm:text-sm font-extrabold text-espresso whitespace-nowrap">${formatCLP(item.qty * item.unitPriceNet)}</span>
+                </label>
+              `).join('')}
+            </div>
+            <div class="px-4 py-2.5 bg-bone border-t border-slate-200 flex flex-wrap items-center justify-end gap-4 text-xs">
+              <span class="text-slate-500">Neto: <strong class="text-espresso">${formatCLP(net)}</strong></span>
+              <span class="text-slate-500">IVA: <strong class="text-espresso">${formatCLP(iva)}</strong></span>
+              <span class="text-sm font-extrabold text-[#132D46]">Total Bruto: ${formatCLP(gross)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    renderSpreadsheetTable = function () {
+      const tbody = document.getElementById('spreadsheet-table-body');
+      const tfoot = document.getElementById('spreadsheet-table-foot');
+      if (!tbody || !tfoot) return;
+
+      ['date', 'client', 'gross'].forEach(col => {
+        const el = document.getElementById(`sort-icon-${col}`);
+        if (!el) return;
+        el.textContent = state.spreadsheetSort.col === col ? (state.spreadsheetSort.dir === 'asc' ? '↑' : '↓') : '';
+      });
+
+      const filteredOrders = getFilteredSupplierOrders();
+      const rows = [];
+      let sumNet = 0;
+      let sumIva = 0;
+      let sumGross = 0;
+
+      filteredOrders.forEach(order => {
+        const t = calcOrderTotals(order.items);
+        sumNet += t.subtotalNet;
+        sumIva += t.iva;
+        sumGross += t.totalGross;
+        const dObj = parseMessageDate(order);
+        const ts = dObj ? dObj.getTime() : 0;
+        const dateStr = dObj ? formatNumericDateCL(dObj) : (order.date || '');
+        (order.items || []).forEach(it => {
+          const subNet = (Number(it.qty) || 0) * (Number(it.unitPriceNet) || 0);
+          const iva = Math.round(subNet * 0.19);
+          rows.push({ order, it, subNet, iva, gross: subNet + iva, ts, dateStr });
+        });
+      });
+
+      const dir = state.spreadsheetSort.dir === 'asc' ? 1 : -1;
+      rows.sort((a, b) => {
+        if (state.spreadsheetSort.col === 'client') return String(a.order.clientName || '').localeCompare(String(b.order.clientName || '')) * dir;
+        if (state.spreadsheetSort.col === 'gross') return (a.gross - b.gross) * dir;
+        return (a.ts - b.ts) * dir;
+      });
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-10 text-center text-sm text-slate-500">Sin registros para el filtro actual.</td></tr>`;
+      } else {
+        tbody.innerHTML = rows.map(r => `
+          <tr class="hover:bg-bone/60">
+            <td class="py-2.5 px-3 whitespace-nowrap text-slate-600">${escapeHtml(r.dateStr)}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap font-bold text-espresso">${escapeHtml(r.order.clientName)}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(r.it.name)}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap text-slate-500">${escapeHtml(r.it.variant)}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap font-semibold">${r.it.qty} ${escapeHtml(r.it.unitLabel)}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap">${formatCLP(r.it.unitPriceNet)}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap font-semibold">${formatCLP(r.subNet)}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap">${formatCLP(r.iva)}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap font-extrabold text-[#132D46]">${formatCLP(r.gross)}</td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${r.it.invoiced ? 'bg-[#01C38E]/20 text-[#132D46]' : 'bg-amber-100 text-amber-800'}">${r.it.invoiced ? 'Facturado' : 'Pendiente'}</span></td>
+          </tr>
+        `).join('');
+      }
+
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="6" class="py-3 px-3 text-right uppercase text-xs text-slate-600">Totales (filtro actual)</td>
+          <td class="py-3 px-3 text-right whitespace-nowrap">${formatCLP(sumNet)}</td>
+          <td class="py-3 px-3 text-right whitespace-nowrap">${formatCLP(sumIva)}</td>
+          <td class="py-3 px-3 text-right whitespace-nowrap text-[#132D46] text-sm">${formatCLP(sumGross)}</td>
+          <td class="py-3 px-3 text-center whitespace-nowrap text-xs">${rows.filter(r => r.it.invoiced).length}/${rows.length} SII</td>
+        </tr>
+      `;
+    };
+
+    downloadExcelCSV = function () {
+      const sup = getActiveSupplier();
+      const filteredOrders = getFilteredSupplierOrders();
+      const headers = ['Pedido', 'Fecha', 'Hora', 'Cliente', 'Comuna', 'Producto', 'Variante', 'Cantidad', 'Unidad', 'Peso kg', 'P. Unit. Neto', 'Subtotal Neto', 'IVA (19%)', 'Total Bruto', 'Estado SII', 'Nota'];
+      const lines = [headers.map(csvSafeCell).join(';')];
+      filteredOrders.forEach(order => {
+        (order.items || []).forEach(it => {
+          const qty = Number(it.qty) || 0;
+          const unitNet = Number(it.unitPriceNet) || 0;
+          const subNet = qty * unitNet;
+          const iva = Math.round(subNet * 0.19);
+          const kg = (Number(it.kgWeight) || 0) * qty;
+          lines.push([
+            csvSafeCell(order.id),
+            csvSafeCell(order.date || ''),
+            csvSafeCell(order.time || ''),
+            csvSafeCell(order.clientName || ''),
+            csvSafeCell(order.commune || ''),
+            csvSafeCell(it.name || ''),
+            csvSafeCell(it.variant || ''),
+            csvNumericCell(qty),
+            csvSafeCell(it.unitLabel || ''),
+            csvNumericCell(kg),
+            csvNumericCell(unitNet),
+            csvNumericCell(subNet),
+            csvNumericCell(iva),
+            csvNumericCell(subNet + iva),
+            csvSafeCell(it.invoiced ? 'Facturado SII' : 'Pendiente'),
+            csvSafeCell(order.note || '')
+          ].join(';'));
+        });
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `planilla_${((sup && sup.slug) || 'takeorder').replace(/[^a-z0-9-_]/gi, '-')}_${getCurrentDateCL()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Planilla CSV descargada para Excel');
+    };
+
+    // --- Stock del proveedor: buscador, filtro, quitar foto, scrollIntoView, lock anti-doble clic ---
+    function setSupplierStockSearch(q) {
+      state.supplierStockSearch = String(q || '');
+      renderProviderStockList();
+    }
+
+    function setSupplierStockFilter(f) {
+      state.supplierStockFilter = f || 'all';
+      document.querySelectorAll('#provider-stock-filter-pills button[data-stock-filter]').forEach(b => {
+        const active = b.dataset.stockFilter === state.supplierStockFilter;
+        b.className = active
+          ? 'min-h-[40px] px-3 rounded-xl text-xs font-bold bg-[#132D46] text-white border border-[#132D46]'
+          : 'min-h-[40px] px-3 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-300 hover:bg-slate-100';
+      });
+      renderProviderStockList();
+    }
+
+    function removeProductPhoto() {
+      currentProductImageData = '';
+      const urlEl = document.getElementById('prod-form-image-url');
+      if (urlEl) urlEl.value = '';
+      const fileEl = document.getElementById('prod-form-file');
+      if (fileEl) fileEl.value = '';
+      document.getElementById('prod-photo-preview').innerHTML = `<svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>`;
+    }
+
+    const _origEditProviderProduct = editProviderProduct;
+    editProviderProduct = function (productId) {
+      _origEditProviderProduct(productId);
+      const card = document.getElementById('stock-form-card');
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    saveProviderProduct = async function (e) {
+      e.preventDefault();
+      if (!state.activeSupplierId) return;
+      const existingId = document.getElementById('prod-form-id').value.trim();
+      const basePrice = Math.max(1, Number(document.getElementById('prod-form-price-base').value) || 0);
+      const variants = document.getElementById('prod-form-variants').value.split(',').map(s => s.trim()).filter(Boolean);
+      const name = document.getElementById('prod-form-name').value.trim();
+      const unitLabel = document.getElementById('prod-form-unit').value.trim();
+      const category = document.getElementById('prod-form-category').value.trim() || 'General';
+      const subtitle = document.getElementById('prod-form-desc').value.trim();
+      const kgWeight = Number(document.getElementById('prod-form-kg').value) || 0;
+      const inStock = document.getElementById('prod-form-instock').checked;
+      const imageUrl = safeImageUrl(currentProductImageData);
+      const prevProd = existingId ? PRODUCTS.find(p => p.id === existingId) : null;
+      const emoji = (prevProd && prevProd.emoji) ? prevProd.emoji : '📦';
+
+      const payload = {
+        supplierId: state.activeSupplierId,
+        name,
+        subtitle,
+        category,
+        unitLabel,
+        kgWeight,
+        emoji,
+        imageUrl,
+        inStock,
+        variants: variants.length > 0 ? variants : ['Estándar'],
+        priceBase: basePrice,
+        pricePartner: basePrice
+      };
+      if (existingId) payload.id = existingId;
+
+      const btn = document.getElementById('btn-submit-product-form');
+      const prevText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+      try {
+        const res = await apiPost('/api/products/save', payload);
+        const savedId = (res && res.id) ? String(res.id) : (existingId || ('prod-' + Date.now()));
+        const normalizedProd = normalizeProduct(Object.assign({}, payload, { id: savedId }), state.activeSupplierId);
+        const idx = PRODUCTS.findIndex(p => p.id === normalizedProd.id);
+        if (idx >= 0) PRODUCTS[idx] = normalizedProd;
+        else PRODUCTS.unshift(normalizedProd);
+        resetProductForm();
+        renderProviderStockList();
+        showToast(existingId ? 'Producto actualizado' : 'Producto publicado en stock');
+      } catch (err) {
+        showToast(`Error al guardar producto: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = existingId ? 'Actualizar Producto' : prevText;
+      }
+    };
+
+    toggleProductStock = async function (productId, inStock) {
+      if (inFlightStockToggles.has(productId)) return;
+      const prod = PRODUCTS.find(p => p.id === productId);
+      if (!prod || !state.activeSupplierId) return;
+      inFlightStockToggles.add(productId);
+      const prev = prod.inStock;
+      prod.inStock = inStock;
+      renderProviderStockList();
+      try {
+        await apiPost('/api/products/toggle-stock', { id: productId, supplierId: state.activeSupplierId, inStock });
+        showToast(inStock ? 'Producto activado' : 'Producto pausado');
+      } catch (err) {
+        prod.inStock = prev;
+        showToast(`Error: ${err.message}`);
+      } finally {
+        inFlightStockToggles.delete(productId);
+        renderProviderStockList();
+      }
+    };
+
+    deleteProviderProduct = async function (productId) {
+      const prod = PRODUCTS.find(p => p.id === productId);
+      if (!prod || !state.activeSupplierId) return;
+      if (!window.confirm(`¿Eliminar "${prod.name}" del catálogo? Los pedidos históricos conservarán el registro.`)) return;
+      try {
+        await apiPost('/api/products/delete', { id: productId, supplierId: state.activeSupplierId });
+        PRODUCTS = PRODUCTS.filter(p => p.id !== productId);
+        renderProviderStockList();
+        showToast('Producto eliminado');
+      } catch (err) {
+        showToast(`Error: ${err.message}`);
+      }
+    };
+
+    renderProviderStockList = function () {
+      const listEl = document.getElementById('provider-stock-list');
+      const countBadge = document.getElementById('provider-stock-count-badge');
+      if (!listEl || !countBadge) return;
+
+      const q = String(state.supplierStockSearch || '').trim().toLowerCase();
+      const filtered = PRODUCTS.filter(p => {
+        if (state.supplierStockFilter === 'in' && p.inStock === false) return false;
+        if (state.supplierStockFilter === 'out' && p.inStock !== false) return false;
+        if (!q) return true;
+        return `${p.name || ''} ${p.category || ''} ${p.desc || ''}`.toLowerCase().includes(q);
+      });
+      countBadge.textContent = `${filtered.length} de ${PRODUCTS.length}`;
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs sm:text-sm text-slate-500">No hay productos para mostrar.</div>`;
+        return;
+      }
+      listEl.innerHTML = filtered.map(prod => {
+        const safePhoto = safeImageUrl(prod.imageUrl);
+        const busy = inFlightStockToggles.has(prod.id);
+        const thumb = safePhoto
+          ? `<img src="${escapeAttr(safePhoto)}" alt="${escapeAttr(prod.name)}" class="w-14 h-14 rounded-xl object-cover border border-slate-200 shrink-0" />`
+          : `<div class="w-14 h-14 rounded-xl bg-bone border border-slate-200 flex items-center justify-center text-slate-400 shrink-0"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg></div>`;
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+            <div class="flex items-start gap-3 min-w-0">
+              ${thumb}
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <h4 class="text-sm font-extrabold text-espresso truncate">${escapeHtml(prod.name)}</h4>
+                  <span class="px-2 py-0.5 rounded-full text-xs font-bold ${prod.inStock ? 'bg-[#01C38E]/20 text-[#132D46]' : 'bg-slate-200 text-slate-600'}">${prod.inStock ? 'En stock' : 'Pausado'}</span>
+                </div>
+                <p class="text-xs text-slate-500 truncate">${escapeHtml(prod.category || 'General')} · ${escapeHtml(prod.unit || '')}</p>
+                <p class="text-xs font-extrabold text-[#132D46] mt-0.5">${formatCLP(prod.priceBase)} neto</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+              <button type="button" ${busy ? 'disabled' : ''} data-toggle-stock-id="${escapeAttr(prod.id)}" data-toggle-stock-next="${prod.inStock ? '0' : '1'}" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-bone hover:bg-slate-200 border border-slate-300 text-xs font-bold text-espresso disabled:opacity-50">${busy ? '...' : (prod.inStock ? 'Pausar' : 'Activar')}</button>
+              <button type="button" data-edit-prod-id="${escapeAttr(prod.id)}" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#132D46] hover:bg-espresso text-white text-xs font-bold">Editar</button>
+              <button type="button" data-del-prod-id="${escapeAttr(prod.id)}" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-bold">Borrar</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    // --- Nuevo chat proactivo del proveedor ---
+    function openSupplierNewChatModal() {
+      const modal = document.getElementById('supplier-new-chat-modal');
+      if (!modal) return;
+      const searchEl = document.getElementById('supplier-new-chat-search');
+      if (searchEl) searchEl.value = '';
+      modal.classList.remove('hidden');
+      renderSupplierNewChatList();
+      pushUiHistory('supplier-new-chat');
+    }
+
+    function closeSupplierNewChatModal() {
+      const modal = document.getElementById('supplier-new-chat-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function renderSupplierNewChatList() {
+      const listEl = document.getElementById('supplier-new-chat-list');
+      const q = String((document.getElementById('supplier-new-chat-search') || {}).value || '').trim().toLowerCase();
+      if (!listEl) return;
+      const all = Object.values(CLIENTS || {}).filter(c => !q || `${c.name || ''} ${c.category || ''} ${c.commune || ''}`.toLowerCase().includes(q));
+      if (all.length === 0) {
+        listEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs sm:text-sm text-slate-500 border border-slate-200">Aún no hay clientes vinculados o que coincidan con tu búsqueda.</div>`;
+        return;
+      }
+      listEl.innerHTML = all.map(cli => `
+        <button type="button" onclick="closeSupplierNewChatModal(); selectSupplierChatClient('${escapeAttr(cli.id)}');" class="w-full min-h-[56px] text-left bg-white hover:bg-[#01C38E]/10 border border-slate-200 rounded-2xl p-3 flex items-center gap-3 transition-colors">
+          ${renderAvatarHtml(cli.logoUrl, getInitials(cli.name), 'w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0', 'w-10 h-10 rounded-full bg-[#132D46] text-[#01C38E] flex items-center justify-center font-extrabold text-xs shrink-0')}
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-extrabold text-espresso truncate">${escapeHtml(cli.name)}</p>
+            <p class="text-xs text-slate-500 truncate">${escapeHtml([cli.category, cli.commune].filter(Boolean).join(' · ') || 'Cliente directo')}</p>
+          </div>
+          <span class="text-xs font-extrabold text-[#132D46] shrink-0">Abrir →</span>
+        </button>
+      `).join('');
+    }
+
+    // --- Chat: textarea multilínea, imagen comprimida, ticks SVG, reintento y scroll inteligente ---
+    function autoResizeChatTextarea(el) {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = Math.min(120, Math.max(44, el.scrollHeight)) + 'px';
+    }
+
+    function handleChatTextareaKeydown(e, role) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        if (role === 'buyer') sendBuyerChatMessage(e);
+        else sendSupplierChatMessage(e);
+      }
+    }
+
+    function updateScrollBottomButton(role) {
+      const btn = document.getElementById(role === 'buyer' ? 'btn-buyer-scroll-bottom' : 'btn-supplier-scroll-bottom');
+      const badge = document.getElementById(role === 'buyer' ? 'buyer-scroll-unread-badge' : 'supplier-scroll-unread-badge');
+      const el = document.getElementById(role === 'buyer' ? 'buyer-chat-thread' : 'supplier-chat-messages');
+      if (!btn || !el) return;
+      const show = !isNearBottom(el, 120);
+      btn.classList.toggle('hidden', !show);
+      if (badge) {
+        const count = chatScrollUnread[role] || 0;
+        badge.textContent = String(count);
+        badge.classList.toggle('hidden', !show || count <= 0);
+      }
+    }
+
+    function scrollChatContainerToBottom(role) {
+      const el = document.getElementById(role === 'buyer' ? 'buyer-chat-thread' : 'supplier-chat-messages');
+      if (!el) return;
+      el.scrollTop = el.scrollHeight;
+      chatScrollUnread[role] = 0;
+      updateScrollBottomButton(role);
+    }
+
+    async function sendChatImageMessage(role, dataUrl) {
+      const supId = state.activeSupplierId;
+      const cliId = role === 'buyer' ? state.activeBuyerId : state.supplierChatClientId;
+      if (!supId || !cliId || !dataUrl) return;
+      const tempId = generateClientMsgId();
+      const nowTime = getCurrentTime();
+      const nowDate = getCurrentDateCL();
+      const nowMs = Date.now();
+      const tempMsg = { id: tempId, supplierId: supId, sender: role, type: 'image', text: dataUrl, time: nowTime, date: nowDate, createdAt: nowMs, isRead: false, readAt: null, pending: true, failed: false };
+      if (!Array.isArray(chatThreads[cliId])) chatThreads[cliId] = [];
+      chatThreads[cliId].push(tempMsg);
+      shouldScrollChatToBottom = true;
+      if (role === 'buyer') renderBuyerChatThread();
+      else renderSupplierChatTab();
+      try {
+        const res = await apiPost('/api/chat', { supplierId: supId, clientId: cliId, sender: role, type: 'image', text: dataUrl, time: nowTime });
+        tempMsg.id = res.id || tempId;
+        tempMsg.time = res.time || nowTime;
+        tempMsg.createdAt = res.createdAt || nowMs;
+        tempMsg.pending = false;
+        tempMsg.failed = false;
+      } catch (err) {
+        tempMsg.pending = false;
+        tempMsg.failed = true;
+        showToast(`Error enviando imagen: ${err.message}`);
+      }
+      if (role === 'buyer') renderBuyerChatThread();
+      else renderSupplierChatTab();
+    }
+
+    function handleChatImageUpload(event, role) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        const img = new Image();
+        img.onload = function () {
+          const maxDim = 680;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.76);
+          if (dataUrl.length > 380000) {
+            showToast('La imagen sigue siendo muy pesada. Prueba con otra foto.');
+            return;
+          }
+          sendChatImageMessage(role, dataUrl);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    async function retryFailedChatMessage(role, msgId) {
+      const cliId = role === 'buyer' ? state.activeBuyerId : state.supplierChatClientId;
+      const supId = state.activeSupplierId;
+      const list = chatThreads[cliId] || [];
+      const msg = list.find(m => m.id === msgId);
+      if (!msg || !supId || !cliId) return;
+      msg.failed = false;
+      msg.pending = true;
+      if (role === 'buyer') renderBuyerChatThread();
+      else renderSupplierChatTab();
+      try {
+        const res = await apiPost('/api/chat', {
+          supplierId: supId,
+          clientId: cliId,
+          sender: role,
+          type: msg.type === 'image' ? 'image' : 'text',
+          text: msg.text,
+          time: msg.time
+        });
+        msg.id = res.id || msg.id;
+        msg.time = res.time || msg.time;
+        msg.createdAt = res.createdAt || msg.createdAt;
+        msg.pending = false;
+        msg.failed = false;
+      } catch (err) {
+        msg.pending = false;
+        msg.failed = true;
+        showToast(`Reintento fallido: ${err.message}`);
+      }
+      if (role === 'buyer') renderBuyerChatThread();
+      else renderSupplierChatTab();
+    }
+
+    function discardFailedChatMessage(role, msgId) {
+      const cliId = role === 'buyer' ? state.activeBuyerId : state.supplierChatClientId;
+      if (!cliId || !Array.isArray(chatThreads[cliId])) return;
+      chatThreads[cliId] = chatThreads[cliId].filter(m => m.id !== msgId);
+      if (role === 'buyer') renderBuyerChatThread();
+      else renderSupplierChatTab();
+    }
+
+    renderChatReceiptHtml = function (msg, isOwn) {
+      if (!isOwn) return '';
+      if (msg.failed) {
+        const roleArg = msg.sender === 'supplier' ? 'supplier' : 'buyer';
+        return `<span class="inline-flex items-center gap-1.5 text-xs font-bold text-red-300">No enviado · <button type="button" onclick="retryFailedChatMessage('${roleArg}','${escapeAttr(msg.id)}')" class="underline hover:text-white">Reintentar</button><button type="button" onclick="discardFailedChatMessage('${roleArg}','${escapeAttr(msg.id)}')" class="opacity-80 hover:text-white" aria-label="Descartar">×</button></span>`;
+      }
+      if (msg.pending) {
+        return `<span class="text-xs opacity-75">Enviando...</span>`;
+      }
+      if (msg.readAt || msg.isRead) {
+        return `<span class="inline-flex items-center gap-0.5 text-xs font-bold text-[#01C38E]" title="Leído"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2 12l5 5L17 7M9 17l5 5 10-10"/></svg></span>`;
+      }
+      return `<span class="inline-flex items-center gap-0.5 text-xs opacity-80" title="Enviado"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>`;
+    };
+
+    const _origRenderChatThreadMessagesHtml = typeof renderChatThreadMessagesHtml === 'function' ? renderChatThreadMessagesHtml : null;
+    function renderEnhancedThreadMessages(msgs, ownRole, peerName, threadKey) {
+      let html = '';
+      let lastDayKey = '';
+      (msgs || []).forEach(msg => {
+        if (!msg) return;
+        const isOwn = msg.sender === ownRole;
+        const dateObj = parseMessageDate(msg);
+        const dayKey = getDateDayKey(dateObj);
+        if (dayKey && dayKey !== lastDayKey) {
+          lastDayKey = dayKey;
+          html += renderChatDateDividerHtml(formatChatDateDivider(dateObj));
+        }
+        if (pendingUnreadDivider.key === threadKey && pendingUnreadDivider.firstMessageId === msg.id && pendingUnreadDivider.count > 0) {
+          html += `<div class="flex items-center gap-2 my-2"><div class="flex-1 h-px bg-[#01C38E]/50"></div><span class="px-2.5 py-0.5 rounded-full bg-[#01C38E] text-espresso text-xs font-extrabold shadow-sm">${pendingUnreadDivider.count} ${pendingUnreadDivider.count === 1 ? 'mensaje nuevo' : 'mensajes nuevos'}</span><div class="flex-1 h-px bg-[#01C38E]/50"></div></div>`;
+        }
+        if (msg.type === 'order') {
+          html += renderChatOrderCardHtml(msg, isOwn);
+          return;
+        }
+        const dateTimeLabel = formatBubbleDateTimeLabel(dateObj, msg.time || '');
+        const tooltip = formatFullDateTimeTooltip(dateObj, msg.time || '');
+        const bodyHtml = msg.type === 'image' && safeImageUrl(msg.text)
+          ? `<a href="${escapeAttr(safeImageUrl(msg.text))}" target="_blank" rel="noopener noreferrer" class="block overflow-hidden rounded-xl border border-black/10"><img src="${escapeAttr(safeImageUrl(msg.text))}" alt="Comprobante adjunto" class="max-w-[260px] max-h-[260px] object-cover" /></a>`
+          : `<p class="text-xs sm:text-sm leading-relaxed break-words">${formatMultilineHtml(msg.text || '')}</p>`;
+
+        html += `
+          <div class="flex ${isOwn ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[85%] rounded-2xl px-3.5 py-2 shadow-sm ${msg.failed ? 'bg-red-900 text-white border border-red-400' : (isOwn ? 'bg-[#132D46] text-white rounded-br-md' : 'bg-white text-espresso border border-slate-200/80 rounded-bl-md')}">
+              ${!isOwn ? `<p class="text-xs font-extrabold text-[#01966d] mb-0.5">${escapeHtml(peerName)}</p>` : ''}
+              ${bodyHtml}
+              <div class="mt-1 flex items-center justify-end gap-1.5 text-xs ${isOwn ? 'text-slate-300' : 'text-slate-400'}" title="${escapeAttr(tooltip)}">
+                <span>${escapeHtml(dateTimeLabel)}</span>
+                ${renderChatReceiptHtml(msg, isOwn)}
+              </div>
+            </div>
+          </div>
+        `;
+      });
+      return html;
+    }
+
+    renderChatThreadMessagesHtml = renderEnhancedThreadMessages;
+
+    // Mantener mensaje fallido visible para reintentar (en vez de borrarlo)
+    sendBuyerChatMessage = async function (e) {
+      e.preventDefault();
+      const input = document.getElementById('buyer-chat-input');
+      const text = input ? input.value.trim() : '';
+      const sup = getActiveSupplier();
+      const cli = getActiveClient();
+      if (!text || !sup || !cli) return;
+
+      const tempId = generateClientMsgId();
+      const nowTime = getCurrentTime();
+      const nowDate = getCurrentDateCL();
+      const nowMs = Date.now();
+      const tempMsg = { id: tempId, supplierId: sup.id, sender: 'buyer', type: 'text', text, time: nowTime, date: nowDate, createdAt: nowMs, isRead: false, readAt: null, pending: true, failed: false };
+      if (!Array.isArray(chatThreads[cli.id])) chatThreads[cli.id] = [];
+      chatThreads[cli.id].push(tempMsg);
+      input.value = '';
+      autoResizeChatTextarea(input);
+      shouldScrollChatToBottom = true;
+      renderBuyerChatThread();
+
+      try {
+        const res = await apiPost('/api/chat', { supplierId: sup.id, clientId: cli.id, sender: 'buyer', type: 'text', text, time: nowTime });
+        tempMsg.id = res.id || tempId;
+        tempMsg.time = res.time || nowTime;
+        tempMsg.createdAt = res.createdAt || nowMs;
+        tempMsg.pending = false;
+        tempMsg.failed = false;
+        const summary = buildBuyerSummaryFromThread(sup.id, chatThreads[cli.id]);
+        if (summary) {
+          buyerInboxBySupplier[sup.id] = summary;
+          saveBuyerThreadSummaryCache(cli.id, sup.id, summary);
+        }
+      } catch (err) {
+        tempMsg.pending = false;
+        tempMsg.failed = true;
+        showToast(`No enviado: ${err.message}`);
+      }
+      renderBuyerChatThread();
+    };
+
+    sendSupplierChatMessage = async function (e) {
+      e.preventDefault();
+      const input = document.getElementById('supplier-chat-input');
+      const text = input ? input.value.trim() : '';
+      const supId = state.activeSupplierId;
+      const cid = state.supplierChatClientId;
+      if (!text || !supId || !cid) return;
+
+      const tempId = generateClientMsgId();
+      const nowTime = getCurrentTime();
+      const nowDate = getCurrentDateCL();
+      const nowMs = Date.now();
+      const tempMsg = { id: tempId, sender: 'supplier', type: 'text', text, time: nowTime, date: nowDate, createdAt: nowMs, isRead: false, readAt: null, pending: true, failed: false };
+      if (!Array.isArray(chatThreads[cid])) chatThreads[cid] = [];
+      chatThreads[cid].push(tempMsg);
+      input.value = '';
+      autoResizeChatTextarea(input);
+      shouldScrollChatToBottom = true;
+      renderSupplierChatTab();
+
+      try {
+        const res = await apiPost('/api/chat', { supplierId: supId, clientId: cid, sender: 'supplier', type: 'text', text, time: nowTime });
+        tempMsg.id = res.id || tempId;
+        tempMsg.time = res.time || nowTime;
+        tempMsg.createdAt = res.createdAt || nowMs;
+        tempMsg.pending = false;
+        tempMsg.failed = false;
+      } catch (err) {
+        tempMsg.pending = false;
+        tempMsg.failed = true;
+        showToast(`No enviado: ${err.message}`);
+      }
+      renderSupplierChatTab();
+    };
+
+    // Cerrar menú ... al hacer clic fuera + listeners de scroll inteligente
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('buyer-chat-actions-wrapper');
+      if (wrap && !wrap.contains(e.target)) closeBuyerChatActionsMenu();
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const buyerThread = document.getElementById('buyer-chat-thread');
+      if (buyerThread) {
+        buyerThread.addEventListener('scroll', () => {
+          if (isNearBottom(buyerThread, 90)) chatScrollUnread.buyer = 0;
+          updateScrollBottomButton('buyer');
+        });
+      }
+      const supThread = document.getElementById('supplier-chat-messages');
+      if (supThread) {
+        supThread.addEventListener('scroll', () => {
+          if (isNearBottom(supThread, 90)) chatScrollUnread.supplier = 0;
+          updateScrollBottomButton('supplier');
+        });
+      }
     });
   </script>
 </body>
