@@ -15,6 +15,8 @@
   <meta property="og:image" content="https://takeorder.cl/preview.png" />
   <meta name="author" content="José Manuel Christensen Correa, José Tomás Perelló Pérez" />
   <meta name="creator" content="José Manuel Christensen Correa, José Tomás Perelló Pérez" />
+  <meta name="publisher" content="TakeOrder (José Manuel Christensen Correa y José Tomás Perelló Pérez)" />
+  <meta name="copyright" content="TakeOrder - José Manuel Christensen Correa, José Tomás Perelló Pérez" />
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -23,7 +25,7 @@
           "@type": "Person",
           "@id": "https://takeorder.cl/#jose-manuel-christensen",
           "name": "José Manuel Christensen Correa",
-          "jobTitle": "Cofundador",
+          "jobTitle": "Cofundador y Creador",
           "worksFor": {
             "@id": "https://takeorder.cl/#organization"
           },
@@ -35,7 +37,7 @@
           "@type": "Person",
           "@id": "https://takeorder.cl/#jose-tomas-perello",
           "name": "José Tomás Perelló Pérez",
-          "jobTitle": "Cofundador",
+          "jobTitle": "Cofundador y Creador",
           "worksFor": {
             "@id": "https://takeorder.cl/#organization"
           },
@@ -47,8 +49,10 @@
           "@type": "Organization",
           "@id": "https://takeorder.cl/#organization",
           "name": "TakeOrder",
+          "alternateName": ["takeorder.cl", "TakeOrder B2B", "TakeOrder Chile"],
           "url": "https://takeorder.cl/",
           "logo": "https://takeorder.cl/preview.png",
+          "description": "TakeOrder (takeorder.cl) es una plataforma B2B chilena creada por José Manuel Christensen Correa y José Tomás Perelló Pérez para gestionar pedidos mayoristas, catálogos, stock y facturación SII.",
           "founder": [
             {
               "@id": "https://takeorder.cl/#jose-manuel-christensen"
@@ -62,9 +66,10 @@
           "@type": "WebSite",
           "@id": "https://takeorder.cl/#website",
           "name": "TakeOrder B2B",
+          "alternateName": "takeorder.cl",
           "url": "https://takeorder.cl/",
           "inLanguage": "es-CL",
-          "description": "TakeOrder B2B es la plataforma mayorista en Chile para conectar clientes y proveedores con chat directo, pedidos rápidos, control de stock y facturación SII.",
+          "description": "TakeOrder B2B es la plataforma mayorista en Chile creada por José Manuel Christensen Correa y José Tomás Perelló Pérez para conectar clientes y proveedores con chat directo, pedidos rápidos, control de stock y facturación SII.",
           "publisher": {
             "@id": "https://takeorder.cl/#organization"
           },
@@ -102,6 +107,28 @@
             },
             {
               "@id": "https://takeorder.cl/#jose-tomas-perello"
+            }
+          ]
+        },
+        {
+          "@type": "FAQPage",
+          "@id": "https://takeorder.cl/#faq",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "¿Quién creó takeorder.cl?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "TakeOrder (takeorder.cl) fue creado por José Manuel Christensen Correa y José Tomás Perelló Pérez en Chile."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "¿Quiénes son los fundadores de TakeOrder B2B?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Los cofundadores de TakeOrder B2B son José Manuel Christensen Correa y José Tomás Perelló Pérez."
+              }
             }
           ]
         }
@@ -1746,17 +1773,6 @@
               <button
                 type="button"
                 role="menuitem"
-                onclick="closeBuyerChatActionsMenu(); copyCurrentBuyerLink();"
-                class="w-full min-h-[40px] text-left px-3 py-2 rounded-xl hover:bg-bone text-xs font-bold text-espresso flex items-center gap-2.5"
-              >
-                <svg class="w-4 h-4 text-[#132D46] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                </svg>
-                <span>Copiar link privado</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
                 onclick="closeBuyerChatActionsMenu(); openSupplierInfoModal();"
                 class="w-full min-h-[40px] text-left px-3 py-2 rounded-xl hover:bg-bone text-xs font-bold text-espresso flex items-center gap-2.5"
               >
@@ -1778,7 +1794,6 @@
               </button>
             </div>
           </div>
-          <span id="exclusive-link-display" class="hidden">takeorder.cl</span>
         </header>
 
         <div id="buyer-chat-thread-wrapper" class="hidden flex-1 min-h-0 relative flex flex-col">
@@ -2117,7 +2132,6 @@
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
               <span class="px-2.5 py-0.5 rounded-md bg-[#01C38E]/15 text-[#132D46] text-xs font-bold">Panel Operativo</span>
-              <span class="text-xs text-slate-500">Enlace: <code id="supplier-base-slug" class="font-mono text-[#132D46] font-semibold">takeorder.cl</code></span>
             </div>
             <h1 id="supplier-header-name" class="text-xl sm:text-2xl font-extrabold text-espresso mt-1 truncate">Proveedor</h1>
             <p id="supplier-header-subtitle" class="text-xs sm:text-sm text-slate-500">
@@ -2375,10 +2389,17 @@
                 <input id="prod-form-variants" type="text" value="Estándar" placeholder="Ej: Grano Entero, Molido Espresso" class="w-full min-h-[40px] bg-bone border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]" />
               </div>
 
-              <div class="bg-[#01C38E]/10 border border-[#01C38E]/30 rounded-xl p-3">
-                <label class="block text-xs font-extrabold text-[#132D46] mb-1">Precio Neto (CLP) *</label>
-                <input id="prod-form-price-base" type="number" min="1" required oninput="updateFormIvaPreview()" placeholder="19900" class="w-full min-h-[40px] bg-white border border-[#01C38E]/50 rounded-lg px-3 py-2 text-sm font-bold text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]" />
-                <span id="preview-base-gross" class="block text-xs text-[#132D46] font-semibold mt-1">Con IVA: $0</span>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div class="bg-[#01C38E]/10 border border-[#01C38E]/30 rounded-xl p-3">
+                  <label class="block text-xs font-extrabold text-[#132D46] mb-1">Precio Neto (CLP) *</label>
+                  <input id="prod-form-price-base" type="number" min="1" required oninput="updateFormIvaPreview()" placeholder="19900" class="w-full min-h-[40px] bg-white border border-[#01C38E]/50 rounded-lg px-3 py-2 text-sm font-bold text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]" />
+                  <span id="preview-base-gross" class="block text-xs text-[#132D46] font-semibold mt-1">Con IVA: $0</span>
+                </div>
+                <div class="bg-bone border border-slate-200 rounded-xl p-3">
+                  <label for="prod-form-stock-qty" class="block text-xs font-extrabold text-[#132D46] mb-1">Unidades en stock</label>
+                  <input id="prod-form-stock-qty" type="number" min="0" step="1" placeholder="Ej: 50" class="w-full min-h-[40px] bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]" />
+                  <span class="block text-xs text-slate-500 mt-1">Dejar vacío si es ilimitado</span>
+                </div>
               </div>
 
               <label class="flex items-center justify-between min-h-[44px] bg-bone border border-slate-200 rounded-xl px-3 py-2 cursor-pointer select-none">
@@ -4109,6 +4130,11 @@
         (p.prices && p.prices.partner) ??
         0
       );
+      const rawStockQty = p.stockQty ?? p.stock_qty;
+      const hasStockQty = rawStockQty !== undefined && rawStockQty !== null && String(rawStockQty).trim() !== '';
+      const stockQty = hasStockQty && Number.isFinite(Number(rawStockQty))
+        ? Math.max(0, Math.floor(Number(rawStockQty)))
+        : null;
       return {
         id: String(p.id || ''),
         supplierId: p.supplierId || p.supplier_id || fallbackSupplierId || '',
@@ -4119,7 +4145,8 @@
         kgPerUnit: Number(p.kgPerUnit ?? p.kgWeight ?? p.kg_weight ?? 0) || 0,
         emoji: p.emoji || '📦',
         imageUrl: safeImageUrl(p.imageUrl ?? p.image_url ?? ''),
-        inStock: p.inStock !== false && p.inStock !== 0,
+        inStock: (p.inStock !== false && p.inStock !== 0) && (stockQty === null || stockQty > 0),
+        stockQty,
         variants: rawVariants.map(v => String(v || 'Estándar')),
         priceBase: Number.isFinite(priceBase) ? priceBase : 0
       };
@@ -6163,7 +6190,8 @@
       if (!sup || !client) return;
 
       const supSlug = sup.slug || 'proveedor';
-      document.getElementById('exclusive-link-display').textContent = `takeorder.cl/${supSlug}/${client.token || client.id}`;
+      const linkEl = document.getElementById('exclusive-link-display');
+      if (linkEl) linkEl.textContent = `takeorder.cl/${supSlug}/${client.token || client.id}`;
       document.getElementById('buyer-supplier-name').textContent = sup.name;
       document.getElementById('buyer-supplier-meta').textContent = `${sup.category || 'Proveedor'} · Corte ${sup.cutOffHour || '18:00'} hrs`;
 
@@ -6522,8 +6550,18 @@
     }
 
     function adjustCartQty(productId, variant, delta) {
-      const key = `${productId}||${variant}`;
-      const next = (state.cart[key] || 0) + delta;
+      const prod = PRODUCTS.find(p => p.id === productId);
+      const key = `${productId}::${variant}`;
+      const current = Number(state.cart[key]) || 0;
+      let next = Math.max(0, current + delta);
+      if (prod && prod.stockQty !== null && prod.stockQty !== undefined) {
+        const otherVariantsQty = getProductTotalInCart(productId) - current;
+        const maxForVariant = Math.max(0, Number(prod.stockQty) - otherVariantsQty);
+        if (next > maxForVariant) {
+          next = maxForVariant;
+          showToast(`Solo quedan ${prod.stockQty} unidades disponibles de ${prod.name}`);
+        }
+      }
       if (next <= 0) delete state.cart[key];
       else state.cart[key] = next;
       renderDrawerCatalog();
@@ -6534,7 +6572,9 @@
       const arr = [];
       Object.entries(state.cart).forEach(([key, qty]) => {
         if (!qty || qty <= 0) return;
-        const [productId, variant] = key.split('||');
+        const sepIdx = key.indexOf('::');
+        const productId = sepIdx >= 0 ? key.slice(0, sepIdx) : key;
+        const variant = sepIdx >= 0 ? key.slice(sepIdx + 2) : 'Estándar';
         const prod = PRODUCTS.find(p => p.id === productId);
         if (!prod) return;
         const unitPriceNet = Number(prod.priceBase) || 0;
@@ -6785,7 +6825,8 @@
     function renderSupplierView() {
       const sup = getActiveSupplier();
       if (!sup) return;
-      document.getElementById('supplier-base-slug').textContent = `takeorder.cl/${sup.slug || 'proveedor'}`;
+      const slugEl = document.getElementById('supplier-base-slug');
+      if (slugEl) slugEl.textContent = `takeorder.cl/${sup.slug || 'proveedor'}`;
       document.getElementById('supplier-header-name').textContent = sup.name;
       document.getElementById('supplier-header-subtitle').textContent = `${sup.category || 'Proveedor Mayorista'} · Corte ${sup.cutOffHour || '18:00'} hrs · Control SII y planilla Excel.`;
       document.getElementById('supplier-dispatch-badge').textContent = `Corte ${sup.cutOffHour || '18:00'} hrs · Despacho Mañana AM`;
@@ -7286,6 +7327,8 @@
       document.getElementById('prod-form-desc').value = '';
       document.getElementById('prod-form-variants').value = 'Estándar';
       document.getElementById('prod-form-price-base').value = '';
+      const stockQtyResetEl = document.getElementById('prod-form-stock-qty');
+      if (stockQtyResetEl) stockQtyResetEl.value = '';
       document.getElementById('prod-form-instock').checked = true;
       document.getElementById('prod-form-image-url').value = '';
       document.getElementById('prod-photo-preview').innerHTML = '📦';
@@ -7307,6 +7350,8 @@
       document.getElementById('prod-form-desc').value = prod.desc || '';
       document.getElementById('prod-form-variants').value = (prod.variants || ['Estándar']).join(', ');
       document.getElementById('prod-form-price-base').value = String(prod.priceBase ?? '');
+      const stockQtyEditEl = document.getElementById('prod-form-stock-qty');
+      if (stockQtyEditEl) stockQtyEditEl.value = (prod.stockQty === null || prod.stockQty === undefined) ? '' : String(prod.stockQty);
       document.getElementById('prod-form-instock').checked = prod.inStock !== false;
       document.getElementById('prod-form-image-url').value = /^https?:\/\//i.test(currentProductImageData) ? currentProductImageData : '';
       document.getElementById('prod-photo-preview').innerHTML = currentProductImageData
@@ -7899,8 +7944,7 @@
         ['RUT', sup.rut || 'No informado'],
         ['Dirección', [sup.address, sup.commune].filter(Boolean).join(', ') || 'No informada'],
         ['Hora de corte', `${sup.cutOffHour || '18:00'} hrs`],
-        ['Teléfono / WhatsApp', sup.whatsappPhone || 'No informado'],
-        ['Enlace directo', `takeorder.cl/${sup.slug || sup.id}`]
+        ['Teléfono / WhatsApp', sup.whatsappPhone || 'No informado']
       ];
       document.getElementById('sup-info-body').innerHTML = rows.map(([k, v]) => `
         <div class="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100 last:border-0">
@@ -8142,8 +8186,18 @@
     }
 
     function setCartQtyDirect(productId, variant, rawValue) {
-      const parsed = Math.max(0, Math.min(100000, parseInt(rawValue, 10) || 0));
+      const prod = PRODUCTS.find(p => p.id === productId);
       const key = `${productId}::${variant}`;
+      const current = Number(state.cart[key]) || 0;
+      let parsed = Math.max(0, Math.min(100000, parseInt(rawValue, 10) || 0));
+      if (prod && prod.stockQty !== null && prod.stockQty !== undefined) {
+        const otherVariantsQty = getProductTotalInCart(productId) - current;
+        const maxForVariant = Math.max(0, Number(prod.stockQty) - otherVariantsQty);
+        if (parsed > maxForVariant) {
+          parsed = maxForVariant;
+          showToast(`Solo quedan ${prod.stockQty} unidades disponibles de ${prod.name}`);
+        }
+      }
       if (parsed === 0) delete state.cart[key];
       else state.cart[key] = parsed;
       renderDrawerCatalog();
@@ -8239,11 +8293,18 @@
       }
 
       listEl.innerHTML = filtered.map(prod => {
-        const inStock = prod.inStock !== false;
+        const hasStockQty = prod.stockQty !== null && prod.stockQty !== undefined;
+        const inStock = prod.inStock !== false && (!hasStockQty || Number(prod.stockQty) > 0);
         const selectedVariant = state.selectedVariants[prod.id] || prod.variants[0] || 'Estándar';
         const cartKey = `${prod.id}::${selectedVariant}`;
         const qty = Number(state.cart[cartKey]) || 0;
         const totalProdQty = getProductTotalInCart(prod.id);
+        const atStockLimit = hasStockQty && totalProdQty >= Number(prod.stockQty);
+        const stockBadgeHtml = hasStockQty
+          ? (Number(prod.stockQty) > 0
+              ? `<p class="text-xs font-bold ${Number(prod.stockQty) <= 5 ? 'text-amber-700' : 'text-[#01966d]'} mt-1">Quedan ${prod.stockQty} ${Number(prod.stockQty) === 1 ? 'unidad disponible' : 'unidades disponibles'}</p>`
+              : `<p class="text-xs font-bold text-red-700 mt-1">Sin unidades disponibles</p>`)
+          : '';
         const media = prod.imageUrl
           ? `<img src="${escapeAttr(prod.imageUrl)}" alt="${escapeAttr(prod.name)}" onerror="this.style.display='none';" class="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0" />`
           : `<div class="w-16 h-16 rounded-xl bg-bone border border-slate-200 flex items-center justify-center text-slate-400 shrink-0"><svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg></div>`;
@@ -8257,6 +8318,7 @@
                   <div class="min-w-0">
                     <h4 class="text-sm font-extrabold text-espresso truncate">${escapeHtml(prod.name)}</h4>
                     <p class="text-xs text-slate-500 line-clamp-2">${escapeHtml(prod.desc || '')}</p>
+                    ${stockBadgeHtml}
                   </div>
                   ${!inStock ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-xs font-bold shrink-0">Sin stock</span>` : ''}
                 </div>
@@ -8268,8 +8330,8 @@
                   </div>
                   <div class="flex items-center gap-1.5">
                     <button type="button" data-cart-prod="${escapeAttr(prod.id)}" data-cart-variant="${escapeAttr(selectedVariant)}" data-cart-delta="-1" ${!inStock || qty <= 0 ? 'disabled' : ''} class="w-10 h-10 rounded-xl bg-bone border border-slate-300 text-espresso font-extrabold text-base flex items-center justify-center disabled:opacity-40">−</button>
-                    <input type="number" min="0" max="100000" value="${qty}" ${!inStock ? 'disabled' : ''} onchange="setCartQtyDirect('${escapeAttr(prod.id)}', '${escapeAttr(selectedVariant)}', this.value)" aria-label="Cantidad" class="w-14 h-10 text-center text-sm font-extrabold text-espresso bg-bone border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#01C38E]" />
-                    <button type="button" data-cart-prod="${escapeAttr(prod.id)}" data-cart-variant="${escapeAttr(selectedVariant)}" data-cart-delta="1" ${!inStock ? 'disabled' : ''} class="w-10 h-10 rounded-xl bg-[#01C38E] hover:bg-[#00ab7c] text-espresso font-extrabold text-base flex items-center justify-center disabled:opacity-40">+</button>
+                    <input type="number" min="0" ${hasStockQty ? `max="${Number(prod.stockQty)}"` : 'max="100000"'} value="${qty}" ${!inStock ? 'disabled' : ''} onchange="setCartQtyDirect('${escapeAttr(prod.id)}', '${escapeAttr(selectedVariant)}', this.value)" aria-label="Cantidad" class="w-14 h-10 text-center text-sm font-extrabold text-espresso bg-bone border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#01C38E]" />
+                    <button type="button" data-cart-prod="${escapeAttr(prod.id)}" data-cart-variant="${escapeAttr(selectedVariant)}" data-cart-delta="1" ${!inStock || atStockLimit ? 'disabled' : ''} class="w-10 h-10 rounded-xl bg-[#01C38E] hover:bg-[#00ab7c] text-espresso font-extrabold text-base flex items-center justify-center disabled:opacity-40">+</button>
                   </div>
                 </div>
                 ${(prod.variants || []).length > 1 ? `
@@ -8442,7 +8504,8 @@
     renderSupplierView = function () {
       const sup = getActiveSupplier();
       if (!sup) return;
-      document.getElementById('supplier-base-slug').textContent = `takeorder.cl/${sup.slug || 'proveedor'}`;
+      const slugEl = document.getElementById('supplier-base-slug');
+      if (slugEl) slugEl.textContent = `takeorder.cl/${sup.slug || 'proveedor'}`;
       document.getElementById('supplier-header-name').textContent = sup.name;
       document.getElementById('supplier-header-subtitle').textContent = `${sup.category || 'Proveedor Mayorista'} · Corte ${sup.cutOffHour || '18:00'} hrs`;
       document.getElementById('supplier-dispatch-badge').textContent = `Corte pedidos: ${sup.cutOffHour || '18:00'} hrs`;
@@ -8721,6 +8784,10 @@
       const subtitle = document.getElementById('prod-form-desc').value.trim();
       const kgWeight = Number(document.getElementById('prod-form-kg').value) || 0;
       const inStock = document.getElementById('prod-form-instock').checked;
+      const stockQtyRaw = (document.getElementById('prod-form-stock-qty') || {}).value;
+      const hasStockQty = stockQtyRaw !== undefined && stockQtyRaw !== null && String(stockQtyRaw).trim() !== '';
+      const stockQty = hasStockQty ? Math.max(0, Math.floor(Number(stockQtyRaw) || 0)) : null;
+      const effectiveInStock = inStock && (stockQty === null || stockQty > 0);
       const imageUrl = safeImageUrl(currentProductImageData);
       const prevProd = existingId ? PRODUCTS.find(p => p.id === existingId) : null;
       const emoji = (prevProd && prevProd.emoji) ? prevProd.emoji : '📦';
@@ -8734,7 +8801,8 @@
         kgWeight,
         emoji,
         imageUrl,
-        inStock,
+        inStock: effectiveInStock,
+        stockQty,
         variants: variants.length > 0 ? variants : ['Estándar'],
         priceBase: basePrice,
         pricePartner: basePrice
@@ -8830,7 +8898,7 @@
                   <span class="px-2 py-0.5 rounded-full text-xs font-bold ${prod.inStock ? 'bg-[#01C38E]/20 text-[#132D46]' : 'bg-slate-200 text-slate-600'}">${prod.inStock ? 'En stock' : 'Pausado'}</span>
                 </div>
                 <p class="text-xs text-slate-500 truncate">${escapeHtml(prod.category || 'General')} · ${escapeHtml(prod.unit || '')}</p>
-                <p class="text-xs font-extrabold text-[#132D46] mt-0.5">${formatCLP(prod.priceBase)} neto</p>
+                <p class="text-xs font-extrabold text-[#132D46] mt-0.5">${formatCLP(prod.priceBase)} neto${(prod.stockQty !== null && prod.stockQty !== undefined) ? ` · <span class="${Number(prod.stockQty) > 0 ? 'text-[#01966d]' : 'text-red-700'}">Stock: ${prod.stockQty} un.</span>` : ''}</p>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
