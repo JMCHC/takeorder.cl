@@ -4763,7 +4763,8 @@
           updateTopBadges();
           updateDocumentUnreadTitle();
           renderSupplierView();
-          if (!document.getElementById('provider-session-modal').classList.contains('hidden')) {
+          const stockPanelEl = document.getElementById('sup-panel-stock');
+          if (stockPanelEl && !stockPanelEl.classList.contains('hidden')) {
             renderProviderStockList();
           }
         }
@@ -5616,16 +5617,6 @@
 
         updateTopProviderAvatar();
         renderSupplierView();
-        if (!document.getElementById('provider-session-modal').classList.contains('hidden')) {
-          document.getElementById('modal-provider-title').textContent = `Stock y Catálogo · ${updated.name}`;
-          const modalAvatar = document.getElementById('modal-provider-avatar');
-          modalAvatar.innerHTML = renderAvatarHtml(
-            updated.logoUrl,
-            getInitials(updated.name),
-            'w-full h-full object-cover',
-            'w-full h-full flex items-center justify-center font-extrabold text-sm'
-          );
-        }
         closeEditSupplierProfileModal();
         showToast('✓ Perfil de empresa actualizado');
       } catch (err) {
@@ -6185,12 +6176,14 @@
       );
 
       const selector = document.getElementById('buyer-supplier-selector');
-      selector.innerHTML = ALL_SUPPLIERS.map(s => {
-        const summary = getEffectiveBuyerInboxItem(s.id);
-        const unread = summary ? (Number(summary.unreadCount) || 0) : 0;
-        const label = unread > 0 ? `${s.name} (${unread})` : s.name;
-        return `<option value="${escapeAttr(s.id)}" ${s.id === sup.id ? 'selected' : ''}>${escapeHtml(label)}</option>`;
-      }).join('');
+      if (selector) {
+        selector.innerHTML = ALL_SUPPLIERS.map(s => {
+          const summary = getEffectiveBuyerInboxItem(s.id);
+          const unread = summary ? (Number(summary.unreadCount) || 0) : 0;
+          const label = unread > 0 ? `${s.name} (${unread})` : s.name;
+          return `<option value="${escapeAttr(s.id)}" ${s.id === sup.id ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+        }).join('');
+      }
     }
 
     function selectBuyerSupplier(supplierId) {
