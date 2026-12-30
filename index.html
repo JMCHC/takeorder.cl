@@ -2093,7 +2093,7 @@
 
           <div class="grid grid-cols-3 gap-2 text-xs bg-bone rounded-xl p-2.5 border border-slate-200/80">
             <div>
-              <span class="text-slate-500 block text-xs">Neto</span>
+              <span class="text-slate-500 block text-xs">Sin IVA</span>
               <span id="drawer-net" class="font-bold text-espresso text-sm">$0</span>
             </div>
             <div>
@@ -2101,7 +2101,7 @@
               <span id="drawer-iva" class="font-bold text-espresso text-sm">$0</span>
             </div>
             <div class="text-right">
-              <span class="text-slate-500 block text-xs">Total Bruto</span>
+              <span class="text-slate-500 block text-xs">Total Final</span>
               <span id="drawer-gross" class="font-extrabold text-[#132D46] text-base">$0</span>
             </div>
           </div>
@@ -2391,9 +2391,9 @@
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div class="bg-[#01C38E]/10 border border-[#01C38E]/30 rounded-xl p-3">
-                  <label class="block text-xs font-extrabold text-[#132D46] mb-1">Precio Neto (CLP) *</label>
-                  <input id="prod-form-price-base" type="number" min="1" required oninput="updateFormIvaPreview()" placeholder="19900" class="w-full min-h-[40px] bg-white border border-[#01C38E]/50 rounded-lg px-3 py-2 text-sm font-bold text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]" />
-                  <span id="preview-base-gross" class="block text-xs text-[#132D46] font-semibold mt-1">Con IVA: $0</span>
+                  <label class="block text-xs font-extrabold text-[#132D46] mb-1">Precio Final (IVA incluido, CLP) *</label>
+                  <input id="prod-form-price-base" type="number" min="1" required oninput="updateFormIvaPreview()" placeholder="19990" class="w-full min-h-[40px] bg-white border border-[#01C38E]/50 rounded-lg px-3 py-2 text-sm font-bold text-espresso focus:outline-none focus:ring-2 focus:ring-[#01C38E]" />
+                  <span id="preview-base-gross" class="block text-xs text-[#132D46] font-semibold mt-1">Sin IVA: $0 · IVA (19%): $0</span>
                 </div>
                 <div class="bg-bone border border-slate-200 rounded-xl p-3">
                   <label for="prod-form-stock-qty" class="block text-xs font-extrabold text-[#132D46] mb-1">Unidades en stock</label>
@@ -4064,17 +4064,28 @@
       return fallbackIsRead ? 1 : null;
     }
 
+    function calcNetFromGross(gross) {
+      return Math.round((Number(gross) || 0) / 1.19);
+    }
+
+    function calcIvaFromGross(gross) {
+      const g = Math.round(Number(gross) || 0);
+      return g - calcNetFromGross(g);
+    }
+
     function calcIvaFromNet(net) {
       return Math.round((Number(net) || 0) * 0.19);
     }
 
+    // El precio base almacenado corresponde al Precio Final (IVA incluido)
     function calcOrderTotals(items) {
-      const subtotalNet = (Array.isArray(items) ? items : []).reduce(
+      const totalGross = (Array.isArray(items) ? items : []).reduce(
         (acc, it) => acc + (Number(it.qty) || 0) * (Number(it.unitPriceNet) || 0),
         0
       );
-      const iva = calcIvaFromNet(subtotalNet);
-      return { subtotalNet, iva, totalGross: subtotalNet + iva };
+      const subtotalNet = calcNetFromGross(totalGross);
+      const iva = totalGross - subtotalNet;
+      return { subtotalNet, iva, totalGross };
     }
 
     function normalizeInboxItem(raw, ownRole) {
@@ -6747,12 +6758,17 @@
 
       try {
         const res = await apiPost('/api/orders', {
-          order: newOrder,
-          msgId,
           supplierId: sup.id,
-          createdAt
+          clientId: client.id,
+          note,
+          date,
+          time,
+          items
         });
-        const confirmedOrder = (res && res.order) ? normalizeOrder(res.order, sup.id) : newOrder;
+        const confirmedOrderId = (res && res.orderId) || (res && res.order && res.order.id) || orderId;
+        const confirmedOrder = (res && res.order)
+          ? normalizeOrder(res.order, sup.id)
+          : Object.assign({}, newOrder, { id: confirmedOrderId });
         const confirmedMsgId = (res && res.message && res.message.id) || msgId;
         orders.unshift(confirmedOrder);
         if (!chatThreads[client.id]) chatThreads[client.id] = [];
@@ -6788,7 +6804,8 @@
         pendingUnreadDivider = { key: '', count: 0, firstMessageId: '' };
         shouldScrollChatToBottom = true;
         renderBuyerChatThread();
-        showToast(`✓ Pedido ${confirmedOrder.id} enviado a ${sup.name}`);
+        showToast(`Pedido ${confirmedOrder.id} enviado a ${sup.name}`);
+        await syncFromCloudflareD1(true, false);
       } catch (err) {
         showToast(`⚠️ Error al enviar pedido: ${err.message}`);
       } finally {
@@ -7295,8 +7312,10 @@
     }
 
     function updateFormIvaPreview() {
-      const base = Number(document.getElementById('prod-form-price-base').value) || 0;
-      document.getElementById('preview-base-gross').textContent = `Con IVA: ${formatCLP(Math.round(base * 1.19))}`;
+      const gross = Number(document.getElementById('prod-form-price-base').value) || 0;
+      const net = calcNetFromGross(gross);
+      const iva = Math.round(gross) - net;
+      document.getElementById('preview-base-gross').textContent = `Sin IVA: ${formatCLP(net)} · IVA (19%): ${formatCLP(iva)}`;
     }
 
     function handleProductImageUpload(e) {
@@ -8150,15 +8169,18 @@
               <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${badgeCls}">${badgeTxt}</span>
             </div>
             <div class="px-4 py-3 space-y-1.5 text-xs">
-              ${(order.items || []).map(it => `
+              ${(order.items || []).map(it => {
+                const lineGross = (Number(it.qty) || 0) * (Number(it.unitPriceNet) || 0);
+                const lineNet = calcNetFromGross(lineGross);
+                return `
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-slate-700 truncate"><strong>${escapeHtml(it.qty)}×</strong> ${escapeHtml(it.name)} <span class="text-slate-400">(${escapeHtml(it.variant)})</span></span>
-                  <span class="font-bold text-espresso shrink-0">${formatCLP(it.qty * it.unitPriceNet)}</span>
-                </div>
-              `).join('')}
-              <div class="pt-2 mt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span class="text-slate-500">Total Bruto (c/IVA)</span>
-                <span class="text-sm font-extrabold text-[#132D46]">${formatCLP(totals.totalGross)}</span>
+                  <span class="text-right shrink-0"><strong class="text-espresso">${formatCLP(lineGross)}</strong> <span class="text-slate-400">(s/IVA ${formatCLP(lineNet)})</span></span>
+                </div>`;
+              }).join('')}
+              <div class="pt-2 mt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="text-slate-500">Sin IVA: <strong class="text-espresso">${formatCLP(totals.subtotalNet)}</strong> · IVA: <strong class="text-espresso">${formatCLP(totals.iva)}</strong></span>
+                <span class="text-sm font-extrabold text-[#132D46]">Total Final: ${formatCLP(totals.totalGross)}</span>
               </div>
             </div>
           </div>
@@ -8245,7 +8267,7 @@
         }
         const variant = (prod.variants || []).includes(it.variant) ? it.variant : (prod.variants[0] || 'Estándar');
         if (it.unitPriceNet !== undefined && Number(it.unitPriceNet) !== Number(prod.priceBase)) {
-          warnings.push(`• "${prod.name}" cambió de precio: ${formatCLP(it.unitPriceNet)} → ${formatCLP(prod.priceBase)} neto.`);
+          warnings.push(`• "${prod.name}" cambió de precio: ${formatCLP(it.unitPriceNet)} → ${formatCLP(prod.priceBase)} c/IVA.`);
         }
         state.cart[`${prod.id}::${variant}`] = Number(it.qty) || 1;
         state.selectedVariants[prod.id] = variant;
@@ -8324,9 +8346,10 @@
                 </div>
                 ${totalProdQty > 0 ? `<span class="inline-flex items-center mt-1.5 px-2 py-0.5 rounded-full bg-[#01C38E]/15 text-[#132D46] text-xs font-bold">${totalProdQty} un. en carrito</span>` : ''}
                 <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
-                  <div>
+                  <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     <span class="text-sm font-extrabold text-[#132D46]">${formatCLP(prod.priceBase)}</span>
-                    <span class="text-xs text-slate-500"> neto / ${escapeHtml(prod.unit)}</span>
+                    <span class="text-xs font-semibold text-slate-600">c/IVA · ${escapeHtml(prod.unit)}</span>
+                    <span class="text-xs text-slate-500 bg-bone px-1.5 py-0.5 rounded border border-slate-200">Sin IVA: ${formatCLP(calcNetFromGross(prod.priceBase))}</span>
                   </div>
                   <div class="flex items-center gap-1.5">
                     <button type="button" data-cart-prod="${escapeAttr(prod.id)}" data-cart-variant="${escapeAttr(selectedVariant)}" data-cart-delta="-1" ${!inStock || qty <= 0 ? 'disabled' : ''} class="w-10 h-10 rounded-xl bg-bone border border-slate-300 text-espresso font-extrabold text-base flex items-center justify-center disabled:opacity-40">−</button>
@@ -8351,7 +8374,7 @@
 
     const _origUpdateDrawerTotals = updateDrawerTotals;
     updateDrawerTotals = function () {
-      let net = 0;
+      let gross = 0;
       let totalUnits = 0;
       const summaryLines = [];
       Object.entries(state.cart).forEach(([key, qty]) => {
@@ -8360,12 +8383,13 @@
         const variant = sepIdx >= 0 ? key.slice(sepIdx + 2) : 'Estándar';
         const prod = PRODUCTS.find(p => p.id === prodId);
         if (!prod || !qty) return;
-        net += prod.priceBase * qty;
+        const lineGross = prod.priceBase * qty;
+        gross += lineGross;
         totalUnits += qty;
-        summaryLines.push({ name: prod.name, variant, qty, subtotal: prod.priceBase * qty });
+        summaryLines.push({ name: prod.name, variant, qty, subtotal: lineGross, net: calcNetFromGross(lineGross) });
       });
-      const iva = Math.round(net * 0.19);
-      const gross = net + iva;
+      const net = calcNetFromGross(gross);
+      const iva = gross - net;
 
       document.getElementById('drawer-net').textContent = formatCLP(net);
       document.getElementById('drawer-iva').textContent = formatCLP(iva);
@@ -8382,7 +8406,7 @@
           summaryPanel.innerHTML = summaryLines.map(it => `
             <div class="flex items-center justify-between gap-2">
               <span class="text-slate-700 truncate"><strong>${it.qty}×</strong> ${escapeHtml(it.name)} <span class="text-slate-400">(${escapeHtml(it.variant)})</span></span>
-              <span class="font-bold text-espresso shrink-0">${formatCLP(it.subtotal)}</span>
+              <span class="text-right shrink-0"><strong class="text-espresso">${formatCLP(it.subtotal)}</strong> <span class="text-slate-400">(s/IVA ${formatCLP(it.net)})</span></span>
             </div>
           `).join('');
           summaryPanel.classList.remove('hidden');
@@ -8609,17 +8633,20 @@
                     <input type="checkbox" class="invoice-checkbox" ${item.invoiced ? 'checked' : ''} data-order-id="${escapeAttr(order.id)}" data-line-id="${escapeAttr(item.lineId)}" />
                     <div class="min-w-0">
                       <p class="text-xs sm:text-sm font-bold text-espresso truncate">${item.qty}× ${escapeHtml(item.name)} <span class="text-slate-400 font-normal">(${escapeHtml(item.variant)})</span></p>
-                      <p class="text-xs text-slate-500">${escapeHtml(item.unitLabel)} · ${formatCLP(item.unitPriceNet)} c/u neto</p>
+                      <p class="text-xs text-slate-500">${escapeHtml(item.unitLabel)} · ${formatCLP(item.unitPriceNet)} c/IVA (Sin IVA: ${formatCLP(calcNetFromGross(item.unitPriceNet))})</p>
                     </div>
                   </div>
-                  <span class="text-xs sm:text-sm font-extrabold text-espresso whitespace-nowrap">${formatCLP(item.qty * item.unitPriceNet)}</span>
+                  <div class="text-right whitespace-nowrap">
+                    <span class="block text-xs sm:text-sm font-extrabold text-espresso">${formatCLP(item.qty * item.unitPriceNet)}</span>
+                    <span class="block text-xs text-slate-400">s/IVA ${formatCLP(calcNetFromGross(item.qty * item.unitPriceNet))}</span>
+                  </div>
                 </label>
               `).join('')}
             </div>
             <div class="px-4 py-2.5 bg-bone border-t border-slate-200 flex flex-wrap items-center justify-end gap-4 text-xs">
-              <span class="text-slate-500">Neto: <strong class="text-espresso">${formatCLP(net)}</strong></span>
+              <span class="text-slate-500">Sin IVA: <strong class="text-espresso">${formatCLP(net)}</strong></span>
               <span class="text-slate-500">IVA: <strong class="text-espresso">${formatCLP(iva)}</strong></span>
-              <span class="text-sm font-extrabold text-[#132D46]">Total Bruto: ${formatCLP(gross)}</span>
+              <span class="text-sm font-extrabold text-[#132D46]">Total Final: ${formatCLP(gross)}</span>
             </div>
           </div>
         `;
@@ -8652,9 +8679,10 @@
         const ts = dObj ? dObj.getTime() : 0;
         const dateStr = dObj ? formatNumericDateCL(dObj) : (order.date || '');
         (order.items || []).forEach(it => {
-          const subNet = (Number(it.qty) || 0) * (Number(it.unitPriceNet) || 0);
-          const iva = Math.round(subNet * 0.19);
-          rows.push({ order, it, subNet, iva, gross: subNet + iva, ts, dateStr });
+          const gross = (Number(it.qty) || 0) * (Number(it.unitPriceNet) || 0);
+          const subNet = calcNetFromGross(gross);
+          const iva = gross - subNet;
+          rows.push({ order, it, subNet, iva, gross, ts, dateStr });
         });
       });
 
@@ -8675,7 +8703,7 @@
             <td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(r.it.name)}</td>
             <td class="py-2.5 px-3 whitespace-nowrap text-slate-500">${escapeHtml(r.it.variant)}</td>
             <td class="py-2.5 px-3 text-right whitespace-nowrap font-semibold">${r.it.qty} ${escapeHtml(r.it.unitLabel)}</td>
-            <td class="py-2.5 px-3 text-right whitespace-nowrap">${formatCLP(r.it.unitPriceNet)}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap">${formatCLP(calcNetFromGross(r.it.unitPriceNet))}</td>
             <td class="py-2.5 px-3 text-right whitespace-nowrap font-semibold">${formatCLP(r.subNet)}</td>
             <td class="py-2.5 px-3 text-right whitespace-nowrap">${formatCLP(r.iva)}</td>
             <td class="py-2.5 px-3 text-right whitespace-nowrap font-extrabold text-[#132D46]">${formatCLP(r.gross)}</td>
@@ -8703,9 +8731,11 @@
       filteredOrders.forEach(order => {
         (order.items || []).forEach(it => {
           const qty = Number(it.qty) || 0;
-          const unitNet = Number(it.unitPriceNet) || 0;
-          const subNet = qty * unitNet;
-          const iva = Math.round(subNet * 0.19);
+          const unitGross = Number(it.unitPriceNet) || 0;
+          const unitNet = calcNetFromGross(unitGross);
+          const gross = qty * unitGross;
+          const subNet = calcNetFromGross(gross);
+          const iva = gross - subNet;
           const kg = (Number(it.kgWeight) || 0) * qty;
           lines.push([
             csvSafeCell(order.id),
@@ -8721,7 +8751,7 @@
             csvNumericCell(unitNet),
             csvNumericCell(subNet),
             csvNumericCell(iva),
-            csvNumericCell(subNet + iva),
+            csvNumericCell(gross),
             csvSafeCell(it.invoiced ? 'Facturado SII' : 'Pendiente'),
             csvSafeCell(order.note || '')
           ].join(';'));
@@ -8898,7 +8928,7 @@
                   <span class="px-2 py-0.5 rounded-full text-xs font-bold ${prod.inStock ? 'bg-[#01C38E]/20 text-[#132D46]' : 'bg-slate-200 text-slate-600'}">${prod.inStock ? 'En stock' : 'Pausado'}</span>
                 </div>
                 <p class="text-xs text-slate-500 truncate">${escapeHtml(prod.category || 'General')} · ${escapeHtml(prod.unit || '')}</p>
-                <p class="text-xs font-extrabold text-[#132D46] mt-0.5">${formatCLP(prod.priceBase)} neto${(prod.stockQty !== null && prod.stockQty !== undefined) ? ` · <span class="${Number(prod.stockQty) > 0 ? 'text-[#01966d]' : 'text-red-700'}">Stock: ${prod.stockQty} un.</span>` : ''}</p>
+                <p class="text-xs font-extrabold text-[#132D46] mt-0.5">${formatCLP(prod.priceBase)} c/IVA <span class="font-semibold text-slate-500">· Sin IVA: ${formatCLP(calcNetFromGross(prod.priceBase))}</span>${(prod.stockQty !== null && prod.stockQty !== undefined) ? ` · <span class="${Number(prod.stockQty) > 0 ? 'text-[#01966d]' : 'text-red-700'}">Stock: ${prod.stockQty} un.</span>` : ''}</p>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
